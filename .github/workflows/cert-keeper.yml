@@ -1,0 +1,52 @@
+name: Cert Keeper
+
+# Keeps the PROD vanity host's SSL/TLS certificate valid (bcgov/actions-openshift#158).
+# Does nothing unless the repository variable ROUTE_HOST is set. Uses the prod
+# environment's OC_NAMESPACE, OC_TOKEN and the repository's OC_SERVER.
+
+on:
+  schedule:
+    # Daily 07:23 PT (14:23 UTC). Most days it only reads the certificate and stops.
+    - cron: "23 14 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Get a new certificate even if the current one is not due
+        type: boolean
+        default: false
+
+concurrency:
+  group: cert-keeper
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  cert-keeper:
+    name: Cert Keeper (${{ vars.ROUTE_HOST }})
+    if: vars.ROUTE_HOST != ''
+    environment: prod
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Keep the certificate valid
+        uses: bcgov/actions-openshift/cert-keeper@28318bca9a41c2b87533eeac7079b9ed1d7e8e73 # v0.12.0
+        with:
+          hostname: ${{ vars.ROUTE_HOST }}
+          route_name: ${{ github.event.repository.name }}-vanity-url
+          target_service: ${{ github.event.repository.name }}-prod-frontend
+          force: ${{ inputs.force }}
+          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_server: ${{ vars.OC_SERVER }}
+          oc_token: ${{ secrets.OC_TOKEN }}
+
+      - name: Notify CODEOWNERS
+        if: failure()
+        uses: bcgov/actions/workflow-notifier@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+        with:
+          title: "Cert Keeper failed"
+          notify_author: "false"
+          notify_codeowners: "always"

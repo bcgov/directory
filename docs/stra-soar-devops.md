@@ -7,6 +7,8 @@ It maps two artefacts that are commonly used together:
 - The **Key STRA Control Areas Checklist** used by the Provincial IDIM Program for BC Services Card onboarding. It is a subset of controls drawn from the [Information Security Policy](https://www2.gov.bc.ca/assets/gov/british-columbians-our-governments/services-policies-for-government/information-management-technology/information-security/isp_v50_aug2025.pdf) (ISP v5.0, August 2025), which is modelled on ISO 27002. Completing the checklist is **not** a substitute for a full STRA.
 - The **SoAR**, which is the signed record that closes a STRA under the [IM/IT 6.11 Security Threat Risk Assessment Standard](https://www2.gov.bc.ca/assets/gov/government/services-for-government-and-broader-public-sector/information-technology-services/standards-files/imit_611_security_threat_risk_assessment_standard.pdf) (v3.1). The standard requires a STRA for new systems and for significant changes, and says that a signed SoAR must be submitted to the OCIO Information Security Branch.
 
+This repository (the B.C. government directory) started from QuickStart. The guide describes what QuickStart provides; where the directory differs, a **This repository** note says so.
+
 This document does not complete a STRA or a SoAR. Ratings, residual risk, and sign-off stay with the business owner, the MISO, and the accountable Ministry Chief Information Officer (MCIO) or delegate.
 
 Related application and database expectations are in the [IM/IT 6.14 Application and Web Security Standard](https://www2.gov.bc.ca/assets/gov/government/services-for-government-and-broader-public-sector/information-technology-services/standards-files/imit_614_application_and_web_security_standard.pdf) (v2.0; a STRA is required at every stage of the software development life cycle) and the [IM/IT 6.16 Database Security Standard](https://www2.gov.bc.ca/assets/gov/government/services-for-government-and-broader-public-sector/information-technology-services/standards-files/imit_616_database_security_standard.pdf). Process for ministries is also described on the intranet Hub pages **Security Threat and Risk Assessment** and **Web App Scanning**. Identity patterns for BC Services Card, IDIR, and BCeID are illustrated in the [Forests Access Management (FAM) wiki](https://github.com/bcgov/nr-forests-access-management/wiki/API-Security).
@@ -103,7 +105,9 @@ For each control: what this template already ships, and what remains with the te
 
 ### CO.5.3 — Access control policy
 
-**QuickStart provides:** platform-level isolation (NetworkPolicies, GitHub and OpenShift access) only. The sample application does not implement sign-in, roles, or row-level authorization.
+**QuickStart provides:** platform-level isolation (NetworkPolicies, GitHub and OpenShift access) only. QuickStart's sample application does not implement sign-in, roles, or row-level authorization.
+
+**This repository:** the site is public. Optional sign-in with BC Services Card and IDIR goes through BC Gov SSO (the standard realm), as a public client using Authorization Code with PKCE. The API verifies each bearer token itself: signature against the realm's keys, issuer, expiry, that the token was issued to this client (`azp`), and that it came from one of the two accepted identity providers. Endpoints are public unless guarded; today only `GET /api/v1/me` requires sign-in. No roles or record-level authorization exist yet. Browser sessions end after 25 minutes of inactivity. See [ADR 0006](adr/0006-sign-in-and-session-timeout.md).
 
 **The team still owns:** the access control policy, identity providers, and application authorization. For BC government patterns (IDIR, BCeID, BC Services Card, JWT/role lookup), see the FAM wiki pages [API Security](https://github.com/bcgov/nr-forests-access-management/wiki/API-Security), [Authorization Mechanism](https://github.com/bcgov/nr-forests-access-management/wiki/Authorization-Mechanism), [BCSC Encryption](https://github.com/bcgov/nr-forests-access-management/wiki/BCSC-Encryption), and [OIDC Attribute Mapping](https://github.com/bcgov/nr-forests-access-management/wiki/OIDC-Attribute-Mapping).
 
@@ -205,9 +209,11 @@ For each control: what this template already ships, and what remains with the te
 
 ### CO.14.9 — Privacy and protection of personally identifiable information
 
-**QuickStart provides:** no PIA and no privacy controls. The sample `users` API stores and returns names and email addresses (`backend/src/users/`) as demo data, with no sign-in or access control in front of it.
+**QuickStart provides:** no PIA and no privacy controls. QuickStart's sample `users` API stores names and email addresses as demo data, with no sign-in in front of it.
 
-**The team still owns:** replacing or securing the demo `users` endpoints before real data is entered, determining whether PII is collected, completing a PIA, data minimization, and retention. If BC Services Card onboarding is in scope, IDIM will expect the PIA and STRA/SoAR alongside the checklist.
+**This repository:** the sample `users` API has been removed, and the database has no tables yet (the data model is still being designed). The directory content shown today is public program contact information, held in the frontend as interim content. Signing in exposes the user's name, email and user id from their token to the browser and to `GET /api/v1/me`, which returns them to the signed-in user only; nothing is stored. Tokens are held in the browser's `sessionStorage` for the tab's lifetime.
+
+**The team still owns:** determining whether the planned data model collects PII (for example employee details), completing a PIA, data minimization, and retention. Which claims the CSS integration requests, especially from BC Services Card, is part of that review. If BC Services Card onboarding is in scope, IDIM will expect the PIA and STRA/SoAR alongside the checklist.
 
 ### CO.14.15 — Independent review of information security
 

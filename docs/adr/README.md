@@ -48,13 +48,22 @@ Teams work in parallel, so two pull requests can pick the same number. If anothe
 
 Records `0001`–`0004` capture baseline template decisions inherited from `bcgov/quickstart-openshift`. Product teams creating a new repository from this template should start their own records at `0005` (or supersede inherited ones as needed).
 
-| ADR | Title | Status | Product team |
-|---|---|---|---|
-| [0001](0001-golden-path-example.md) | QuickStart Is the Shared Golden-Path Example | Accepted | Platform / QuickStart |
-| [0002](0002-secret-prevention.md) | Secret Prevention for Downstream Repositories | Accepted | Platform / QuickStart |
-| [0003](0003-downstream-template-updates.md) | How Template Changes Reach Downstream Repositories | Accepted | Platform / QuickStart |
-| [0004](0004-empty-codeowners.md) | Keep CODEOWNERS Empty in the Template Repository | Accepted | Platform / QuickStart |
-| [0005](0005-shared-zod-schemas.md) | Share Zod Schemas Between the Backend and Frontend | Proposed | B.C. government directory |
-| [0006](0006-sign-in-and-session-timeout.md) | Sign-In With BC Services Card and IDIR, Stateless API, 25-Minute Idle Timeout | Proposed | B.C. government directory |
+| ADR | Title | Applies to | Status | Product team |
+|---|---|---|---|---|
+| [0001](0001-golden-path-example.md) | QuickStart Is the Shared Golden-Path Example | Repository template, shared actions | Accepted | Platform / QuickStart |
+| [0002](0002-secret-prevention.md) | Secret Prevention for Downstream Repositories | Secrets, CI | Accepted | Platform / QuickStart |
+| [0003](0003-downstream-template-updates.md) | How Template Changes Reach Downstream Repositories | Template updates | Accepted | Platform / QuickStart |
+| [0004](0004-empty-codeowners.md) | Keep CODEOWNERS Empty in the Template Repository | CODEOWNERS | Accepted | Platform / QuickStart |
+| [0005](0005-shared-zod-schemas.md) | Share Zod Schemas Between the Backend and Frontend | API payloads, `shared/` | Proposed | B.C. government directory |
+| [0006](0006-sign-in-and-session-timeout.md) | Sign-In With BC Services Card and IDIR, Stateless API, 25-Minute Idle Timeout | Sign-in, tokens, session timeout | Proposed | B.C. government directory |
+| [0007](0007-backend-controller-service-repository.md) | Backend Layers: Controller, Service, Repository | Backend modules, database access | Proposed | B.C. government directory |
+| [0008](0008-explicit-response-mapping.md) | Build API Responses Field by Field | API responses, personal data | Proposed | B.C. government directory |
+| [0009](0009-fail-closed-no-personal-data-in-logs.md) | Fail Closed and Keep Personal Data Out of Logs | Errors, logging | Proposed | B.C. government directory |
+| [0010](0010-validate-configuration-at-startup.md) | Validate Configuration at Start-Up | Configuration, environment variables | Proposed | B.C. government directory |
+| [0011](0011-frontend-routes-own-data.md) | Frontend Routes Own Data, Components Render | Frontend routes and components | Proposed | B.C. government directory |
+| [0012](0012-frontend-data-module-per-resource.md) | One Frontend Data Module per Resource | Frontend API calls | Proposed | B.C. government directory |
+| [0013](0013-frontend-hooks-for-screen-logic.md) | Hooks for Screen Logic, Not a View Model for Every Screen | Frontend screen logic, hooks | Proposed | B.C. government directory |
+| [0014](0014-interface-wording-in-one-place.md) | Keep Interface Wording in One Place | User-facing text | Proposed | B.C. government directory |
+| [0015](0015-import-boundaries.md) | Enforce Import Boundaries Between Packages | Imports between packages | Proposed | B.C. government directory |
 
-Add a row for each new ADR. Keep the table sorted by number.
+Add a row for each new ADR. Keep the table sorted by number. **Applies to** names the code or concern the decision governs, in a few words, so a reader can scan the table and open only the records that bear on their change.

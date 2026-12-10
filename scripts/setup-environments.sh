@@ -32,8 +32,9 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -n "$REPO" ]] || REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 get_var() { # <scope: repo|test|prod> <name>; empty if unset
-  local args=(); [[ "$1" = repo ]] || args=(--env "$1")
-  gh variable get "$2" -R "$REPO" "${args[@]}" 2>/dev/null || true
+  local scope="$1" name="$2" args=()
+  [[ "$scope" = repo ]] || args=(--env "$scope")
+  gh variable get "$name" -R "$REPO" "${args[@]}" 2>/dev/null || true
 }
 # OC_NAMESPACE is a secret and can't be read back, so the plate must be given
 [[ -n "$PLATE" ]] || read -rp "Licence plate (e.g. abc123): " PLATE
@@ -52,10 +53,11 @@ echo "Repository: ${REPO}, OpenShift: ${SERVER}"
 CHANGES=0
 # status <item> <ok|change> [details]; counts each change
 status() {
-  if [[ "$2" = ok ]]; then echo "  $1: ok${3:+ ($3)}"; return; fi
+  local item="$1" state="$2" details="${3:-}"
+  if [[ "$state" = ok ]]; then echo "  ${item}: ok${details:+ ($details)}"; return; fi
   CHANGES=$((CHANGES + 1))
-  if [[ "$APPLY" = true ]]; then echo "  $1: changed${3:+ ($3)}"
-  else echo "  $1: would change${3:+ ($3)}"; fi
+  if [[ "$APPLY" = true ]]; then echo "  ${item}: changed${details:+ ($details)}"
+  else echo "  ${item}: would change${details:+ ($details)}"; fi
 }
 # Verdict; a preview exits 1 when anything needs changing, so it works as a check
 summary() {
@@ -65,19 +67,25 @@ summary() {
 }
 
 has_secret() { # <scope> <name>
-  local args=(); [[ "$1" = repo ]] || args=(--env "$1")
-  gh secret list -R "$REPO" "${args[@]}" --json name --jq '.[].name' 2>/dev/null | grep -qx "$2"
+  local scope="$1" name="$2" args=()
+  [[ "$scope" = repo ]] || args=(--env "$scope")
+  gh secret list -R "$REPO" "${args[@]}" --json name --jq '.[].name' 2>/dev/null | grep -qx "$name"
 }
-namespace() { if [[ "$1" = repo ]]; then echo "${PLATE}-dev"; else echo "${PLATE}-$1"; fi; }
+namespace() { # <scope>
+  local scope="$1"
+  if [[ "$scope" = repo ]]; then echo "${PLATE}-dev"; else echo "${PLATE}-${scope}"; fi
+}
 
 # A database deployed by quickstart (StatefulSet <repo>-<zone>-database, or its
 # data-...-0 volume) already has a password; a new DB_PASSWORD would lock it out
 has_database() { # <namespace>
-  oc get statefulsets,pvc -n "$1" -o name 2>/dev/null \
+  local ns="$1"
+  oc get statefulsets,pvc -n "$ns" -o name 2>/dev/null \
     | grep -qE "/(data-)?${REPO#*/}-[a-z0-9]+-database(-0)?$"
 }
 db_blocked() { # <scope> <namespace>
-  ! has_secret "$1" DB_PASSWORD && has_database "$2"
+  local scope="$1" ns="$2"
+  ! has_secret "$scope" DB_PASSWORD && has_database "$ns"
 }
 
 # Tokens come from setup-openshift.sh; check before changing anything

@@ -18,6 +18,8 @@ export default defineConfig({
     exclude: ["**/node_modules/**"],
     globals: true,
     environment: "node",
+    // Required at start-up (auth.config.ts); tests never read .env.local
+    env: { KEYCLOAK_CLIENT_ID: "test-client-id" },
     coverage: {
       provider: "v8",
       reporter: ["lcov", "text-summary", "text", "json", "html"],

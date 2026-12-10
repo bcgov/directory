@@ -43,16 +43,18 @@ jobs:
             (
             set -e
             npm ci
+            npm --prefix ../shared run lint
+            npm --prefix ../shared test
             npm run lint
             npm run format:check
             npm run test:cov
             )
           working_directory: backend
-          node_version: "24"
+          node_version: "26"
           sonar_args: >
             -Dsonar.exclusions=**/coverage/**,**/node_modules/**,**/*spec.ts
             -Dsonar.organization=bcgov-sonarcloud
-            -Dsonar.projectKey=quickstart-openshift_backend
+            -Dsonar.projectKey=directory_backend
             -Dsonar.sources=src
             -Dsonar.test.inclusions=**/*spec.ts
             -Dsonar.javascript.lcov.reportPaths=./coverage/lcov.info
@@ -60,6 +62,7 @@ jobs:
           semgrep: true
           triggers: |
             ${{ github.event_name == 'pull_request' && 'backend/' || '' }}
+            ${{ github.event_name == 'pull_request' && 'shared/' || '' }}
             ${{ github.event_name == 'pull_request' && '.github/workflows/analysis.yml' || '' }}
 
   frontend-tests:
@@ -82,11 +85,11 @@ jobs:
             npm run test:cov
             )
           working_directory: frontend
-          node_version: "24"
+          node_version: "26"
           sonar_args: >
             -Dsonar.exclusions=**/coverage/**,**/node_modules/**,**/*spec.ts,**/*test.tsx,**/routeTree.gen.ts
             -Dsonar.organization=bcgov-sonarcloud
-            -Dsonar.projectKey=quickstart-openshift_frontend
+            -Dsonar.projectKey=directory_frontend
             -Dsonar.sources=src
             -Dsonar.test.inclusions=**/*spec.ts,**/*test.tsx
             -Dsonar.javascript.lcov.reportPaths=./coverage/lcov.info
@@ -94,6 +97,7 @@ jobs:
           semgrep: true
           triggers: |
             ${{ github.event_name == 'pull_request' && 'frontend/' || '' }}
+            ${{ github.event_name == 'pull_request' && 'shared/' || '' }}
             ${{ github.event_name == 'pull_request' && '.github/workflows/analysis.yml' || '' }}
 
   # https://github.com/marketplace/actions/aqua-security-trivy

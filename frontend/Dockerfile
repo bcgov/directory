@@ -1,9 +1,15 @@
-# Build static assets (SPA)
-FROM node:26-slim AS static
+# Build context is the REPOSITORY ROOT (not frontend/), so the image can include
+# the shared schema package:  docker build -f frontend/Dockerfile .
+# Exclusions: frontend/Dockerfile.dockerignore
 
-# Copy, build static files; see .dockerignore for exclusions
+# Build static assets (SPA)
+FROM node:26.15.0-slim AS static
 WORKDIR /app
-COPY . ./
+COPY shared/ ./shared/
+COPY frontend/ ./frontend/
+WORKDIR /app/shared
+RUN npm ci --ignore-scripts --no-update-notifier && npm run build
+WORKDIR /app/frontend
 RUN npm run deploy
 
 # Build custom Caddy binary with Coraza WAF plugin
@@ -15,29 +21,28 @@ RUN xcaddy build \
 # Strip file capabilities here so the final image does not need libcap
 RUN setcap -r /usr/bin/caddy
 
-# Deploy: use Alpine (not caddy:2.10.2-alpine) because we use our own custom Caddy
-# binary from the caddy stage—we never use the Caddy image's binary. Plain Alpine
-# keeps dependencies explicit and avoids coupling to the Caddy image's layout.
+# Deploy: plain Alpine with our own Caddy binary from the caddy stage.
 FROM alpine:3.25.0
 RUN apk add --no-cache ca-certificates
 
 # Copy custom Caddy binary (capabilities already stripped in caddy stage; satisfies KSV022)
 COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 
-# Copy static files, Coraza config
-COPY --from=static /app/dist /srv
-COPY Caddyfile /etc/caddy/Caddyfile
-COPY coraza.conf /etc/caddy/coraza.conf
+# Static files, Caddy and Coraza config, runtime-config entrypoint
+COPY --from=static /app/frontend/dist /srv
+COPY frontend/Caddyfile /etc/caddy/Caddyfile
+COPY frontend/coraza.conf /etc/caddy/coraza.conf
+COPY frontend/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-# Set permissions for static files (OpenShift-compatible)
-# OpenShift uses random UIDs but assigns them to root group (GID 0)
+# OpenShift uses random UIDs in the root group (GID 0)
 RUN chown -R 1001:0 /srv && \
-    chmod -R 755 /srv
+    chmod -R 755 /srv && \
+    chmod 755 /usr/local/bin/docker-entrypoint.sh
 
-# Create directories for Coraza WAF with restricted permissions
-RUN mkdir -p /tmp/coraza && \
-    chown -R 1001:0 /tmp/coraza && \
-    chmod -R 770 /tmp/coraza
+# Directories for Coraza WAF and runtime config (emptyDirs replace them in OpenShift)
+RUN mkdir -p /tmp/coraza /tmp/caddy && \
+    chown -R 1001:0 /tmp/coraza /tmp/caddy && \
+    chmod -R 770 /tmp/coraza /tmp/caddy
 
 RUN /usr/bin/caddy fmt /etc/caddy/Caddyfile
 
@@ -46,6 +51,6 @@ HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.
 EXPOSE 3000 3001
 USER 1001
 
-# Startup
-ENTRYPOINT ["/usr/bin/caddy"]
+# The entrypoint writes /config.js from VITE_* env vars, then execs Caddy
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

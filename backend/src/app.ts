@@ -15,7 +15,7 @@ export async function bootstrap() {
     logger: customLogger,
   })
   app.use(helmet())
-  app.enableCors()
+  // The SPA calls the API through Caddy on the same origin, so no CORS.
   app.set('trust proxy', 1)
   app.use(metricsMiddleware)
   app.enableShutdownHooks()
@@ -25,10 +25,10 @@ export async function bootstrap() {
     prefix: 'v',
   })
   const config = new DocumentBuilder()
-    .setTitle('Users example')
-    .setDescription('The user API description')
+    .setTitle('B.C. government directory API')
+    .setDescription('Public directory data, plus endpoints for signed-in users')
     .setVersion('1.0')
-    .addTag('users')
+    .addBearerAuth()
     .build()
 
   const document = SwaggerModule.createDocument(app, config)

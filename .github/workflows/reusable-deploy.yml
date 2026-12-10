@@ -20,10 +20,17 @@ on:
         description: Triggers for deployment
         default: ""
         type: string
+      slot:
+        description: Frontend Route host slot (PR number mod 50, see pr-open.yml); defaults to target
+        default: ""
+        type: string
 
     secrets:
       db_password:
         description: Database password
+        required: true
+      oc_namespace:
+        description: OpenShift namespace; the GitHub environment's OC_NAMESPACE secret overrides it
         required: true
       oc_token:
         description: OpenShift token
@@ -49,13 +56,22 @@ jobs:
       triggered: ${{ steps.deploy.outputs.triggered }}
     runs-on: ubuntu-26.04
     steps:
+      # The client id has no fallback: stop before anything is deployed
+      - name: Check required variables
+        env:
+          KEYCLOAK_CLIENT_ID: ${{ vars.KEYCLOAK_CLIENT_ID }}
+        run: |
+          if [ -z "${KEYCLOAK_CLIENT_ID}" ]; then
+            echo "::error::Set the KEYCLOAK_CLIENT_ID repository variable (gh variable set KEYCLOAK_CLIENT_ID --body <client id>)."
+            exit 1
+          fi
       - uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3
         id: deploy
         env:
           DB_PASSWORD: ${{ secrets.db_password }}
         with:
           file: common/openshift.init.yml
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.oc_namespace }}
           oc_server: ${{ vars.oc_server }}
           oc_token: ${{ secrets.oc_token }}
           # Secret + NetworkPolicies: create if missing. Postgres ignores
@@ -81,12 +97,22 @@ jobs:
           - name: database
             file: common/openshift.database.yml
             parameters: -p DB_PVC_SIZE="256Mi"
+          # BC Gov SSO: KEYCLOAK_CLIENT_ID is a required repository variable (no
+          # fallback; checked in init). Set KEYCLOAK_ISSUER_URI per GitHub
+          # environment (test and prod realms); PR previews fall back to the dev
+          # realm. The backend and frontend get the same issuer and client id, or
+          # every API call is refused.
           - name: backend
             file: backend/openshift.deploy.yml
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"
+              -p KEYCLOAK_ISSUER_URI="${{ vars.KEYCLOAK_ISSUER_URI || 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard' }}"
+              -p KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
           - name: frontend
             file: frontend/openshift.deploy.yml
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"
+              -p SLOT="${{ inputs.slot || inputs.target }}"
+              -p VITE_KEYCLOAK_URL="${{ vars.KEYCLOAK_ISSUER_URI || 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard' }}"
+              -p VITE_KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
     outputs:
       triggered: ${{ steps.deploy.outputs.triggered }}
     steps:
@@ -94,7 +120,7 @@ jobs:
         id: deploy
         with:
           file: ${{ matrix.file }}
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.oc_namespace }}
           oc_server: ${{ vars.oc_server }}
           oc_token: ${{ secrets.oc_token }}
           debug: true
@@ -120,7 +146,7 @@ jobs:
           S3_PASSWORD: ${{ secrets.s3_password }}
         with:
           file: common/openshift.backup.yml
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.oc_namespace }}
           oc_server: ${{ vars.oc_server }}
           oc_token: ${{ secrets.oc_token }}
           overwrite: true

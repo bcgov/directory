@@ -1,22 +1,28 @@
 import type { MiddlewareConsumer } from '@nestjs/common'
 import { Module, RequestMethod } from '@nestjs/common'
+import { APP_INTERCEPTOR } from '@nestjs/core'
+import { ConfigModule } from '@nestjs/config'
+import { TerminusModule } from '@nestjs/terminus'
 import { HTTPLoggerMiddleware } from './middleware/req.res.logger'
 import { PrismaService } from './prisma.service'
-import { ConfigModule } from '@nestjs/config'
-import { UsersModule } from './users/users.module'
 import { AppService } from './app.service'
 import { AppController } from './app.controller'
 import { MetricsController } from './metrics.controller'
-import { TerminusModule } from '@nestjs/terminus'
 import { HealthController } from './health.controller'
+import { AuthModule } from './auth/auth.module'
+import { MeModule } from './me/me.module'
+import { ZodResponseInterceptor } from './common/zod/zod-response.interceptor'
 
 @Module({
-  imports: [ConfigModule.forRoot({ ignoreEnvFile: true }), TerminusModule, UsersModule],
+  imports: [ConfigModule.forRoot({ ignoreEnvFile: true }), TerminusModule, AuthModule, MeModule],
   controllers: [AppController, MetricsController, HealthController],
-  providers: [AppService, PrismaService],
+  providers: [
+    AppService,
+    PrismaService,
+    { provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor },
+  ],
 })
 export class AppModule {
-  // let's add a middleware on all routes
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(HTTPLoggerMiddleware)
@@ -24,6 +30,6 @@ export class AppModule {
         { path: 'metrics', method: RequestMethod.ALL },
         { path: 'health', method: RequestMethod.ALL },
       )
-      .forRoutes('*')
+      .forRoutes('{*path}')
   }
 }

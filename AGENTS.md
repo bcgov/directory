@@ -3,16 +3,24 @@
 Repository facts for automated coding assistants. Teams may edit or remove this file.
 
 ## Layout
-- `backend/` (NestJS, Prisma), `frontend/` (Vite, React, Caddy), `migrations/` (Flyway SQL in `migrations/sql/`)
+- B.C. government directory: a public site with optional BC Services Card and IDIR sign-in (BC Gov SSO standard realm; the CSS client id comes only from the `KEYCLOAK_CLIENT_ID` GitHub variable, never hard-code it)
+- `backend/` (NestJS on Node.js 26, Prisma, stateless JWT verification with `jose`), `frontend/` (Vite, React, TanStack Router, Tailwind CSS v4, `oidc-client-ts`, Caddy), `shared/` (`@directory/shared`: Zod schemas and claim mapping used by both apps), `migrations/` (Flyway SQL in `migrations/sql/`, schema `directory`)
+- Every API payload has a Zod schema in `shared/src/schemas/`. Backend handlers declare it with `@ZodResponse(schema)` and validate input with `ZodValidationPipe`; the frontend fetches with `apiGet(path, schema)`. Import `z` from `@directory/shared`, not `zod`. Don't hand-write API types; infer them from the schemas.
+- Styling is Tailwind only (theme tokens in `frontend/src/index.css`); don't add Bootstrap or other CSS frameworks.
 - OpenShift templates (not Helm): `common/openshift.init.yml`, `common/openshift.database.yml`, `common/openshift.backup.yml`, `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`
 - Workflows: `.github/workflows/` (PR deploys via `reusable-deploy.yml`, tests via `reusable-tests.yml`); integration and load tests in `common/tests/`
 - HTTP requests: Prefer native `fetch` over Axios for new HTTP requests; use Axios only when native fetch is insufficient (e.g. upload progress tracking, complex interceptors).
 
 ## Build, test, run
 - Full stack locally: `docker compose up` (optional profiles: `schemaspy`, `caddy`)
+- `npm ci` in `backend/` or `frontend/` also installs and builds `shared/` (postinstall). After changing a schema, run `npm run shared:build` there.
+- Shared (`cd shared`): `npm run build`, `npm run lint`, `npm test`
 - Backend (`cd backend`): `npm ci`, `npm run build`, `npm run lint`, `npm test`, `npm run test:cov`
 - Frontend (`cd frontend`): `npm ci`, `npm run build`, `npm run lint`, `npm run test:unit`; e2e: `npx playwright install --with-deps chromium`, then `npx playwright test --project="chromium"`
-- Deploys to OpenShift run from GitHub Actions (PR open, merge), not from a workstation
+- Backend and frontend images build from the repository root: `docker build -f backend/Dockerfile .` (ignore files: `*/Dockerfile.dockerignore`)
+- Deploys to OpenShift Gold run from GitHub Actions (PR open, merge), not from a workstation
+- PR preview hosts are `directory-<PR mod 50>.apps.gold.devops.gov.bc.ca`, because Keycloak redirect URIs can't use wildcard hostnames; keep the `SLOT` plumbing in `pr-open.yml`, `reusable-deploy.yml` and `reusable-tests.yml`
+- Keep the session-timeout policy (25-minute idle timeout, warning at 20) under the realm's 30-minute refresh token; see `frontend/src/auth/SessionTimeout.tsx`
 
 ## Shared actions
 - Uses bcgov shared actions and workflows (`bcgov/action-*`, `bcgov/actions/*`, `bcgov/actions-openshift/*`, `bcgov/quickstart-openshift-helpers`). Use them as provided; don't copy or fork them.

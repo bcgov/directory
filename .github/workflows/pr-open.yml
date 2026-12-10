@@ -10,6 +10,28 @@ concurrency:
 permissions: {}
 
 jobs:
+  # BC Gov SSO (Keycloak) refuses wildcard hostnames in redirect URIs, so the
+  # dev integration is registered once with a fixed pool of 50 preview hosts,
+  #   https://<repo>-<N>.apps.gold.devops.gov.bc.ca/*   for N in 0..49
+  # and each PR's Route takes slot `PR number mod 50` (same scheme as nr-hbs).
+  # OpenShift objects keep the full PR number, so cleanup is unambiguous.
+  # Two open PRs in the same slot (7 and 57) collide: the second Route is not
+  # admitted (HostAlreadyClaimed) until the first PR closes.
+  vars:
+    name: Variables
+    runs-on: ubuntu-slim
+    timeout-minutes: 1
+    outputs:
+      slot: ${{ steps.calc.outputs.slot }}
+    steps:
+      - id: calc
+        env:
+          PR: ${{ github.event.number }}
+        run: |
+          slot=$(( PR % 50 ))
+          echo "slot=${slot}" >> "$GITHUB_OUTPUT"
+          echo "PR ${PR} -> redirect-URI slot ${slot}"
+
   # https://github.com/bcgov/action-builder-ghcr
   builds:
     name: Builds
@@ -21,11 +43,26 @@ jobs:
     strategy:
       matrix:
         package: [backend, frontend, migrations]
+        # backend and frontend build from the repository root so their images
+        # can include shared/ (see backend/Dockerfile, frontend/Dockerfile)
+        include:
+          - package: backend
+            build_context: .
+            build_file: backend/Dockerfile
+            triggers: ('backend/', 'shared/', '.github/workflows/pr-open.yml')
+          - package: frontend
+            build_context: .
+            build_file: frontend/Dockerfile
+            triggers: ('frontend/', 'shared/', '.github/workflows/pr-open.yml')
+          - package: migrations
+            triggers: ('migrations/', '.github/workflows/pr-open.yml')
     timeout-minutes: 10
     steps:
       - uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
         with:
           package: ${{ matrix.package }}
+          build_context: ${{ matrix.build_context }}
+          build_file: ${{ matrix.build_file }}
           # The PR tag is mutable (reused every push) and is what merge.yml
           # deploys/promotes; the head SHA tag is immutable and is what PR
           # deploys use, so each push changes the pod spec and forces a rollout.
@@ -33,29 +70,33 @@ jobs:
             ${{ github.event.number }}
             ${{ github.event.pull_request.head.sha }}
           tag_fallback: latest
-          triggers: ('${{ matrix.package }}/', '.github/workflows/pr-open.yml')
+          triggers: ${{ matrix.triggers }}
 
   deploys:
     name: Deploys (${{ github.event.number }})
-    needs: [builds]
+    needs: [builds, vars]
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
+      oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.oc_token }}
     with:
       target: ${{ github.event.number }}
       tag: ${{ github.event.pull_request.head.sha }}
-      triggers: ('backend/', 'frontend/', 'migrations/', 'common/', '.github/workflows/pr-open.yml')
+      slot: ${{ needs.vars.outputs.slot }}
+      triggers: ('backend/', 'frontend/', 'shared/', 'migrations/', 'common/', '.github/workflows/pr-open.yml')
 
   tests:
     name: Tests
     if: needs.deploys.outputs.triggered == 'true'
-    needs: [deploys]
+    needs: [deploys, vars]
     uses: ./.github/workflows/reusable-tests.yml
+    with:
+      slot: ${{ needs.vars.outputs.slot }}
 
   comment:
     name: Deployment Links
-    needs: [deploys]
+    needs: [deploys, vars]
     if: needs.deploys.outputs.triggered == 'true'
     runs-on: ubuntu-26.04
     permissions:
@@ -67,8 +108,8 @@ jobs:
           header: pr-deployment-links
           message: |
             ### 🚀 Deployments Available
-            - [Frontend](https://${{ github.event.repository.name }}-${{ github.event.number }}.apps.silver.devops.gov.bc.ca)
-            - [Backend](https://${{ github.event.repository.name }}-${{ github.event.number }}.apps.silver.devops.gov.bc.ca/api)
+            - [Frontend](https://${{ github.event.repository.name }}-${{ needs.vars.outputs.slot }}.apps.gold.devops.gov.bc.ca)
+            - [Backend](https://${{ github.event.repository.name }}-${{ needs.vars.outputs.slot }}.apps.gold.devops.gov.bc.ca/api)
 
   # ==========================================================================
   # WARNING: This job acts as the required merge gate for this workflow.
@@ -77,7 +118,7 @@ jobs:
   # ==========================================================================
   results:
     name: PR Results
-    needs: [builds, deploys, tests, comment]
+    needs: [vars, builds, deploys, tests, comment]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

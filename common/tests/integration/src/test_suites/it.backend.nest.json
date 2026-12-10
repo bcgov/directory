@@ -4,59 +4,28 @@
   "base_url": "${BASE_URL}",
   "tests": [
     {
-      "name": "User Endpoint TEST",
-      "methods": [
-        "GET",
-        "POST",
-        "PUT",
-        "GET",
-        "DELETE"
-      ],
-      "path": "/api/v1/users",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "data": {
-        "id_field": "id",
-        "post_payload": {
-          "name": "John",
-          "email": "John.ipsum@test.com"
-        },
-        "put_payload": {
-          "name": "Jane",
-          "email": "Jane.ipsum@test.com"
-        },
-        "patch_payload": {
-          "name": "Jane",
-          "email": "Jane.ipsum@test.com"
-        }
-      },
-      "assertions": [
-        {
-          "method": "POST",
-          "status_code": 201,
-          "body": {
-            "name": "John",
-            "email": "John.ipsum@test.com"
-          }
-        },
-        {
-          "method": "GET",
-          "status_code": 200
-        },
-        {
-          "method": "PUT",
-          "status_code": 200,
-          "body": {
-            "name": "Jane",
-            "email": "Jane.ipsum@test.com"
-          }
-        },
-        {
-          "method": "DELETE",
-          "status_code": 200
-        }
-      ]
+      "name": "API is live",
+      "methods": ["GET"],
+      "path": "/api",
+      "headers": {},
+      "data": { "id_field": "id" },
+      "assertions": [{ "method": "GET", "status_code": 200 }]
+    },
+    {
+      "name": "Signed-in endpoint refuses anonymous callers",
+      "methods": ["GET"],
+      "path": "/api/v1/me",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{ "method": "GET", "status_code": 401 }]
+    },
+    {
+      "name": "Signed-in endpoint refuses a forged token",
+      "methods": ["GET"],
+      "path": "/api/v1/me",
+      "headers": { "Accept": "application/json", "Authorization": "Bearer not.a.token" },
+      "data": { "id_field": "id" },
+      "assertions": [{ "method": "GET", "status_code": 401 }]
     }
   ]
 }

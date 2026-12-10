@@ -1,21 +1,17 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../generated/prisma"
-  moduleFormat = "cjs"
+  provider      = "prisma-client"
+  output        = "../generated/prisma"
+  moduleFormat  = "cjs"
   binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
-// NOTE: The datasource URL is now configured in prisma.config.ts (Prisma 7+).
-// This file no longer contains the `url` field for the datasource.
+// The datasource URL is configured in prisma.config.ts (Prisma 7+).
+//
+// No models yet: the directory data model is being designed separately. When
+// it lands, the Flyway migrations in ../migrations/sql stay the source of truth
+// for the schema, and the models here are pulled from the database with
+// `npx prisma db pull` (or written to match it).
 datasource db {
   provider = "postgresql"
-  schemas  = ["users"]
-}
-
-model users {
-  id    Decimal @id(map: "USER_PK") @default(dbgenerated("nextval('\"USER_SEQ\"'::regclass)")) @db.Decimal
-  name  String  @db.VarChar(200)
-  email String  @db.VarChar(200)
-
-  @@schema("users")
+  schemas  = ["directory"]
 }

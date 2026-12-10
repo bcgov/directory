@@ -4,6 +4,8 @@
   "main": "index.js",
   "scripts": {
     "prisma-generate": "prisma generate",
+    "shared:build": "npm --prefix ../shared ci --no-audit --no-fund && npm --prefix ../shared run build",
+    "postinstall": "npm run shared:build",
     "prebuild": "rimraf dist",
     "build": "prisma generate && nest build",
     "postbuild": "npx swc generated/prisma -d dist/generated/prisma -C module.type=commonjs && find dist/generated/prisma/generated/prisma -name '*.js' -type f -exec sh -c 'relpath=\"${1#dist/generated/prisma/generated/prisma/}\"; target=\"generated/prisma/$relpath\"; mkdir -p \"$(dirname \"$target\")\"; cp \"$1\" \"$target\"' _ {} \\; && mkdir -p dist/generated && cp -r generated/prisma dist/generated/",
@@ -23,6 +25,7 @@
     "test:e2e": "vitest --dir test"
   },
   "dependencies": {
+    "@directory/shared": "file:../shared",
     "@nestjs/common": "^12.0.0",
     "@nestjs/config": "^12.0.0",
     "@nestjs/core": "^12.0.0",
@@ -34,14 +37,16 @@
     "@prometheus-io/client": "^0.16.1",
     "express-prom-bundle": "^9.0.0",
     "helmet": "^8.0.0",
+    "jose": "^6.1.0",
     "nest-winston": "^2.0.0",
     "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.17.0"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=26.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -71,5 +76,7 @@
   "overrides": {
     "effect": "^3.22.1",
     "minimatch": "^11.0.1"
-  }
+  },
+  "name": "directory-backend",
+  "description": "B.C. government directory API"
 }

@@ -8,10 +8,14 @@ on:
         description: PR number, test or prod
         default: ${{ github.event.number }}
         type: string
+      slot:
+        description: Frontend Route host slot (PR number mod 50); defaults to target
+        default: ""
+        type: string
 
 env:
-  DOMAIN: apps.silver.devops.gov.bc.ca
-  PREFIX: ${{ github.event.repository.name }}-${{ inputs.target }}
+  DOMAIN: apps.gold.devops.gov.bc.ca
+  PREFIX: ${{ github.event.repository.name }}-${{ inputs.slot || inputs.target }}
 
 permissions: {}
 

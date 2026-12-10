@@ -1,3 +1,68 @@
-.MuiDrawer-paperAnchorLeft {
-  margin-top: 4.2em !important;
+@import 'tailwindcss';
+
+/*
+ * B.C. Design System tokens (approximated from bcgov/design-system), as
+ * Tailwind theme values: `bg-bc-blue`, `text-text-secondary`, `border-border`.
+ */
+@theme {
+  --font-sans: 'BC Sans', 'Noto Sans', Verdana, Arial, sans-serif;
+
+  --color-bc-blue: #013366;
+  --color-bc-blue-hover: #1e5189;
+  --color-bc-blue-light: #255a90;
+  --color-bc-gold: #fcba19;
+  --color-link: #255a90;
+  --color-text: #2d2d2d;
+  --color-text-secondary: #474543;
+  --color-input-border: #898785;
+  --color-border: #d8d8d8;
+  --color-bg-grey: #faf9f8;
+  --color-bg-blue-light: #f1f8fe;
+  --color-info-border: #053662;
+  --color-warn-bg: #fef1d8;
+  --color-warn-border: #f8bb47;
+  --color-danger: #ce3e39;
+  --color-danger-bg: #f4e1e2;
+  --color-success: #42814a;
+  --color-success-bg: #f6fff8;
+  --color-focus: #2e5dd7;
+
+  --border-width-6: 6px;
+  --container-page: 1100px;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-base/normal text-text;
+  }
+  a {
+    @apply text-link underline hover:no-underline;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply cursor-pointer rounded border-2 border-bc-blue px-[18px] py-2.5 font-bold no-underline disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-bc-blue text-white hover:border-bc-blue-hover hover:bg-bc-blue-hover;
+  }
+  .btn-secondary {
+    @apply bg-white text-bc-blue hover:border-bc-blue-hover hover:bg-bc-blue-hover hover:text-white;
+  }
+  .callout {
+    @apply my-5 rounded border-l-6 border-info-border bg-bg-blue-light px-[18px] py-3.5;
+  }
+  .callout-warn {
+    @apply border-warn-border bg-warn-bg;
+  }
+  .callout-danger {
+    @apply border-danger bg-danger-bg;
+  }
+  .hint {
+    @apply text-sm text-text-secondary;
+  }
 }

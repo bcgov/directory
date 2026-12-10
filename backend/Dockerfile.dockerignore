@@ -1,0 +1,20 @@
+# Build context is the repository root; send only what the backend image needs.
+*
+!shared/package.json
+!shared/package-lock.json
+!shared/tsconfig*.json
+!shared/src/**
+!backend/**
+
+# Never send local installs, builds or tests
+**/node_modules
+**/dist
+**/coverage
+**/generated
+backend/test
+**/*.spec.ts
+**/*.test.ts
+**/*.md
+
+# Local settings stay on the workstation
+**/.env*

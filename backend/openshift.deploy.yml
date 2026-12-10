@@ -19,8 +19,6 @@ parameters:
   - name: ORG_NAME
     description: Organization name
     value: bcgov
-  - name: DOMAIN
-    value: apps.silver.devops.gov.bc.ca
   - name: MIN_REPLICAS
     description: The minimum amount of replicas for the horizontal pod autoscaler.
     value: "2"
@@ -37,6 +35,15 @@ parameters:
   - name: LOG_LEVEL
     description: Application log level (debug|info|warn|error)
     value: "info"
+  - name: DB_SCHEMA
+    description: Postgres schema the app and Flyway use
+    value: directory
+  - name: KEYCLOAK_ISSUER_URI
+    description: BC Gov SSO realm issuer, e.g. https://test.loginproxy.gov.bc.ca/auth/realms/standard
+    value: https://dev.loginproxy.gov.bc.ca/auth/realms/standard
+  - name: KEYCLOAK_CLIENT_ID
+    description: CSS integration client id, from the KEYCLOAK_CLIENT_ID GitHub variable; checked as the token's azp, so it must match the frontend
+    required: true
 objects:
   - apiVersion: apps/v1
     kind: Deployment
@@ -126,7 +133,7 @@ objects:
                       name: ${NAME}-${ZONE}-database
                       key: database-password
                 - name: FLYWAY_DEFAULT_SCHEMA
-                  value: "users"
+                  value: ${DB_SCHEMA}
                 - name: FLYWAY_BASELINE_ON_MIGRATE
                   value: "true"
               resources:
@@ -174,7 +181,12 @@ objects:
                       name: ${NAME}-${ZONE}-database
                       key: database-password
                 - name: POSTGRES_SCHEMA
-                  value: "users"
+                  value: ${DB_SCHEMA}
+                # Stateless token verification against the realm's JWKS
+                - name: KEYCLOAK_ISSUER_URI
+                  value: ${KEYCLOAK_ISSUER_URI}
+                - name: KEYCLOAK_CLIENT_ID
+                  value: ${KEYCLOAK_CLIENT_ID}
               resources:
                 requests:
                   cpu: ${CPU_REQUEST}

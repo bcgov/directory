@@ -3,7 +3,7 @@ x-var:
   - &POSTGRES_USER postgres
   - &POSTGRES_PASSWORD default
   - &POSTGRES_DATABASE postgres
-  - &node-image node:22
+  - &node-image node:26
 
 # Reusable envars for postgres
 x-postgres-vars: &postgres-vars
@@ -32,7 +32,7 @@ services:
       FLYWAY_USER: *POSTGRES_USER
       FLYWAY_PASSWORD: *POSTGRES_PASSWORD
       FLYWAY_BASELINE_ON_MIGRATE: true
-      FLYWAY_DEFAULT_SCHEMA: users
+      FLYWAY_DEFAULT_SCHEMA: directory
     depends_on:
       database:
         condition: service_healthy
@@ -41,7 +41,7 @@ services:
     image: schemaspy/schemaspy:7.0.2
     profiles: ["schemaspy"]
     container_name: schemaspy
-    command: -t pgsql11 -db postgres -host database -port 5432 -u postgres -p default -schemas users
+    command: -t pgsql11 -db postgres -host database -port 5432 -u postgres -p default -schemas directory
     depends_on:
       migrations:
         condition: service_completed_successfully
@@ -52,30 +52,48 @@ services:
     depends_on:
       migrations:
         condition: service_started
+    # npm i also builds ../shared (postinstall)
     entrypoint: sh -c "npm i && npm run start:dev"
     environment:
       <<: *postgres-vars
+      POSTGRES_SCHEMA: directory
+      # Set here so backend/.env.local (PORT=3001, for running outside Docker) can't override it
+      PORT: 3000
       NODE_ENV: development
+      KEYCLOAK_ISSUER_URI: https://dev.loginproxy.gov.bc.ca/auth/realms/standard
+      # From your shell or the root .env (gitignored); the backend won't start without it
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}
     image: *node-image
     ports: ["3001:3000"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/api"]
-    working_dir: "/app"
-    volumes: ["./backend:/app", "/app/node_modules"]
+    # The whole repo is mounted so the backend can link ../shared
+    working_dir: /workspace/backend
+    volumes:
+      - .:/workspace
+      - /workspace/backend/node_modules
+      - /workspace/shared/node_modules
+      - /workspace/shared/dist
 
   frontend:
     container_name: frontend
-    entrypoint: sh -c "npm ci --ignore-scripts && npm run dev"
+    # npm ci also builds ../shared (postinstall)
+    entrypoint: sh -c "npm ci && npm run dev"
     environment:
       BACKEND_URL: http://backend:3000
       PORT: 3000
+      VITE_KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}
       NODE_ENV: development
     image: *node-image
     ports: ["3000:3000"]
-    volumes: ["./frontend:/app", "/app/node_modules"]
+    volumes:
+      - .:/workspace
+      - /workspace/frontend/node_modules
+      - /workspace/shared/node_modules
+      - /workspace/shared/dist
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000"]
-    working_dir: "/app"
+    working_dir: /workspace/frontend
     depends_on:
       backend:
         condition: service_healthy
@@ -83,7 +101,9 @@ services:
   caddy:
     container_name: caddy
     profiles: ["caddy"]
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     environment:
       NODE_ENV: development
       PORT: 3000

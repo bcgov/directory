@@ -3,32 +3,21 @@
     "target": "ESNext",
     "useDefineForClassFields": true,
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
-    "allowJs": true,
     "skipLibCheck": true,
-    "esModuleInterop": false,
-    "allowSyntheticDefaultImports": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "forceConsistentCasingInFileNames": true,
     "module": "ESNext",
-    "moduleResolution": "Node",
+    "moduleResolution": "Bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "strictNullChecks": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": [
-      "vitest/globals",
-      "node",
-    ],
-    "baseUrl": "./",
+    "types": ["vite/client", "vitest/globals", "node"],
     "paths": {
-      "@": ["src"],
-      "test": ["test"],
-      "test/*": ["test/*"],
-      "@/*": ["src/*"],
-      "~/*": ["node_modules/*"]
+      "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "src/**/*", "src/**/*.tsx"],
+  "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

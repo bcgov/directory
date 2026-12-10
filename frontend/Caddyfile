@@ -21,6 +21,11 @@
 
 	root * /srv
 	encode zstd gzip
+	# Runtime config written by docker-entrypoint.sh (see src/env.ts)
+	handle /config.js {
+		root * {$RUNTIME_CONFIG_DIR:/tmp/caddy}
+		file_server
+	}
 	file_server
 	@spa_router {
 		not path /api*
@@ -47,12 +52,12 @@
 		Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate"
 		X-Content-Type-Options "nosniff"
 		Strict-Transport-Security "max-age=31536000"
-		# style-src keeps 'unsafe-inline' because @bcgov/design-system-react-components injects <style> tags.
+		# connect-src https://*.gov.bc.ca covers BC Gov SSO (loginproxy.gov.bc.ca) for the token exchange.
 		Content-Security-Policy "default-src 'self' https://*.gov.bc.ca;
 			script-src 'self' https://*.gov.bc.ca;
-			style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com 'unsafe-inline';
-			font-src 'self' https://fonts.gstatic.com;
-			img-src 'self' data: https://fonts.googleapis.com https://www.w3.org https://*.gov.bc.ca https://*.tile.openstreetmap.org;
+			style-src 'self';
+			font-src 'self';
+			img-src 'self' data: https://*.gov.bc.ca;
 			base-uri 'self';
 			frame-ancestors 'self';
 			form-action 'self';

@@ -1,11 +1,16 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  // Keep unit tests hermetic: never pick up a developer's .env.local (src/test has no env files).
+  envDir: fileURLToPath(new URL('./src/test', import.meta.url)),
   resolve: {
     tsconfigPaths: true,
   },
   test: {
+    // Required by env.ts (no default); set here because env files are not read
+    env: { VITE_KEYCLOAK_CLIENT_ID: 'test-client-id' },
     exclude: ['**/node_modules/**', '**/e2e/**'],
     globals: true,
     environment: 'jsdom',

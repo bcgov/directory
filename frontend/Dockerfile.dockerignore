@@ -1,0 +1,21 @@
+# Build context is the repository root; send only what the frontend image needs.
+*
+!shared/package.json
+!shared/package-lock.json
+!shared/tsconfig*.json
+!shared/src/**
+!frontend/**
+
+# Never send local installs, builds, tests or reports
+**/node_modules
+**/dist
+**/coverage
+frontend/e2e
+frontend/playwright-report
+frontend/test-results
+**/*.test.ts
+**/*.test.tsx
+**/*.md
+
+# Local settings stay on the workstation
+**/.env*

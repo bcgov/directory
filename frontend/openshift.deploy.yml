@@ -20,7 +20,14 @@ parameters:
     description: Organization name
     value: bcgov
   - name: DOMAIN
-    value: apps.silver.devops.gov.bc.ca
+    description: Cluster apps domain (OpenShift Gold)
+    value: apps.gold.devops.gov.bc.ca
+  # Keycloak (CSS) does not accept wildcard hostnames in redirect URIs, so PR
+  # previews share a fixed pool of pre-registered hosts: SLOT is PR number mod
+  # 50 for previews (see pr-open.yml), and the ZONE (test, prod) otherwise.
+  - name: SLOT
+    description: Route hostname slot; PR number mod 50, or test/prod
+    required: true
   - name: MIN_REPLICAS
     description: The minimum amount of replicas for the horizontal pod autoscaler.
     value: "2"
@@ -37,6 +44,13 @@ parameters:
   - name: LOG_LEVEL
     description: Caddy log level (debug|info|warn|error)
     value: "info"
+  # Runtime config for the SPA, written to /config.js by docker-entrypoint.sh
+  - name: VITE_KEYCLOAK_URL
+    description: BC Gov SSO realm issuer; same value as the backend's KEYCLOAK_ISSUER_URI
+    value: https://dev.loginproxy.gov.bc.ca/auth/realms/standard
+  - name: VITE_KEYCLOAK_CLIENT_ID
+    description: CSS integration client id, from the KEYCLOAK_CLIENT_ID GitHub variable; same value as the backend's
+    required: true
 objects:
   - apiVersion: apps/v1
     kind: Deployment
@@ -128,6 +142,12 @@ objects:
                   value: /tmp/caddy
                 - name: TMPDIR
                   value: /tmp/caddy
+                - name: RUNTIME_CONFIG_DIR
+                  value: /tmp/caddy
+                - name: VITE_KEYCLOAK_URL
+                  value: ${VITE_KEYCLOAK_URL}
+                - name: VITE_KEYCLOAK_CLIENT_ID
+                  value: ${VITE_KEYCLOAK_CLIENT_ID}
               resources:
                 requests:
                   cpu: ${CPU_REQUEST}
@@ -201,7 +221,7 @@ objects:
         app: ${NAME}-${ZONE}
       name: ${NAME}-${ZONE}-${COMPONENT}
     spec:
-      host: ${NAME}-${ZONE}.${DOMAIN}
+      host: ${NAME}-${SLOT}.${DOMAIN}
       to:
         kind: Service
         name: ${NAME}-${ZONE}-${COMPONENT}

@@ -7,7 +7,8 @@ FROM node:26.15.0-slim AS build
 WORKDIR /app
 COPY shared/ ./shared/
 COPY backend/ ./backend/
-RUN cd shared && npm ci --ignore-scripts --no-update-notifier && npm run build
+WORKDIR /app/shared
+RUN npm ci --ignore-scripts --no-update-notifier && npm run build
 WORKDIR /app/backend
 ENV PRISMA_CLI_BINARY_TARGETS=debian-openssl-3.0.x
 RUN npm run deploy
@@ -17,8 +18,10 @@ FROM node:26.15.0-slim AS dependencies
 WORKDIR /app
 COPY shared/package.json shared/package-lock.json ./shared/
 COPY backend/package.json backend/package-lock.json ./backend/
-RUN cd shared && npm ci --ignore-scripts --no-update-notifier --omit=dev
-RUN cd backend && npm ci --ignore-scripts --no-update-notifier --omit=dev
+WORKDIR /app/shared
+RUN npm ci --ignore-scripts --no-update-notifier --omit=dev
+WORKDIR /app/backend
+RUN npm ci --ignore-scripts --no-update-notifier --omit=dev
 
 # Deploy using minimal Distroless image
 FROM gcr.io/distroless/nodejs26-debian13:nonroot

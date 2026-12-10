@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from './useAuth'
 
@@ -204,38 +197,44 @@ export default function SessionTimeout() {
   }, [open])
 
   // Swallow Escape; Tab and Shift+Tab cycle between the two buttons.
-  const onDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      return
-    }
-    if (event.key !== 'Tab') return
-    const first = logoutBtnRef.current
-    const last = stayBtnRef.current
-    if (!first || !last) return
-    const active = document.activeElement
-    if (event.shiftKey) {
-      if (active === first || active === dialogRef.current) {
+  // While the dialog is open it is modal: Escape does nothing (only the two
+  // buttons decide) and Tab cycles between them. Listening on the document,
+  // in the capture phase, keeps the key handling off the non-interactive
+  // dialog element and ahead of any other handler.
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
         event.preventDefault()
-        last.focus()
+        event.stopPropagation()
+        return
       }
-    } else if (active === last) {
-      event.preventDefault()
-      first.focus()
+      if (event.key !== 'Tab') return
+      const first = logoutBtnRef.current
+      const last = stayBtnRef.current
+      if (!first || !last) return
+      const active = document.activeElement
+      if (event.shiftKey) {
+        if (active === first || active === dialogRef.current) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (active === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
-  }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [open])
 
   return (
     <>
       {extended && (
-        <div
-          role="status"
-          className="fixed right-4 bottom-4 z-50 max-w-sm rounded border-l-6 border-success bg-success-bg p-4 shadow-md"
-        >
-          <p className="font-bold">You&rsquo;re still logged in</p>
-          <p>Your session has been extended.</p>
-        </div>
+        <output className="fixed right-4 bottom-4 z-50 block max-w-sm rounded border-l-6 border-success bg-success-bg p-4 shadow-md">
+          <span className="block font-bold">You&rsquo;re still logged in</span>
+          <span className="block">Your session has been extended.</span>
+        </output>
       )}
       {open &&
         createPortal(
@@ -247,7 +246,6 @@ export default function SessionTimeout() {
               aria-labelledby="session-timeout-title"
               aria-describedby="session-timeout-desc"
               tabIndex={-1}
-              onKeyDown={onDialogKeyDown}
               className="w-full max-w-lg rounded bg-white p-6 shadow-lg focus:outline-none"
             >
               <h2 id="session-timeout-title" className="mb-3 text-2xl font-bold">

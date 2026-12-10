@@ -24,7 +24,7 @@ export const idpHint = (provider: LoginProvider): string =>
   provider === 'bcsc' ? bcscIdpAlias() : idirIdpAlias()
 
 /** Path the realm redirects back to after sign-in. */
-export const AUTH_CALLBACK_PATH = '/auth/callback'
+const AUTH_CALLBACK_PATH = '/auth/callback'
 
 /**
  * Renew the access token when it has this little life left. The realm's
@@ -60,11 +60,6 @@ const buildSettings = (): UserManagerSettings => ({
 export const getUserManager = (): UserManager => {
   userManager ??= new UserManager(buildSettings())
   return userManager
-}
-
-/** For tests. */
-export const resetUserManager = () => {
-  userManager = null
 }
 
 /** Whether the token is expired or close enough that it soon will be. */

@@ -1,5 +1,4 @@
-import type { z } from '@directory/shared'
-import type { programTopicSchema } from '@directory/shared'
+import type { programTopicSchema, z } from '@directory/shared'
 
 /**
  * INTERIM CONTENT. Program contacts for the splash page, from the mock-up

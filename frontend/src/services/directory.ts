@@ -15,8 +15,11 @@ import { programTopics } from '@/content/programTopics'
  * use. When the API lands, these functions become `apiGet(path, schema)` calls
  * (see apiFetch.ts) and no component changes.
  */
-export async function getProgramTopics(): Promise<ProgramTopic[]> {
-  return parseWithSchema(programTopicListSchema, programTopics, 'Program topics')
+export function getProgramTopics(): Promise<ProgramTopic[]> {
+  // Async like the API call it stands in for; a schema failure still rejects.
+  return Promise.resolve().then(() =>
+    parseWithSchema(programTopicListSchema, programTopics, 'Program topics'),
+  )
 }
 
 /**

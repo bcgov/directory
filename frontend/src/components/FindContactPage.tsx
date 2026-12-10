@@ -9,7 +9,7 @@ export const SERVICE_BC_PHONE = '1-800-663-7867'
  * Render with `key={query}` so the search box resets when the URL changes
  * underneath it (Back, the logo).
  */
-type Props = {
+type Props = Readonly<{
   topics: ProgramTopic[]
   /** The current search, if any. */
   query?: string
@@ -20,7 +20,7 @@ type Props = {
   onSelectTopic: (topicId: string) => void
   /** Back to the default view: no search, no topic. */
   onReset: () => void
-}
+}>
 
 /** "Mary, Sam and Lee" from ["Mary", "Sam", "Lee"]. */
 const listOf = (names: string[]) =>
@@ -71,7 +71,7 @@ export default function FindContactPage({
   return (
     <section>
       {sessionExpired && (
-        <div className="callout callout-warn" role="status">
+        <div className="callout callout-warn">
           <h2 className="m-0 text-lg font-bold">You&rsquo;ve been logged out</h2>
           <p className="my-1">
             For your security, your session ended after 25 minutes of inactivity.
@@ -150,7 +150,7 @@ export default function FindContactPage({
   )
 }
 
-function SearchResultsView({ results }: { results: SearchResults }) {
+function SearchResultsView({ results }: Readonly<{ results: SearchResults }>) {
   const count = results.programs.length
   return (
     <>
@@ -183,7 +183,7 @@ function SearchResultsView({ results }: { results: SearchResults }) {
   )
 }
 
-function TopicView({ topic, onBack }: { topic: ProgramTopic; onBack: () => void }) {
+function TopicView({ topic, onBack }: Readonly<{ topic: ProgramTopic; onBack: () => void }>) {
   return (
     <>
       <p className="mt-4 mb-2 text-sm">

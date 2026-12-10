@@ -20,7 +20,7 @@ set -euo pipefail
 APPLY=false
 PLATE=""
 REPO=""
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
   case "$1" in
     --apply) APPLY=true ;;
     --plate) PLATE="${2:-}"; shift ;;
@@ -30,15 +30,15 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$REPO" ] || REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+[[ -n "$REPO" ]] || REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 get_var() { # <scope: repo|test|prod> <name>; empty if unset
-  local args=(); [ "$1" = repo ] || args=(--env "$1")
+  local args=(); [[ "$1" = repo ]] || args=(--env "$1")
   gh variable get "$2" -R "$REPO" "${args[@]}" 2>/dev/null || true
 }
 # OC_NAMESPACE is a secret and can't be read back, so the plate must be given
-[ -n "$PLATE" ] || read -rp "Licence plate (e.g. abc123): " PLATE
+[[ -n "$PLATE" ]] || read -rp "Licence plate (e.g. abc123): " PLATE
 [[ "$PLATE" =~ ^[a-z0-9]+$ ]] || { echo "Invalid licence plate: '${PLATE}'" >&2; exit 1; }
-if [ "$(gh api "repos/${REPO}" --jq .permissions.admin)" != true ]; then
+if [[ "$(gh api "repos/${REPO}" --jq .permissions.admin)" != true ]]; then
   echo "You need admin rights on ${REPO} to manage environments and secrets; ask a repo admin to run this." >&2
   exit 1
 fi
@@ -52,23 +52,23 @@ echo "Repository: ${REPO}, OpenShift: ${SERVER}"
 CHANGES=0
 # status <item> <ok|change> [details]; counts each change
 status() {
-  if [ "$2" = ok ]; then echo "  $1: ok${3:+ ($3)}"; return; fi
+  if [[ "$2" = ok ]]; then echo "  $1: ok${3:+ ($3)}"; return; fi
   CHANGES=$((CHANGES + 1))
-  if [ "$APPLY" = true ]; then echo "  $1: changed${3:+ ($3)}"
+  if [[ "$APPLY" = true ]]; then echo "  $1: changed${3:+ ($3)}"
   else echo "  $1: would change${3:+ ($3)}"; fi
 }
 # Verdict; a preview exits 1 when anything needs changing, so it works as a check
 summary() {
-  if [ "$APPLY" = true ]; then echo "Done: ${CHANGES} changed."
-  elif [ "$CHANGES" -eq 0 ]; then echo "All set: nothing to change."
+  if [[ "$APPLY" = true ]]; then echo "Done: ${CHANGES} changed."
+  elif [[ "$CHANGES" -eq 0 ]]; then echo "All set: nothing to change."
   else echo "${CHANGES} to change; re-run with --apply to make these changes."; exit 1; fi
 }
 
 has_secret() { # <scope> <name>
-  local args=(); [ "$1" = repo ] || args=(--env "$1")
+  local args=(); [[ "$1" = repo ]] || args=(--env "$1")
   gh secret list -R "$REPO" "${args[@]}" --json name --jq '.[].name' 2>/dev/null | grep -qx "$2"
 }
-namespace() { if [ "$1" = repo ]; then echo "${PLATE}-dev"; else echo "${PLATE}-$1"; fi; }
+namespace() { if [[ "$1" = repo ]]; then echo "${PLATE}-dev"; else echo "${PLATE}-$1"; fi; }
 
 # A database deployed by quickstart (StatefulSet <repo>-<zone>-database, or its
 # data-...-0 volume) already has a password; a new DB_PASSWORD would lock it out
@@ -87,9 +87,9 @@ for scope in repo test prod; do
     echo "No github-actions-token Secret in ${ns} (or no access to it); run scripts/setup-openshift.sh --apply first." >&2
     exit 1
   fi
-  if [ "$APPLY" = true ] && db_blocked "$scope" "$ns"; then
+  if [[ "$APPLY" = true ]] && db_blocked "$scope" "$ns"; then
     echo "${ns} already has a database but ${scope} has no DB_PASSWORD; a new one would lock the app out." >&2
-    echo "Set the existing password (gh secret set DB_PASSWORD$([ "$scope" = repo ] || echo " --env ${scope}")), or delete the old volume if the namespace is throwaway.  Nothing changed." >&2
+    echo "Set the existing password (gh secret set DB_PASSWORD$([[ "$scope" = repo ]] || echo " --env ${scope}")), or delete the old volume if the namespace is throwaway.  Nothing changed." >&2
     exit 1
   fi
 done
@@ -100,7 +100,7 @@ for env in test prod; do
     status "environment ${env}" ok
   else
     status "environment ${env}" change create
-    [ "$APPLY" = false ] || gh api -X PUT "repos/${REPO}/environments/${env}" --input - <<< '{}' >/dev/null
+    [[ "$APPLY" = false ]] || gh api -X PUT "repos/${REPO}/environments/${env}" --input - <<< '{}' >/dev/null
   fi
 done
 
@@ -112,23 +112,23 @@ done
 # secret <scope: repo|test|prod> <name> <namespace>
 secret() {
   local scope="$1" name="$2" ns="$3" args=()
-  [ "$scope" = repo ] || args=(--env "$scope")
+  [[ "$scope" = repo ]] || args=(--env "$scope")
   if has_secret "$scope" "$name"; then
     echo "  ${name} for ${scope}: ok (already set)"
     return
   fi
   CHANGES=$((CHANGES + 1))
-  if [ "$name" = DB_PASSWORD ] && [ "$APPLY" = false ] && has_database "$ns"; then
+  if [[ "$name" = DB_PASSWORD ]] && [[ "$APPLY" = false ]] && has_database "$ns"; then
     echo "  ${name} for ${scope}: blocked (${ns} already has a database; a new password would lock the app out of it."
-    echo "    Set the existing one with gh secret set DB_PASSWORD$([ "$scope" = repo ] || echo " --env ${scope}"), or delete the old volume if the namespace is throwaway)"
+    echo "    Set the existing one with gh secret set DB_PASSWORD$([[ "$scope" = repo ]] || echo " --env ${scope}"), or delete the old volume if the namespace is throwaway)"
     return
   fi
-  if [ "$APPLY" = false ]; then
+  if [[ "$APPLY" = false ]]; then
     echo "  ${name} for ${scope}: would set"
     return
   fi
   # Count the token's bytes only, so an empty one fails before anything is set
-  if [ "$name" = OC_TOKEN ] && [ "$(oc get secret github-actions-token -n "$ns" -o jsonpath='{.data.token}' | wc -c)" -eq 0 ]; then
+  if [[ "$name" = OC_TOKEN ]] && [[ "$(oc get secret github-actions-token -n "$ns" -o jsonpath='{.data.token}' | wc -c)" -eq 0 ]]; then
     echo "  ${name} for ${scope}: the token Secret in ${ns} has no token yet; re-run shortly" >&2
     exit 1
   fi
@@ -142,16 +142,16 @@ secret() {
 for scope in repo test prod; do
   ns="$(namespace "$scope")"
   # The workflows read OC_NAMESPACE as a secret; an old variable is ignored
-  if [ -n "$(get_var "$scope" OC_NAMESPACE)" ]; then
+  if [[ -n "$(get_var "$scope" OC_NAMESPACE)" ]]; then
     echo "  note: the OC_NAMESPACE variable for ${scope} is no longer used; delete it when you like"
   fi
   for name in OC_NAMESPACE OC_TOKEN DB_PASSWORD; do secret "$scope" "$name" "$ns"; done
 done
 have="$(gh variable get OC_SERVER -R "$REPO" 2>/dev/null || true)"
-if [ "$have" = "$SERVER" ]; then
+if [[ "$have" = "$SERVER" ]]; then
   status "OC_SERVER variable for repo" ok
 else
   status "OC_SERVER variable for repo" change "${have:-unset} -> ${SERVER}"
-  [ "$APPLY" = false ] || gh variable set OC_SERVER -R "$REPO" --body "$SERVER" >/dev/null
+  [[ "$APPLY" = false ]] || gh variable set OC_SERVER -R "$REPO" --body "$SERVER" >/dev/null
 fi
 summary

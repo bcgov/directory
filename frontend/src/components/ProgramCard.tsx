@@ -4,7 +4,7 @@ import type { ProgramContact } from '@directory/shared'
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+$/.test(value)
 
 /** One program's contact card: name, what it handles, and how to reach it. */
-export default function ProgramCard({ program }: { program: ProgramContact }) {
+export default function ProgramCard({ program }: Readonly<{ program: ProgramContact }>) {
   const headingId = useId()
   return (
     <article

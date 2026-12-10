@@ -23,7 +23,8 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   const token = await getFreshAccessToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
-  return fetch(`${apiBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`, { ...init, headers })
+  const relative = path.startsWith('/') ? path : '/' + path
+  return fetch(apiBaseUrl() + relative, { ...init, headers })
 }
 
 const errorMessage = async (response: Response): Promise<string> => {

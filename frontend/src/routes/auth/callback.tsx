@@ -26,11 +26,7 @@ function AuthCallback() {
     void run()
   }, [completeLogin])
 
-  return (
-    <p role="status" className="py-12 text-center">
-      Signing you in&hellip;
-    </p>
-  )
+  return <output className="block py-12 text-center">Signing you in&hellip;</output>
 }
 
 export const Route = createFileRoute('/auth/callback')({

@@ -7,7 +7,8 @@ FROM node:26.15.0-slim AS static
 WORKDIR /app
 COPY shared/ ./shared/
 COPY frontend/ ./frontend/
-RUN cd shared && npm ci --ignore-scripts --no-update-notifier && npm run build
+WORKDIR /app/shared
+RUN npm ci --ignore-scripts --no-update-notifier && npm run build
 WORKDIR /app/frontend
 RUN npm run deploy
 

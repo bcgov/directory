@@ -22,7 +22,7 @@ const FOOTER_LINKS = [
   { href: 'https://www2.gov.bc.ca/gov/content/home/copyright', label: 'Copyright' },
 ] as const
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default function Layout({ children }: Readonly<{ children: ReactNode }>) {
   const { isLoggedIn } = useAuth()
 
   return (

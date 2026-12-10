@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { SERVICE_BC_PHONE } from './FindContactPage'
 
 /** Placeholder for directory sections that wait on the directory API. */
-export default function ComingSoon({ title, lede }: { title: string; lede: string }) {
+export default function ComingSoon({ title, lede }: Readonly<{ title: string; lede: string }>) {
   return (
     <section>
       <h1 className="my-2 text-[32px] leading-tight font-bold">{title}</h1>

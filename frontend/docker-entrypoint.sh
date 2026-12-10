@@ -12,7 +12,8 @@ mkdir -p "$RUNTIME_CONFIG_DIR" /tmp/coraza
 
 # JSON-escape for a double-quoted JS string. Values are URLs and identifiers.
 escape() {
-  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+  local value="$1"
+  printf '%s' "$value" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
 cat > "$RUNTIME_CONFIG_DIR/config.js" <<CONFIG

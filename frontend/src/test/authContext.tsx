@@ -7,10 +7,10 @@ export const fakeAuth = (overrides: Partial<AuthContextValue> = {}): AuthContext
   isLoggedIn: false,
   isLoading: false,
   login: vi.fn(),
-  logout: vi.fn(async () => undefined),
-  ensureFreshToken: vi.fn(async () => 'token'),
-  forceRefreshSession: vi.fn(async () => undefined),
-  completeLogin: vi.fn(async () => undefined),
+  logout: vi.fn(() => Promise.resolve()),
+  ensureFreshToken: vi.fn(() => Promise.resolve<string | undefined>('token')),
+  forceRefreshSession: vi.fn(() => Promise.resolve()),
+  completeLogin: vi.fn(() => Promise.resolve()),
   ...overrides,
 })
 

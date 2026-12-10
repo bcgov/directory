@@ -14,12 +14,12 @@ declare global {
  * Always read VITE_* settings through `env`, never `import.meta.env` directly:
  * direct reads are inlined at build time and are empty in a deployed container.
  */
-export const env: Record<string, string | undefined> = {
+const env: Record<string, string | undefined> = {
   ...(import.meta.env as Record<string, string | undefined>),
   ...(typeof window !== 'undefined' ? window.config : undefined),
 }
 
-export const DEFAULT_KEYCLOAK_URL = 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard'
+const DEFAULT_KEYCLOAK_URL = 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard'
 export const keycloakUrl = () => env.VITE_KEYCLOAK_URL || DEFAULT_KEYCLOAK_URL
 /**
  * No default: it comes from the KEYCLOAK_CLIENT_ID GitHub variable (or

@@ -10,6 +10,8 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - OpenShift templates (not Helm): `common/openshift.init.yml`, `common/openshift.database.yml`, `common/openshift.backup.yml`, `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`
 - Workflows: `.github/workflows/` (PR deploys via `reusable-deploy.yml`, tests via `reusable-tests.yml`); integration and load tests in `common/tests/`
 - HTTP requests: Prefer native `fetch` over Axios for new HTTP requests; use Axios only when native fetch is insufficient (e.g. upload progress tracking, complex interceptors).
+- Architecture decisions: read `docs/adr/README.md` and the ADRs it lists for the area before changing code structure, API contracts, data handling, auth, logging or configuration. Record a new decision as a new ADR; never edit an accepted one.
+- Ask before changing a data model, migration, API contract, auth, what personal data is shown or logged, or approved UX wording; other choices are yours, noted in the PR.
 
 ## Build, test, run
 - Full stack locally: `docker compose up` (optional profiles: `schemaspy`, `caddy`)

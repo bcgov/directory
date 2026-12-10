@@ -35,6 +35,7 @@ jobs:
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
+      oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.oc_token }}
     with:
       environment: test
@@ -56,6 +57,7 @@ jobs:
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
+      oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.oc_token }}
       s3_user: ${{ secrets.s3_user }}
       s3_password: ${{ secrets.s3_password }}
@@ -83,7 +85,7 @@ jobs:
       - uses: bcgov/actions-openshift/sysdig-monitor@28318bca9a41c2b87533eeac7079b9ed1d7e8e73 # v0.12.0
         with:
           sysdig_api_token: ${{ secrets.SYSDIG_API_TOKEN }}
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
           app: ${{ github.event.repository.name }}
           components: |
             frontend

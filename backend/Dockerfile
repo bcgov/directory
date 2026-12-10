@@ -1,35 +1,43 @@
-# Build
-FROM node:26.14.0-slim AS build
+# Build context is the REPOSITORY ROOT (not backend/), so the image can include
+# the shared schema package:  docker build -f backend/Dockerfile .
+# Exclusions: backend/Dockerfile.dockerignore
 
-# Copy, build static files; see .dockerignore for exclusions
+# Build
+FROM node:26.15.0-slim AS build
 WORKDIR /app
-COPY . ./
+COPY shared/ ./shared/
+COPY backend/ ./backend/
+RUN cd shared && npm ci --ignore-scripts --no-update-notifier && npm run build
+WORKDIR /app/backend
 ENV PRISMA_CLI_BINARY_TARGETS=debian-openssl-3.0.x
 RUN npm run deploy
 
-# Dependencies
-FROM node:26.14.0-slim AS dependencies
-
-# Copy, build static files; see .dockerignore for exclusions
+# Production dependencies only
+FROM node:26.15.0-slim AS dependencies
 WORKDIR /app
-COPY . ./
-ENV PRISMA_CLI_BINARY_TARGETS=debian-openssl-3.0.x
-RUN npm ci --ignore-scripts --no-update-notifier --omit=dev
+COPY shared/package.json shared/package-lock.json ./shared/
+COPY backend/package.json backend/package-lock.json ./backend/
+RUN cd shared && npm ci --ignore-scripts --no-update-notifier --omit=dev
+RUN cd backend && npm ci --ignore-scripts --no-update-notifier --omit=dev
 
 # Deploy using minimal Distroless image
-FROM gcr.io/distroless/nodejs24-debian12:nonroot
+FROM gcr.io/distroless/nodejs26-debian13:nonroot
 ENV NODE_ENV=production
 
-# Copy app and dependencies
-WORKDIR /app
-COPY --from=dependencies /app/node_modules ./node_modules
-COPY --from=build /app/generated ./generated
-COPY --from=build /app/dist ./dist
+# node_modules/@directory/shared is a relative symlink to ../../../shared, so
+# both packages keep their places under /app.
+WORKDIR /app/backend
+COPY --from=dependencies /app/shared/node_modules /app/shared/node_modules
+COPY --from=build /app/shared/package.json /app/shared/package.json
+COPY --from=build /app/shared/dist /app/shared/dist
+COPY --from=dependencies /app/backend/node_modules ./node_modules
+COPY --from=build /app/backend/generated ./generated
+COPY --from=build /app/backend/dist ./dist
 
 # Boilerplate, not used in OpenShift/Kubernetes
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s CMD curl -f http://localhost:3000/api
+HEALTHCHECK --interval=30s --timeout=3s CMD ["/nodejs/bin/node", "-e", "fetch('http://localhost:3000/api').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
-# Nonroot user; Node 24 automatically respects cgroup memory limits
+# Nonroot user; Node respects cgroup memory limits
 USER nonroot
-CMD ["/app/dist/main"]
+CMD ["/app/backend/dist/main"]

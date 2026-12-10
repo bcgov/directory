@@ -54,5 +54,7 @@ Records `0001`–`0004` capture baseline template decisions inherited from `bcgo
 | [0002](0002-secret-prevention.md) | Secret Prevention for Downstream Repositories | Accepted | Platform / QuickStart |
 | [0003](0003-downstream-template-updates.md) | How Template Changes Reach Downstream Repositories | Accepted | Platform / QuickStart |
 | [0004](0004-empty-codeowners.md) | Keep CODEOWNERS Empty in the Template Repository | Accepted | Platform / QuickStart |
+| [0005](0005-shared-zod-schemas.md) | Share Zod Schemas Between the Backend and Frontend | Proposed | B.C. government directory |
+| [0006](0006-sign-in-and-session-timeout.md) | Sign-In With BC Services Card and IDIR, Stateless API, 25-Minute Idle Timeout | Proposed | B.C. government directory |
 
 Add a row for each new ADR. Keep the table sorted by number.

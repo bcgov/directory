@@ -10,33 +10,89 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BrowseMinistriesRouteImport } from './routes/browse-ministries'
+import { Route as CheckAContactRouteImport } from './routes/check-a-contact'
+import { Route as EmployeeLookupRouteImport } from './routes/employee-lookup'
+import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrowseMinistriesRoute = BrowseMinistriesRouteImport.update({
+  id: '/browse-ministries',
+  path: '/browse-ministries',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckAContactRoute = CheckAContactRouteImport.update({
+  id: '/check-a-contact',
+  path: '/check-a-contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployeeLookupRoute = EmployeeLookupRouteImport.update({
+  id: '/employee-lookup',
+  path: '/employee-lookup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/browse-ministries': typeof BrowseMinistriesRoute
+  '/check-a-contact': typeof CheckAContactRoute
+  '/employee-lookup': typeof EmployeeLookupRoute
+  '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/browse-ministries': typeof BrowseMinistriesRoute
+  '/check-a-contact': typeof CheckAContactRoute
+  '/employee-lookup': typeof EmployeeLookupRoute
+  '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/browse-ministries': typeof BrowseMinistriesRoute
+  '/check-a-contact': typeof CheckAContactRoute
+  '/employee-lookup': typeof EmployeeLookupRoute
+  '/auth/callback': typeof AuthCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/browse-ministries'
+    | '/check-a-contact'
+    | '/employee-lookup'
+    | '/auth/callback'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/browse-ministries'
+    | '/check-a-contact'
+    | '/employee-lookup'
+    | '/auth/callback'
+  id:
+    | '__root__'
+    | '/'
+    | '/browse-ministries'
+    | '/check-a-contact'
+    | '/employee-lookup'
+    | '/auth/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BrowseMinistriesRoute: typeof BrowseMinistriesRoute
+  CheckAContactRoute: typeof CheckAContactRoute
+  EmployeeLookupRoute: typeof EmployeeLookupRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +104,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/browse-ministries': {
+      id: '/browse-ministries'
+      path: '/browse-ministries'
+      fullPath: '/browse-ministries'
+      preLoaderRoute: typeof BrowseMinistriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/check-a-contact': {
+      id: '/check-a-contact'
+      path: '/check-a-contact'
+      fullPath: '/check-a-contact'
+      preLoaderRoute: typeof CheckAContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employee-lookup': {
+      id: '/employee-lookup'
+      path: '/employee-lookup'
+      fullPath: '/employee-lookup'
+      preLoaderRoute: typeof EmployeeLookupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BrowseMinistriesRoute: BrowseMinistriesRoute,
+  CheckAContactRoute: CheckAContactRoute,
+  EmployeeLookupRoute: EmployeeLookupRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

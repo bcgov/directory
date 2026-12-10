@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # GitHub environments, secrets and variables for the deploy workflows:
-#   repository (pull requests): variables OC_NAMESPACE=<plate>-dev, OC_SERVER; secrets OC_TOKEN, DB_PASSWORD
-#   test: variable OC_NAMESPACE=<plate>-test; secrets OC_TOKEN, DB_PASSWORD
-#   prod: variable OC_NAMESPACE=<plate>-prod; secrets OC_TOKEN, DB_PASSWORD
+#   repository (pull requests): variable OC_SERVER; secrets OC_NAMESPACE=<plate>-dev, OC_TOKEN, DB_PASSWORD
+#   test: secrets OC_NAMESPACE=<plate>-test, OC_TOKEN, DB_PASSWORD
+#   prod: secrets OC_NAMESPACE=<plate>-prod, OC_TOKEN, DB_PASSWORD
 # OC_TOKEN is piped from the `github-actions-token` Secret made by setup-openshift.sh
 # straight into `gh secret set`; secret values are never printed or saved.
 # DB_PASSWORD is generated, different for each environment.
 #
 # Uses your own `gh` (repo admin) and `oc` logins.  Without --apply it checks the
 # setup and exits non-zero if anything is missing; it confirms secrets exist but
-# can't verify their values.  --apply makes the changes.  Without --plate, the
-# plate comes from existing OC_NAMESPACE variables.  Safe to re-run: secrets that
-# are already set are never overwritten, so a database keeps its password.
+# can't verify their values.  --apply makes the changes.  Without --plate it
+# asks for the plate (secrets can't be read back to find it).  Safe to re-run:
+# secrets that are already set are never overwritten, so a database keeps its
+# password.
 #
 # Usage: scripts/setup-environments.sh [--plate abc123] [--repo OWNER/NAME] [--apply]
 set -euo pipefail
@@ -24,7 +25,7 @@ while [ $# -gt 0 ]; do
     --apply) APPLY=true ;;
     --plate) PLATE="${2:-}"; shift ;;
     --repo) REPO="${2:-}"; shift ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -34,26 +35,8 @@ get_var() { # <scope: repo|test|prod> <name>; empty if unset
   local args=(); [ "$1" = repo ] || args=(--env "$1")
   gh variable get "$2" -R "$REPO" "${args[@]}" 2>/dev/null || true
 }
-# No --plate: use the plate from existing OC_NAMESPACE variables, which must agree
-if [ -z "$PLATE" ]; then
-  found=""
-  for scope in repo test prod; do
-    v="$(get_var "$scope" OC_NAMESPACE)"
-    v="${v%-dev}"; v="${v%-test}"; v="${v%-prod}"
-    [ -n "$v" ] || continue
-    if [ -n "$found" ] && [ "$v" != "$found" ]; then
-      echo "OC_NAMESPACE variables disagree (${found} vs ${v}); pass --plate abc123." >&2
-      exit 1
-    fi
-    found="$v"
-  done
-  if [ -n "$found" ]; then
-    PLATE="$found"
-    echo "Licence plate: ${PLATE} (from OC_NAMESPACE variables)"
-  else
-    read -rp "Licence plate (e.g. abc123): " PLATE
-  fi
-fi
+# OC_NAMESPACE is a secret and can't be read back, so the plate must be given
+[ -n "$PLATE" ] || read -rp "Licence plate (e.g. abc123): " PLATE
 [[ "$PLATE" =~ ^[a-z0-9]+$ ]] || { echo "Invalid licence plate: '${PLATE}'" >&2; exit 1; }
 if [ "$(gh api "repos/${REPO}" --jq .permissions.admin)" != true ]; then
   echo "You need admin rights on ${REPO} to manage environments and secrets; ask a repo admin to run this." >&2
@@ -150,6 +133,7 @@ secret() {
     exit 1
   fi
   case "$name" in
+    OC_NAMESPACE) printf '%s' "$ns" ;;
     OC_TOKEN) oc get secret github-actions-token -n "$ns" -o jsonpath='{.data.token}' | base64 -d ;;
     DB_PASSWORD) openssl rand -hex 16 ;;
   esac | gh secret set "$name" -R "$REPO" "${args[@]}" >/dev/null
@@ -157,19 +141,11 @@ secret() {
 }
 for scope in repo test prod; do
   ns="$(namespace "$scope")"
-  have="$(get_var "$scope" OC_NAMESPACE)"
-  if [ "$have" = "$ns" ]; then
-    status "OC_NAMESPACE variable for ${scope}" ok "$ns"
-  else
-    status "OC_NAMESPACE variable for ${scope}" change "${have:-unset} -> ${ns}"
-    args=(); [ "$scope" = repo ] || args=(--env "$scope")
-    [ "$APPLY" = false ] || gh variable set OC_NAMESPACE -R "$REPO" "${args[@]}" --body "$ns" >/dev/null
+  # The workflows read OC_NAMESPACE as a secret; an old variable is ignored
+  if [ -n "$(get_var "$scope" OC_NAMESPACE)" ]; then
+    echo "  note: the OC_NAMESPACE variable for ${scope} is no longer used; delete it when you like"
   fi
-  # Older setups kept OC_NAMESPACE as a secret; workflows now read the variable
-  if has_secret "$scope" OC_NAMESPACE; then
-    echo "  note: old OC_NAMESPACE secret for ${scope} is no longer used; delete it when you like"
-  fi
-  for name in OC_TOKEN DB_PASSWORD; do secret "$scope" "$name" "$ns"; done
+  for name in OC_NAMESPACE OC_TOKEN DB_PASSWORD; do secret "$scope" "$name" "$ns"; done
 done
 have="$(gh variable get OC_SERVER -R "$REPO" 2>/dev/null || true)"
 if [ "$have" = "$SERVER" ]; then

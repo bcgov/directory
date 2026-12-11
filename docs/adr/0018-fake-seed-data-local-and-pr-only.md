@@ -18,7 +18,7 @@ We will keep the seed in `migrations/seed/R__fake_seed_data.sql`, a Flyway repea
 
 - Local: `docker-compose.yml` sets both locations on the `migrations` service.
 - PR previews: `pr-open.yml` passes `seed: true` to `reusable-deploy.yml`, which passes both locations to the backend template's `migrations` init container.
-- TEST and PROD: `merge.yml` and `release.yml` do not pass `seed`, and `reusable-deploy.yml` fails the run if `seed` is set with a GitHub environment, a non-numeric target or a namespace that does not end in `-dev`.
+- TEST and PROD: `merge.yml` and `release.yml` do not pass `seed`, so it defaults to false and the template keeps its default location. Only `pr-open.yml` passes `seed: true`; the workflow does not check the target itself.
 
 The seed is idempotent: it upserts its rows by fixed `public_id`, replaces the child rows of the programs and topics it lists, never deletes, and ends the rows it retires. A closing check fails the migration, and rolls it back, if a seeded value is not clearly fake (a `.example` email or URL, phone numbers only from 555-0100 to 555-0199, no other run of three or more digits in any text apart from area codes and the sample mailbox, no `gov.bc.ca`).
 
@@ -46,7 +46,7 @@ The seed is idempotent: it upserts its rows by fixed `public_id`, replaces the c
 
 ## Consequences
 
-- **Positive:** One mechanism for local and PR previews, off by default and refused outright for TEST and PROD by the deploy workflow.
+- **Positive:** One mechanism for local and PR previews, off by default; only `pr-open.yml` turns it on.
 - **Negative:** The risks above. The PR preview path (the `seed` input reaching the init container, and the preview database being seeded) first runs when PR deploys are enabled; until then it is checked by reading and `actionlint` only.
 - **Follow-up work:** GPD-15 develops against this data. When the people tables arrive (GPD-16), the seed must stay free of personal data. The scheduled SchemaSpy job points at `migrations/sql` only, so the generated documentation never includes the seed.
 

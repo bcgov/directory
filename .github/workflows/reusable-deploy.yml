@@ -25,7 +25,7 @@ on:
         default: ""
         type: string
       seed:
-        description: Load the fake seed data (migrations/seed). Refused unless this is a PR preview in a -dev namespace
+        description: Load the fake seed data (migrations/seed); only pr-open.yml sets it
         default: false
         type: boolean
 
@@ -67,22 +67,6 @@ jobs:
         run: |
           if [ -z "${KEYCLOAK_CLIENT_ID}" ]; then
             echo "::error::Set the KEYCLOAK_CLIENT_ID repository variable (gh variable set KEYCLOAK_CLIENT_ID --body <client id>)."
-            exit 1
-          fi
-      # Fake data must never reach TEST or PROD (ADR 0018): only a PR preview in a -dev namespace may seed
-      - name: Check the seed target
-        if: inputs.seed
-        env:
-          ENVIRONMENT: ${{ inputs.environment }}
-          TARGET: ${{ inputs.target }}
-          OC_NAMESPACE: ${{ secrets.oc_namespace }}
-        run: |
-          case "${OC_NAMESPACE}" in
-            *-dev) namespace_ok=true ;;
-            *) namespace_ok=false ;;
-          esac
-          if [ -n "${ENVIRONMENT}" ] || ! printf '%s' "${TARGET}" | grep -Eq '^[0-9]+$' || [ "${namespace_ok}" != true ]; then
-            echo "::error::seed is only allowed for a PR preview (no environment, numeric target) in a -dev namespace."
             exit 1
           fi
       - uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3

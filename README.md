@@ -124,7 +124,7 @@ The only difference it should report is the removed `flyway_schema_history` tabl
 
 How public records are identified in the API is set by [ADR 0016](docs/adr/0016-public-identifiers.md); how they are ended instead of deleted, by [ADR 0017](docs/adr/0017-effective-dating-no-deletes.md).
 
-The tables and how they relate are drawn in [docs/data-model.md](docs/data-model.md).
+How organizations, units and programs fit together is drawn in [docs/data-model.md](docs/data-model.md); for the table layout, run the SchemaSpy profile.
 
 ## Sign-in and sessions
 

@@ -52,63 +52,7 @@ flowchart TD
 
 ## Tables
 
-Solid tables exist in migration `V1.1.0` (GPD-13). Tables marked *planned* come with GPD-14 and may change.
-
-```mermaid
-erDiagram
-    organization_type ||--o{ organization : "classifies"
-    organization ||--o{ organizational_unit : "has"
-    organizational_unit |o--o{ organizational_unit : "parent of"
-    organization ||--o{ program : "owns (planned)"
-    organizational_unit |o--o{ program : "owns, optional (planned)"
-    program ||--o{ contact_method : "has (planned)"
-    topic }o--o{ program : "groups (planned)"
-
-    organization_type {
-        text code PK "M C A P L O"
-        text description
-    }
-    organization {
-        int id PK "internal only"
-        uuid public_id UK "exposed by the API (ADR 0016)"
-        text organization_code UK
-        text name
-        text organization_type_code FK
-        timestamptz effective_date "ADR 0017"
-        timestamptz end_date "null = current"
-    }
-    organizational_unit {
-        int id PK "internal only"
-        uuid public_id UK
-        int organization_id FK
-        int parent_id FK "same organization; null = top level"
-        text organizational_unit_code
-        text name
-        timestamptz effective_date
-        timestamptz end_date
-    }
-    program {
-        int id PK "planned"
-        uuid public_id UK
-        int organization_id FK "required"
-        int organizational_unit_id FK "optional, same organization"
-        text name
-        text description
-    }
-    contact_method {
-        int id PK "planned"
-        int program_id FK
-        text label "e.g. Toll free in B.C."
-        text value
-        int display_order
-    }
-    topic {
-        int id PK "planned"
-        text title
-    }
-```
-
-Contact columns, visibility flags and timestamps are left out of the table diagram for readability; the migration is the full definition.
+For the current tables, columns and keys, generate the SchemaSpy report from the migrations: `docker compose --profile schemaspy up` writes it to `./output`. The migration in `migrations/sql/` is the full definition.
 
 ## Rules worth knowing
 

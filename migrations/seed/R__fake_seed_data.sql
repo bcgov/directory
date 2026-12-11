@@ -4,7 +4,8 @@
 -- filesystem:/flyway/seed (docker-compose.yml, and PR previews through reusable-deploy.yml's `seed` input).
 -- The image is the same one promoted to TEST and PROD; the location setting is the gate (ADR 0018).
 --
--- Everything is invented: made-up names, 555-01xx phone numbers, .example email addresses and URLs, no people.
+-- Everything is invented: made-up names, fictional phone numbers from 555-0100 to 555-0199, .example email
+-- addresses and URLs, no people.
 -- The closing check fails the migration if a value breaks that rule.
 --
 -- Rules for editing this file:
@@ -639,23 +640,27 @@ BEGIN
         FROM seed_program p JOIN seed_organization o ON o.key = p.organization_key
         WHERE o.end_date IS NOT NULL AND (p.end_date IS NULL OR p.end_date > o.end_date));
 
-    -- Clearly fake: .example email addresses and URLs, 555-01 phone numbers, nothing under gov.bc.ca
+    -- Clearly fake: .example email addresses and URLs, phone numbers from 555-0100 to 555-0199, nothing under gov.bc.ca.
+    -- Phone rule: blank out each 555-01xx number; any seven-digit run left over is a real number.
     problems := problems || ARRAY(
         SELECT format('organization %s: a value is not clearly fake', s.key)
         FROM seed_organization s JOIN directory.organization o ON o.public_id = s.public_id
         WHERE o.email !~ '^[^@\s]+@[^@\s]+\.example$'
            OR o.url !~ '^https://[^\s/]+\.example(/\S*)?$'
-           OR o.telephone !~ '555-01'
-           OR o.fax !~ '555-01'
+           OR EXISTS (
+               SELECT 1 FROM unnest(ARRAY[o.telephone, o.fax]) AS phone(value)
+               WHERE phone.value !~ '555-01[0-9]{2}(?![0-9])'
+                  OR regexp_replace(phone.value, '555-01[0-9]{2}(?![0-9])', '', 'g') ~ '[0-9]{3}[^0-9]?[0-9]{4}')
            OR to_jsonb(o)::text ~* 'gov\.bc\.ca');
     problems := problems || ARRAY(
         SELECT format('unit %s: a value is not clearly fake', s.key)
         FROM seed_unit s JOIN directory.organizational_unit u ON u.public_id = s.public_id
         WHERE u.email !~ '^[^@\s]+@[^@\s]+\.example$'
            OR u.url !~ '^https://[^\s/]+\.example(/\S*)?$'
-           OR u.telephone !~ '555-01'
-           OR u.fax !~ '555-01'
-           OR u.non_standard_phone !~ '555-01'
+           OR EXISTS (
+               SELECT 1 FROM unnest(ARRAY[u.telephone, u.fax, u.non_standard_phone]) AS phone(value)
+               WHERE phone.value !~ '555-01[0-9]{2}(?![0-9])'
+                  OR regexp_replace(phone.value, '555-01[0-9]{2}(?![0-9])', '', 'g') ~ '[0-9]{3}[^0-9]?[0-9]{4}')
            OR to_jsonb(u)::text ~* 'gov\.bc\.ca');
     problems := problems || ARRAY(
         SELECT format('program %s: a value is not clearly fake', s.key)
@@ -665,8 +670,8 @@ BEGIN
                SELECT 1 FROM directory.program_contact_method c
                WHERE c.program_id = p.id
                  AND (   (c.value ~ '@' AND c.value !~ '^[^@\s]+@[^@\s]+\.example$')
-                      OR (c.value ~ '^[0-9+*(][0-9 ().+*-]*$' AND c.value !~ '555-01')
-                      OR (c.value ~ '[0-9]{3}[^0-9]?[0-9]{4}' AND c.value !~ '555-01[0-9]{2}')
+                      OR (c.value ~ '^[0-9+*(][0-9 ().+*-]*$' AND c.value !~ '555-01[0-9]{2}(?![0-9])')
+                      OR regexp_replace(c.value, '555-01[0-9]{2}(?![0-9])', '', 'g') ~ '[0-9]{3}[^0-9]?[0-9]{4}'
                       OR (c.value ~* '^https?://' AND c.value !~ '^https?://[^\s/]+\.example(/\S*)?$')
                       OR to_jsonb(c)::text ~* 'gov\.bc\.ca')));
     problems := problems || ARRAY(

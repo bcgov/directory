@@ -128,7 +128,7 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 ### Seed data
 
-`migrations/seed/R__fake_seed_data.sql` is a Flyway repeatable migration that loads invented organizations, units, topics and programs (made-up names, 555 phone numbers, `.example` emails). It lives next to `sql/`, not inside it, and Flyway reads it only when `FLYWAY_LOCATIONS` names `filesystem:/flyway/seed`:
+`migrations/seed/R__fake_seed_data.sql` is a Flyway repeatable migration that loads invented organizations, units, topics and programs (made-up names, fictional phone numbers from 555-0100 to 555-0199, `.example` emails). It lives next to `sql/`, not inside it, and Flyway reads it only when `FLYWAY_LOCATIONS` names `filesystem:/flyway/seed`:
 
 - `docker compose up` sets that, so the local database has fake data.
 - PR previews set it through `seed: true` in `pr-open.yml`; `reusable-deploy.yml` refuses `seed` for any environment, non-numeric target or namespace that does not end in `-dev`.

@@ -10,7 +10,7 @@
 
 Directory tables use integer identity primary keys (`id`), which are compact and suit joins. The site also needs an identifier for each record in API responses, URLs, and route and search parameters. A sequential id is a poor fit there:
 
-- A client can walk the ids (`1`, `2`, `3`, ...) and collect every record by counting instead of searching. Random UUIDs prevent that, but a UUID returned by search can still be replayed on a detail route. Search and direct lookup each need their own rate limiting once the directory API exists (GPD-15). Search runs over interim frontend content today (`frontend/src/services/directory.ts`).
+- A client can walk the ids (`1`, `2`, `3`, ...) and collect every record by counting instead of searching. Random UUIDs prevent that, but a UUID returned by search can still be replayed on a detail route. Search and direct lookup each need their own rate limiting; a later ticket adds it. Search runs over interim frontend content today (`frontend/src/services/directory.ts`).
 - The ids reveal how many records exist and the order they were created in.
 - URLs become tied to database keys, so a re-import that renumbers rows breaks bookmarked links.
 
@@ -44,4 +44,4 @@ Every table that backs a public record has `public_id uuid NOT NULL DEFAULT gen_
 
 - **Positive:** Records can't be harvested by counting. One rule for every public table.
 - **Negative:** An extra column and index per table. A `public_id` is not readable. It is not a secret either: access rules still decide who may see a record.
-- **Follow-up work:** GPD-13 adds `public_id` to `organization` and `organizational_unit`. The GPD-15 response schemas and routes use `public_id`, and rate-limit search and direct lookup separately. The person table in GPD-16 gets one too. Import work must preserve each record's existing `public_id`, or published links break. The enforcement point is the response mapping of [ADR 0008](0008-explicit-response-mapping.md): a mapper returns `publicId` and never `id` or a foreign-key id.
+- **Follow-up work:** GPD-13 adds `public_id` to `organization` and `organizational_unit`. The GPD-15 response schemas and routes use `public_id`. A later ticket rate-limits search and direct lookup separately. The person table in GPD-16 gets one too. Import work must preserve each record's existing `public_id`, or published links break. The enforcement point is the response mapping of [ADR 0008](0008-explicit-response-mapping.md): a mapper returns `publicId` and never `id` or a foreign-key id.

@@ -28,71 +28,76 @@ model OrganizationType {
 }
 
 model Organization {
-  id                   Int      @id @default(autoincrement())
-  publicId             String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
-  organizationCode     String   @unique @map("organization_code")
+  id                   Int       @id @default(autoincrement())
+  publicId             String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationCode     String    @unique @map("organization_code")
   name                 String
   description          String?
-  organizationTypeCode String   @map("organization_type_code")
-  telephoneAreaCode    String?  @map("telephone_area_code")
+  organizationTypeCode String    @map("organization_type_code")
+  telephoneAreaCode    String?   @map("telephone_area_code")
   telephone            String?
-  telephoneExtension   String?  @map("telephone_extension")
-  faxAreaCode          String?  @map("fax_area_code")
+  telephoneExtension   String?   @map("telephone_extension")
+  faxAreaCode          String?   @map("fax_area_code")
   fax                  String?
-  mailAddress1         String?  @map("mail_address1")
-  mailAddress2         String?  @map("mail_address2")
-  mailCity             String?  @map("mail_city")
-  mailPostalCode       String?  @map("mail_postal_code")
-  physicalAddress1     String?  @map("physical_address1")
-  physicalAddress2     String?  @map("physical_address2")
-  physicalCity         String?  @map("physical_city")
-  physicalPostalCode   String?  @map("physical_postal_code")
+  mailAddress1         String?   @map("mail_address1")
+  mailAddress2         String?   @map("mail_address2")
+  mailCity             String?   @map("mail_city")
+  mailPostalCode       String?   @map("mail_postal_code")
+  physicalAddress1     String?   @map("physical_address1")
+  physicalAddress2     String?   @map("physical_address2")
+  physicalCity         String?   @map("physical_city")
+  physicalPostalCode   String?   @map("physical_postal_code")
   url                  String?
   email                String?
-  entryIsPublic        Boolean  @default(false) @map("entry_is_public")
-  publishPhysical      Boolean  @default(false) @map("publish_physical")
-  createdAt            DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  entryIsPublic        Boolean   @default(false) @map("entry_is_public")
+  publishPhysical      Boolean   @default(false) @map("publish_physical")
+  effectiveDate        DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate              DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   organizationType    OrganizationType     @relation(fields: [organizationTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
   organizationalUnits OrganizationalUnit[]
 
+  @@index([endDate])
   @@map("organization")
   @@schema("directory")
 }
 
 model OrganizationalUnit {
-  id                     Int      @id @default(autoincrement())
-  publicId               String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
-  organizationId         Int      @map("organization_id")
-  parentId               Int?     @map("parent_id")
-  organizationalUnitCode String   @map("organizational_unit_code")
+  id                     Int       @id @default(autoincrement())
+  publicId               String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationId         Int       @map("organization_id")
+  parentId               Int?      @map("parent_id")
+  organizationalUnitCode String    @map("organizational_unit_code")
   name                   String
   description            String?
-  telephoneAreaCode      String?  @map("telephone_area_code")
+  telephoneAreaCode      String?   @map("telephone_area_code")
   telephone              String?
-  telephoneExtension     String?  @map("telephone_extension")
-  nonStandardPhone       String?  @map("non_standard_phone")
-  faxAreaCode            String?  @map("fax_area_code")
+  telephoneExtension     String?   @map("telephone_extension")
+  nonStandardPhone       String?   @map("non_standard_phone")
+  faxAreaCode            String?   @map("fax_area_code")
   fax                    String?
-  mailAddress1           String?  @map("mail_address1")
-  mailAddress2           String?  @map("mail_address2")
-  mailCity               String?  @map("mail_city")
-  mailProvince           String?  @map("mail_province")
-  mailCountry            String?  @map("mail_country")
-  mailPostalCode         String?  @map("mail_postal_code")
-  physicalAddress1       String?  @map("physical_address1")
-  physicalAddress2       String?  @map("physical_address2")
-  physicalCity           String?  @map("physical_city")
-  physicalProvince       String?  @map("physical_province")
-  physicalCountry        String?  @map("physical_country")
-  physicalPostalCode     String?  @map("physical_postal_code")
+  mailAddress1           String?   @map("mail_address1")
+  mailAddress2           String?   @map("mail_address2")
+  mailCity               String?   @map("mail_city")
+  mailProvince           String?   @map("mail_province")
+  mailCountry            String?   @map("mail_country")
+  mailPostalCode         String?   @map("mail_postal_code")
+  physicalAddress1       String?   @map("physical_address1")
+  physicalAddress2       String?   @map("physical_address2")
+  physicalCity           String?   @map("physical_city")
+  physicalProvince       String?   @map("physical_province")
+  physicalCountry        String?   @map("physical_country")
+  physicalPostalCode     String?   @map("physical_postal_code")
   url                    String?
   email                  String?
-  entryIsPublic          Boolean  @default(false) @map("entry_is_public")
-  publishPhysical        Boolean  @default(false) @map("publish_physical")
-  createdAt              DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
-  updatedAt              DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  entryIsPublic          Boolean   @default(false) @map("entry_is_public")
+  publishPhysical        Boolean   @default(false) @map("publish_physical")
+  effectiveDate          DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate                DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt              DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   organization Organization         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   // Read and write the tree through the parentId/organizationId scalars (roots are parentId: null).
@@ -105,6 +110,7 @@ model OrganizationalUnit {
   @@index([organizationId])
   @@index([parentId])
   @@index([organizationalUnitCode])
+  @@index([endDate])
   @@map("organizational_unit")
   @@schema("directory")
 }

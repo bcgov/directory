@@ -3,8 +3,10 @@
 -- filesystem:/flyway/seed, which only docker-compose.yml sets (ADR 0018).
 --
 -- Everything is invented: made-up names, phone numbers from 555-0100 to 555-0199, .example emails and URLs.
--- The closing check fails the migration if any seeded text value has a run of three or more digits other than
--- those phone numbers and the fixed sample mailbox, mentions gov.bc.ca, or has an email or URL outside .example.
+-- The closing check fails the migration if any seeded text value has: a run of three or more digits (digits may be
+-- joined by up to two non-letter characters) other than those phone numbers and the sample mailbox; a postal
+-- code other than V0V 0V0; gov.bc.ca; an email address, URL or domain name with a common TLD that is not .example.
+-- It is a guard against slips, not a privacy review: a number spelled in words or split by letters is not caught.
 --
 -- Rules for editing this file:
 --  * It is repeatable: Flyway re-runs it when it changes, so every write is an upsert on public_id.
@@ -207,7 +209,7 @@ INSERT INTO seed_program (key, public_id, organization_key, unit_key, name, desc
     ('nurse_line', 'd1000000-0000-4000-8000-000000000007', 'wellness', 'health_line', 'Nurse advice line',
      'Speak to a nurse about symptoms and when to seek care, any time of day.', false, true),
     ('medication', 'd1000000-0000-4000-8000-000000000008', 'wellness', NULL, 'Medication coverage line',
-     'Prescription coverage, deductibles and enrolment questions. Weekdays 8:30 am to 4:30 pm.', false, false),
+     'Prescription coverage, deductibles and enrolment questions. Weekdays during business hours.', false, false),
     ('crisis', 'd1000000-0000-4000-8000-000000000009', 'wellness', 'health_line', 'Wellness crisis line',
      'Talk to a trained responder when you or someone you know is in distress.', true, true),
     ('rec_grants', 'd1000000-0000-4000-8000-000000000010', 'wellness', 'rec_grants', 'Community recreation grants',
@@ -623,11 +625,12 @@ BEGIN
         FROM seed_program p JOIN seed_unit u ON u.key = p.unit_key
         WHERE u.end_date IS NOT NULL AND (p.end_date IS NULL OR p.end_date > u.end_date));
 
-    -- Clearly fake, one rule for every seeded text value: remove fictional phone numbers (555-0100 to 555-0199,
-    -- with an optional area code) and the fixed sample mailbox, then no run of three or more digits may remain
-    -- (digits joined by spaces, dots, hyphens or brackets count as one run), and gov.bc.ca must not appear.
-    -- The area-code columns are the only exemption: they must be three digits, and the number beside them is
-    -- still held to the rule.
+    -- Clearly fake, one rule for every seeded text value. Remove the fixed sample mailbox and the fictional phone
+    -- numbers (555-0100 to 555-0199, with the +1, 800, 250 or 604 prefix the seed uses), then no run of three or
+    -- more digits may remain (digits joined by up to two non-letter characters count as one run). Also refused: a
+    -- postal code other than the sample V0V 0V0, gov.bc.ca, an email token not ending .example, a URL or www host
+    -- not on .example, and a bare domain with a common TLD.
+    -- The area-code columns are the only exemption: they must be three digits and used only beside a number.
     problems := problems || ARRAY(
         SELECT DISTINCT format('%s is not clearly fake', v.source)
         FROM (
@@ -655,18 +658,27 @@ BEGIN
         WHERE v.value ~* 'gov\.bc\.ca'
            OR regexp_replace(
                   regexp_replace(v.value, 'PO Box 0000 Stn Sample', '', 'g'),
-                  '(?<![0-9])(\+?1[ .-]?)?(\(?[0-9]{3}\)?[ .-]?)?555-01[0-9]{2}(?![0-9])', '', 'g')
-              ~ '[0-9]([ .()\[\]-]*[0-9]){2,}');
+                  '(?<![0-9])((\+?1[ .-])?(800|250|604)[ .-])?555-01[0-9]{2}(?![0-9])', '', 'g')
+              ~ '[0-9]([^[:alpha:][:digit:]]{0,2}[0-9]){2,}'
+           OR replace(v.value, 'V0V 0V0', '') ~* '[a-z][0-9][a-z] ?[0-9][a-z][0-9]'
+           OR EXISTS (SELECT 1 FROM regexp_matches(v.value, '[^\s@]+@[^\s@]+', 'g') AS m(token)
+                      WHERE m.token[1] !~* '\.example[.,;:)]*$')
+           OR EXISTS (SELECT 1 FROM regexp_matches(v.value, '(?:https?://|www\.)\S+', 'gi') AS m(token)
+                      WHERE m.token[1] !~* '^(https?://|www\.)[^/\s]*\.example([/?#:.,;)]|$)')
+           OR v.value ~* '\m[a-z0-9-]+(\.[a-z0-9-]+)*\.(ca|com|org|net|gov|edu|info|io)\M');
     problems := problems || ARRAY(
-        SELECT format('organization %s: area code or mail address is not the fixed sample', s.key)
+        SELECT format('organization %s: area code is not three digits or has no number, or mail address is not the fixed sample', s.key)
         FROM seed_organization s
         WHERE s.telephone_area_code !~ '^[0-9]{3}$' OR s.fax_area_code !~ '^[0-9]{3}$'
+           OR (s.telephone_area_code IS NOT NULL AND s.telephone IS NULL)
+           OR (s.fax_area_code IS NOT NULL AND s.fax IS NULL)
            OR s.mail_address1 <> 'PO Box 0000 Stn Sample'
            OR s.mail_city <> 'Sampleton'
            OR s.mail_postal_code <> 'V0V 0V0');
     problems := problems || ARRAY(
-        SELECT format('unit %s: area code is not three digits', s.key)
-        FROM seed_unit s WHERE s.telephone_area_code !~ '^[0-9]{3}$');
+        SELECT format('unit %s: area code is not three digits or has no number', s.key)
+        FROM seed_unit s
+        WHERE s.telephone_area_code !~ '^[0-9]{3}$' OR (s.telephone_area_code IS NOT NULL AND s.telephone IS NULL));
     problems := problems || ARRAY(
         SELECT format('organization %s: an email, URL or phone column is not clearly fake', s.key)
         FROM seed_organization s
@@ -682,11 +694,9 @@ BEGIN
            OR s.telephone !~ '555-01[0-9]{2}(?![0-9])'
            OR s.non_standard_phone !~ '555-01[0-9]{2}(?![0-9])');
     problems := problems || ARRAY(
-        SELECT format('program %s: contact value %s is not clearly fake', m.program_key, m.display_order)
+        SELECT format('program %s: contact value %s looks like a number without 555-01xx', m.program_key, m.display_order)
         FROM seed_contact_method m
-        WHERE (m.value ~ '@' AND m.value !~ '^[^@\s]+@[^@\s]+\.example$')
-           OR (m.value ~ '^[0-9+*(][0-9 ().+*-]*$' AND m.value !~ '555-01[0-9]{2}(?![0-9])')
-           OR (m.value ~* '^https?://' AND m.value !~ '^https?://[^\s/]+\.example(/\S*)?$'));
+        WHERE m.value ~ '^[0-9+*(][0-9 ().+*-]*$' AND m.value !~ '555-01[0-9]{2}(?![0-9])');
 
     IF cardinality(problems) > 0 THEN
         RAISE EXCEPTION 'Seed data check failed: %', array_to_string(problems, '; ');

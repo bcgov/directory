@@ -20,7 +20,7 @@ We will keep the seed in `migrations/seed/R__fake_seed_data.sql`, a Flyway repea
 - Local: `docker-compose.yml` mounts `./migrations/seed` into the `migrations` service and sets both locations.
 - Deployed environments (PR previews, dev, TEST, PROD): never. The `migrations` image does not contain the seed, and no OpenShift template or workflow names the seed location.
 
-The seed is idempotent: it upserts its rows by fixed `public_id`, replaces the child rows of the programs and topics it lists, never deletes, and ends the rows it retires. A closing check fails the migration, and rolls it back, if a seeded value is not clearly fake (a `.example` email or URL, phone numbers only from 555-0100 to 555-0199, no other run of three or more digits in any text apart from area codes and the sample mailbox, no `gov.bc.ca`).
+The seed is idempotent: it upserts its rows by fixed `public_id`, replaces the child rows of the programs and topics it lists, never deletes, and ends the rows it retires. A closing check fails the migration, and rolls it back, if a seeded value is not clearly fake (phone numbers only from 555-0100 to 555-0199; no other run of three or more digits in any text, apart from area codes and the sample mailbox; no postal code but the sample `V0V 0V0`; no `gov.bc.ca`; emails, URLs and domains only on `.example`). It is a guard against slips, not a privacy review.
 
 ## Options considered
 

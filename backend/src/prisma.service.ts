@@ -66,4 +66,4 @@ class PrismaService extends PrismaClientWithLogs implements OnModuleInit, OnModu
   }
 }
 
-export { PrismaService, formatQueryLog }
+export { PrismaService }

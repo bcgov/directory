@@ -50,6 +50,20 @@
       ]
     },
     {
+      "name": "Program search treats a percent sign literally",
+      "methods": ["GET"],
+      "path": "/api/v1/programs?q=%25",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 200,
+          "body": { "items": [], "page": 1, "pageSize": 10, "total": 0 }
+        }
+      ]
+    },
+    {
       "name": "Program search rejects page 0 and names the field",
       "methods": ["GET"],
       "path": "/api/v1/programs?page=0",

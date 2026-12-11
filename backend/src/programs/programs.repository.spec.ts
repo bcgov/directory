@@ -83,7 +83,7 @@ describe('ProgramsRepository.findActivePublic', () => {
     expect(count).toHaveBeenCalledWith({ where })
   })
 
-  it('escapes LIKE wildcards in every branch, so "%" and "_" match only themselves', async () => {
+  it('escapes LIKE wildcards in every contains value', async () => {
     const { repository, findMany } = setup()
     await repository.findActivePublic({ text: '50%_off\\', skip: 0, take: 10, now })
     const values = containsValues(findMany.mock.calls[0]![0].where)

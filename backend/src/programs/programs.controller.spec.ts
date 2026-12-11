@@ -68,14 +68,15 @@ describe('GET /api/v1/programs', () => {
     expect(findActivePublic).toHaveBeenCalledWith(expect.objectContaining({ text: 'fire' }))
   })
 
+  const longQuery = 'zzcanaryzz'.padEnd(101, 'z')
   it.each([
-    ['page=0', 'page=0'],
-    ['a non-numeric page', 'page=abc'],
-    ['a 101-character q', `q=${'a'.repeat(101)}`],
-    ['a repeated q', 'q=a&q=b'],
-  ])('rejects %s with a 400 that does not echo it', async (_name, query) => {
+    ['page=0', 'page=0', 'page=0'],
+    ['a non-numeric page', 'page=abc', 'abc'],
+    ['a 101-character q', `q=${longQuery}`, 'zzcanaryzz'],
+    ['a repeated q', 'q=repeatcanary1&q=repeatcanary2', 'repeatcanary'],
+  ])('rejects %s with a 400 that does not echo it', async (_name, query, canary) => {
     const response = await request(app.getHttpServer()).get(`/api/v1/programs?${query}`).expect(400)
     expect(findActivePublic).not.toHaveBeenCalled()
-    expect(JSON.stringify(response.body)).not.toContain('abc')
+    expect(JSON.stringify(response.body)).not.toContain(canary)
   })
 })

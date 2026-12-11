@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and fake seed data for local Docker only (`seed/`). |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and a fake data script for local Docker only (`seed/`). |
 | `common/` | OpenShift templates for the database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -128,12 +128,7 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 ### Seed data
 
-`migrations/seed/R__fake_seed_data.sql` is a Flyway repeatable migration that loads invented organizations, units, topics and programs (made-up names, fictional phone numbers from 555-0100 to 555-0199, `.example` emails). It lives next to `sql/`, not inside it, and Flyway reads it only when `FLYWAY_LOCATIONS` names `filesystem:/flyway/seed`:
-
-- `docker compose up` sets that unless you override `FLYWAY_LOCATIONS`, so the local database has fake data.
-- No deployed environment (PR previews, dev, TEST, PROD) loads it: the `migrations` image does not contain the seed, and no workflow or OpenShift template names the location ([ADR 0018](docs/adr/0018-fake-seed-data-local-only.md)).
-
-A database that has loaded the seed fails Flyway validation if it is later migrated without the seed location. To run without fake data, delete the local database and start again with only the SQL location: `docker compose down -v`, then `FLYWAY_LOCATIONS=filesystem:/flyway/sql docker compose up`.
+`docker compose up` loads invented ministries, units, topics and programs from `migrations/seed/fake_data.sql` once, through the `seed` service (made-up names, phone numbers 555-0100 to 555-0199, `.example` emails). Nothing deployed runs it. To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
 
 ## Sign-in and sessions
 

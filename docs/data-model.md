@@ -31,7 +31,7 @@ flowchart TD
 
 ## Example
 
-The invented names in the seed data ([Seed data](#seed-data)); the shape is what real data will follow.
+The invented names in the local seed data (`migrations/seed/fake_data.sql`, loaded by `docker compose up`); the shape is what real data will follow.
 
 ```mermaid
 flowchart TD
@@ -78,11 +78,3 @@ For the columns and keys, generate the SchemaSpy report from the migrations: `do
 - Contact methods are a label and a value in display order, as the Find a Contact page shows them. There is no type column yet, so a page tells an email from a phone number by its `@`. `(program_id, display_order)` is unique and not deferrable: replace a program's methods in one transaction rather than swapping positions.
 - `program.description` is required, and `entry_is_public` defaults to false, as on the other tables.
 - Contact methods, search terms and topic links have no dates of their own. They are replaced when their program or topic is edited, and only `program` and `topic` are ended.
-
-## Seed data
-
-`migrations/seed/R__fake_seed_data.sql` loads invented ministries, units, topics and programs so the program contacts search has something realistic to show: three ministries and a Crown corporation, a three-level unit tree, nine topics and eighteen programs with search terms and contact methods. It also has rows that are non-public, ended or not yet effective, to exercise the visibility flag and the active-row filter, and one public program owned by a non-public unit so GPD-15 has to decide whether the owner's flag hides it.
-
-Everything in it is fake: invented names, phone numbers from 555-0100 to 555-0199, `.example` email addresses. A check at the end of the file fails the migration if any seeded text has another run of three or more digits (area codes and the sample mailbox excepted), a postal code other than the sample `V0V 0V0`, `gov.bc.ca`, or an email, URL or domain that is not on `.example`. It guards against slips and is not a privacy review.
-
-The seed loads only when a developer runs the local Docker stack (`docker compose up`); no deployed environment loads it. [ADR 0018](adr/0018-fake-seed-data-local-only.md) explains how. The rules for editing the file are in its header.

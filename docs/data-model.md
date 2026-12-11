@@ -68,8 +68,8 @@ For the columns and keys, generate the SchemaSpy report from the migrations: `do
 
 ## Rules worth knowing
 
-- The API identifies records only by `public_id`; integer ids never leave the server ([ADR 0016](adr/0016-public-identifiers.md)).
-- Nothing is deleted. A record applies from `effective_date` until `end_date`, and public reads return only active rows ([ADR 0017](adr/0017-effective-dating-no-deletes.md)).
+- The API identifies records only by `public_id`; integer ids never leave the server ([ADR 0018](adr/0018-public-identifiers.md)).
+- Nothing is deleted. A record applies from `effective_date` until `end_date`, and public reads return only active rows ([ADR 0019](adr/0019-effective-dating-no-deletes.md)).
 - A unit's parent must belong to the same organization, and a unit can't be its own parent. Longer cycles are prevented by whatever writes units.
 - Organization type descriptions follow the categories on dir.gov.bc.ca's Browse by Organization page; `O` is assumed to cover the Lieutenant-Governor, the Judiciary and the Executive Council.
 - A program's owner is a link, not a part of the program. Its organization is required; its unit is optional and must belong to that same organization (a composite foreign key enforces it). To reorganize, write `organization_id` and `organizational_unit_id` together in one update; contact methods, topics and search terms stay as they are.

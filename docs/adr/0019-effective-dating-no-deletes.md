@@ -1,14 +1,14 @@
-# ADR 0017: Effective-Date Directory Records Instead of Deleting Them
+# ADR 0019: Effective-Date Directory Records Instead of Deleting Them
 
 - **Status:** Proposed
 - **Date:** 2026-12-11
 - **Deciders:** Directory team
 - **Product team:** B.C. government directory
-- **Related:** [ADR 0007](0007-backend-controller-service-repository.md), [ADR 0016](0016-public-identifiers.md), GPD-13, GPD-7
+- **Related:** [ADR 0007](0007-backend-controller-service-repository.md), [ADR 0018](0018-public-identifiers.md), GPD-13, GPD-7
 
 ## Context
 
-Government organizations change: a ministry is renamed, merged or closed, and a branch moves or is retired. The directory has to show the current state, and a rename often takes effect on a set date that is known weeks ahead. Deleting a row loses its history and breaks any link that points at it. A published `public_id` (ADR 0016) should keep resolving to something meaningful.
+Government organizations change: a ministry is renamed, merged or closed, and a branch moves or is retired. The directory has to show the current state, and a rename often takes effect on a set date that is known weeks ahead. Deleting a row loses its history and breaks any link that points at it. A published `public_id` (ADR 0018) should keep resolving to something meaningful.
 
 The public site must never show a record that has ended or has not started yet. A single missed filter would leak a future reorganization or a retired contact.
 

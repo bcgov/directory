@@ -2,6 +2,9 @@
 # Create the GitHub Actions deploy account in each OpenShift namespace:
 # service account `github-actions`, `edit` role binding and a long-lived
 # token Secret (`github-actions-token`), which setup-environments.sh reads.
+# Also the `patroni` service account, Role and RoleBinding the database
+# (common/openshift.database.yml) runs as: the deploy account's edit role
+# can't create Roles, so they are made here, once per namespace.
 #
 # Uses your own `oc login`.  Without --apply it checks the setup and exits
 # non-zero if anything is missing; --apply makes the changes.  Without --plate
@@ -17,7 +20,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=true ;;
     --plate) PLATE="${2:-}"; shift ;;
-    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -37,7 +40,7 @@ failed=false
 for ns in "${NAMESPACES[@]}"; do
   missing=""
   oc get project "$ns" >/dev/null 2>&1 || missing+=" no access to the project;"
-  for what in serviceaccounts rolebindings secrets; do
+  for what in serviceaccounts roles rolebindings secrets; do
     [ "$(oc auth can-i create "$what" -n "$ns" 2>/dev/null)" = yes ] || missing+=" can't create ${what};"
   done
   if [ -n "$missing" ]; then
@@ -80,6 +83,33 @@ report() {
 
 exists() { oc get "$@" >/dev/null 2>&1 && echo true || echo false; }
 
+# Patroni keeps leader and config state in ConfigMaps and labels its pods
+# (spilo-role) for the database Services. Rules from the patroni chart in
+# bcgov/sso-helm-charts. Shared by every database in the namespace.
+PATRONI=patroni
+patroni_role() {
+  local ns="$1"
+  oc apply -n "$ns" -f - <<YAML
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ${PATRONI}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get", "list", "patch", "update", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["endpoints"]
+    verbs: ["create", "get", "list", "patch", "update", "watch", "delete", "deletecollection"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "patch", "update", "watch"]
+YAML
+}
+
 token_secret() {
   oc apply -n "$1" -f - <<YAML
 apiVersion: v1
@@ -97,5 +127,9 @@ for ns in "${NAMESPACES[@]}"; do
   report "$ns" "rolebinding/${SA}-edit" "$(exists rolebinding "${SA}-edit" -n "$ns")" \
     oc create rolebinding "${SA}-edit" --clusterrole=edit --serviceaccount="${ns}:${SA}" -n "$ns"
   report "$ns" "secret/${SA}-token" "$(exists secret "${SA}-token" -n "$ns")" token_secret "$ns"
+  report "$ns" "serviceaccount/${PATRONI}" "$(exists sa "$PATRONI" -n "$ns")" oc create sa "$PATRONI" -n "$ns"
+  report "$ns" "role/${PATRONI}" "$(exists role "$PATRONI" -n "$ns")" patroni_role "$ns"
+  report "$ns" "rolebinding/${PATRONI}" "$(exists rolebinding "$PATRONI" -n "$ns")" \
+    oc create rolebinding "$PATRONI" --role="$PATRONI" --serviceaccount="${ns}:${PATRONI}" -n "$ns"
 done
 summary

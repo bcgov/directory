@@ -19,8 +19,30 @@ jobs:
       packages: write
     secrets:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
+      # The shared workflow defaults to Silver; pass Gold (the OC_SERVER variable)
+      oc_server: ${{ vars.OC_SERVER }}
       oc_token: ${{ secrets.oc_token }}
     with:
       cleanup: label
       packages: backend frontend migrations
 
+  # The shared cleanup deletes all,cm,pvc,secret,networkpolicy by label, but not
+  # the Patroni database's PodDisruptionBudget (common/openshift.database.yml).
+  cleanup-pdb:
+    name: Cleanup (PodDisruptionBudget)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Delete the preview's PodDisruptionBudget
+        env:
+          APP: ${{ github.event.repository.name }}-${{ github.event.number }}
+          OC_SERVER: ${{ vars.OC_SERVER }}
+          OC_NAMESPACE: ${{ secrets.OC_NAMESPACE }}
+          OC_TOKEN: ${{ secrets.oc_token }}
+        run: |
+          if [ -z "${OC_NAMESPACE}" ] || [ -z "${OC_TOKEN}" ]; then
+            echo "::warning::OC_NAMESPACE or OC_TOKEN is not set; nothing to clean up."
+            exit 0
+          fi
+          kubectl delete poddisruptionbudget -l "app=${APP}" --ignore-not-found \
+            --server="${OC_SERVER}" --token="${OC_TOKEN}" --namespace="${OC_NAMESPACE}"

@@ -1,57 +1,65 @@
-name: Release
+name: Release (PROD)
 
-# Publishing a GitHub release deploys that release to PROD. It reuses the
-# images merge.yml deployed for the release's commit (tagged with the merged
-# PR number by pr-open.yml) and does not rebuild anything.
+# PROD deploys only from a published GitHub release (same model as nr-fsp):
+#   1. find the images built for the release's commit and tag them with the
+#      release name (all three, or none)
+#   2. deploy that tag to PROD on Gold
+#   3. sync Sysdig alerts and move the :prod tag
+# Nothing is rebuilt. Release from a commit on main that came from a merged
+# PR; merge.yml has already deployed and tested the same images in TEST.
 
 on:
   release:
     types: [published]
 
-# Same group as merge.yml (its workflow name), so the two never deploy PROD at once
 concurrency:
-  group: Merge
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 permissions: {}
 
 jobs:
-  init:
-    name: Initialize
+  promote-release:
+    name: Tag Release Images
     permissions:
       contents: read
+      packages: write
       pull-requests: read
-    outputs:
-      pr: ${{ steps.pr.outputs.pr }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      # PR number for the release's commit (a squash merge to main)
-      - id: pr
-        uses: bcgov/action-get-pr@28b0adf8e4d40720d41f9c87356ce24b0a4bd6af # v0.3.1
+      # image-tracker walks git history to the last build of each package
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - name: Check images
+      - name: Resolve and tag images
+        id: images
+        uses: bcgov/actions/image-tracker@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+        with:
+          packages: |
+            migrations
+            backend
+            frontend
+          revision: ${{ github.sha }}
+          max_depth: 100
+          tags: ${{ github.event.release.tag_name }}
+
+      - name: Summary
         env:
-          PR: ${{ steps.pr.outputs.pr }}
-          REPO: ${{ github.repository }}
           RELEASE: ${{ github.event.release.tag_name }}
+          DIGESTS: ${{ steps.images.outputs.digests }}
         run: |
-          if [ -z "${PR}" ]; then
-            echo "::error::No merged PR found for ${RELEASE} (${GITHUB_SHA}). Release from a commit on main that came from a PR."
-            exit 1
-          fi
-          for package in migrations backend frontend; do
-            image="ghcr.io/${REPO}/${package}:${PR}"
-            if ! digest=$(docker buildx imagetools inspect "${image}" --format '{{.Manifest.Digest}}'); then
-              echo "::error::Image ${image} not found. Packages must be public, and the release's commit must come from a PR that built images."
-              exit 1
-            fi
-            echo "${RELEASE}: ${image} (${digest})" | tee -a "${GITHUB_STEP_SUMMARY}"
-          done
+          {
+            echo "### ${RELEASE}"
+            echo '```json'
+            echo "${DIGESTS}"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
 
-  deploy-prod:
-    name: PROD Deploys (${{ needs.init.outputs.pr }})
-    needs: [init]
+  deploy:
+    name: Deploy (PROD)
+    needs: [promote-release]
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -62,12 +70,16 @@ jobs:
     with:
       environment: prod
       target: prod
-      tag: ${{ needs.init.outputs.pr }}
+      tag: ${{ github.event.release.tag_name }}
+      db_replicas: "3"
+      db_pvc_size: 1Gi
 
-  # Same as merge.yml's monitor-prod; no-ops if SYSDIG_API_TOKEN is unset
+  # Sync Sysdig email alerts for PROD. No-ops cleanly if SYSDIG_API_TOKEN is
+  # unset or monitoring/alerts/ is empty. Alert templates live in
+  # monitoring/alerts/; add or remove files there to customize the alert set.
   monitor-prod:
     name: Sysdig Monitor (PROD)
-    needs: [deploy-prod]
+    needs: [deploy]
     runs-on: ubuntu-26.04
     environment: prod
     permissions:
@@ -75,6 +87,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      # 0.0.3 is the first version with __APP__ template substitution, which
+      # monitoring/alerts/*.json depend on; don't downgrade this pin.
       - uses: bcgov/actions-openshift/sysdig-monitor@28318bca9a41c2b87533eeac7079b9ed1d7e8e73 # v0.12.0
         with:
           sysdig_api_token: ${{ secrets.SYSDIG_API_TOKEN }}
@@ -84,27 +98,28 @@ jobs:
             frontend
             backend
 
-  promote:
-    name: Promote Images
-    needs: [deploy-prod, init]
+  # After PROD is up, alias the release images as :prod in GHCR
+  promote-prod:
+    name: Promote Prod Tag
+    needs: [deploy]
     runs-on: ubuntu-slim
     permissions:
       packages: write
     strategy:
       matrix:
         package: [migrations, backend, frontend]
-    timeout-minutes: 1
+    timeout-minutes: 2
     steps:
       - uses: shrink/actions-docker-registry-tag@e6aaef25c595b6e0edd18bf4c7dbfea3abd43299 # v5
         with:
           registry: ghcr.io
           repository: ${{ github.repository }}/${{ matrix.package }}
-          target: ${{ needs.init.outputs.pr }}
+          target: ${{ github.event.release.tag_name }}
           tags: prod
 
   results:
     name: Release Results
-    needs: [init, deploy-prod, monitor-prod, promote]
+    needs: [promote-release, deploy, monitor-prod, promote-prod]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

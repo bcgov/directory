@@ -21,7 +21,10 @@ const active = (now: Date) => ({
 const isActive = (row: { effectiveDate: Date; endDate: Date | null }, now: Date) =>
   row.effectiveDate <= now && (row.endDate === null || row.endDate > now)
 
-const contains = (text: string) => ({ contains: text, mode: 'insensitive' as const })
+// Prisma 7 passes `contains` values into ILIKE unescaped, so a search for "%" would match everything.
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`)
+
+const contains = (text: string) => ({ contains: escapeLike(text), mode: 'insensitive' as const })
 
 // A topic only counts while it is active, so an ended topic never surfaces its programs.
 const textMatch = (text: string, now: Date) => ({

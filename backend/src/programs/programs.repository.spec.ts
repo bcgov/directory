@@ -26,6 +26,14 @@ const program = (overrides: Partial<typeof organization> = {}) => ({
   contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
 })
 
+const containsValues = (node: unknown): string[] => {
+  if (Array.isArray(node)) return node.flatMap(containsValues)
+  if (node === null || typeof node !== 'object') return []
+  return Object.entries(node).flatMap(([key, value]) =>
+    key === 'contains' ? [String(value)] : containsValues(value),
+  )
+}
+
 const setup = (programs: ReturnType<typeof program>[] = [], total = programs.length) => {
   const findMany = vi.fn().mockResolvedValue(programs)
   const count = vi.fn().mockResolvedValue(total)
@@ -73,6 +81,14 @@ describe('ProgramsRepository.findActivePublic', () => {
     const where = { entryIsPublic: true, AND: [activeFilter, textMatch] }
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
     expect(count).toHaveBeenCalledWith({ where })
+  })
+
+  it('escapes LIKE wildcards in every branch, so "%" and "_" match only themselves', async () => {
+    const { repository, findMany } = setup()
+    await repository.findActivePublic({ text: '50%_off\\', skip: 0, take: 10, now })
+    const values = containsValues(findMany.mock.calls[0]![0].where)
+    expect(values).toHaveLength(5)
+    expect(new Set(values)).toEqual(new Set(['50\\%\\_off\\\\']))
   })
 
   it('sorts by name then id, and pages with skip and take', async () => {

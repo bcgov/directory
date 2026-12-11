@@ -34,7 +34,6 @@ model Organization {
   name                 String
   description          String?
   organizationTypeCode String   @map("organization_type_code")
-  isMinistry           Boolean  @default(false) @map("is_ministry")
   telephoneAreaCode    String?  @map("telephone_area_code")
   telephone            String?
   telephoneExtension   String?  @map("telephone_extension")

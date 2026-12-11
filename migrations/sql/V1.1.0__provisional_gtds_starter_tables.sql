@@ -40,7 +40,6 @@ CREATE TABLE directory.organization (
     name                    text NOT NULL,
     description             text,
     organization_type_code  text NOT NULL REFERENCES directory.organization_type (code),
-    is_ministry             boolean NOT NULL DEFAULT false,
     telephone_area_code     text,
     telephone               text,
     telephone_extension     text,

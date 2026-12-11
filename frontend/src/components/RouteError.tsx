@@ -1,4 +1,3 @@
-/** What a route shows when its loader or render fails. */
 export default function RouteError() {
   return (
     <div className="callout callout-danger" role="alert">

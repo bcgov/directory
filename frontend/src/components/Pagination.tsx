@@ -6,10 +6,7 @@ type Props = Readonly<{
   onPageChange: (page: number) => void
 }>
 
-/**
- * Previous and Next with "Page X of Y". Renders nothing when there is only one
- * page, unless a shared link landed past the end, where Previous leads back.
- */
+/** Renders nothing for a single page, unless a shared link landed past the end, where Previous leads back. */
 export default function Pagination({ page, totalPages, onPageChange }: Props) {
   if (totalPages <= 1 && page <= 1) return null
   return (

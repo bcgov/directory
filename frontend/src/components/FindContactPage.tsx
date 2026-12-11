@@ -116,7 +116,7 @@ type ListProps = Readonly<{
   onPageChange: (page: number) => void
 }>
 
-/** Cards for the page, and the pager. A page past the end shows only the pager. */
+/** A page past the end shows only the pager. */
 function ProgramList({ results, onPageChange }: ListProps) {
   const totalPages = Math.min(
     Math.max(1, Math.ceil(results.total / results.pageSize)),

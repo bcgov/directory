@@ -13,7 +13,7 @@ export type ProgramRow = {
 
 type FindArgs = { text?: string; skip: number; take: number; now?: Date }
 
-// ADR 0019: effective_date <= now and (end_date is null or end_date > now).
+// The active window from ADR 0019.
 const active = (now: Date) => ({
   effectiveDate: { lte: now },
   OR: [{ endDate: null }, { endDate: { gt: now } }],

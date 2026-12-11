@@ -78,7 +78,6 @@ describe('ProgramsRepository.findActivePublic', () => {
         },
       ],
     }
-    // Both groups carry an OR, so they must be separate AND entries.
     const where = { entryIsPublic: true, AND: [activeFilter, textMatch] }
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
     expect(count).toHaveBeenCalledWith({ where })

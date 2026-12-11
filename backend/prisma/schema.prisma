@@ -16,36 +16,32 @@ datasource db {
 }
 
 model Organization {
-  id                    Int      @id @default(autoincrement())
-  publicId              String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
-  organizationCode      String   @unique @map("organization_code")
-  name                  String
-  description           String?
-  organizationType      String   @map("organization_type")
-  isMinistry            Boolean  @default(false) @map("is_ministry")
-  telephoneAreaCode     String?  @map("telephone_area_code")
-  telephone             String?
-  telephoneExtension    String?  @map("telephone_extension")
-  faxAreaCode           String?  @map("fax_area_code")
-  fax                   String?
-  mailAddress1          String?  @map("mail_address1")
-  mailAddress2          String?  @map("mail_address2")
-  mailCity              String?  @map("mail_city")
-  mailPostalCode        String?  @map("mail_postal_code")
-  physicalAddress1      String?  @map("physical_address1")
-  physicalAddress2      String?  @map("physical_address2")
-  physicalCity          String?  @map("physical_city")
-  physicalPostalCode    String?  @map("physical_postal_code")
-  url                   String?
-  email                 String?
-  sequence              Int      @default(0)
-  entryIsPublic         Boolean  @default(false) @map("entry_is_public")
-  publishInBook         Boolean  @default(false) @map("publish_in_book")
-  publishInGovernment   Boolean  @default(false) @map("publish_in_government")
-  publishInOrganization Boolean  @default(false) @map("publish_in_organization")
-  publishPhysical       Boolean  @default(false) @map("publish_physical")
-  createdAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("updated_at") @db.Timestamptz(6)
+  id                 Int      @id @default(autoincrement())
+  publicId           String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationCode   String   @unique @map("organization_code")
+  name               String
+  description        String?
+  organizationType   String   @map("organization_type")
+  isMinistry         Boolean  @default(false) @map("is_ministry")
+  telephoneAreaCode  String?  @map("telephone_area_code")
+  telephone          String?
+  telephoneExtension String?  @map("telephone_extension")
+  faxAreaCode        String?  @map("fax_area_code")
+  fax                String?
+  mailAddress1       String?  @map("mail_address1")
+  mailAddress2       String?  @map("mail_address2")
+  mailCity           String?  @map("mail_city")
+  mailPostalCode     String?  @map("mail_postal_code")
+  physicalAddress1   String?  @map("physical_address1")
+  physicalAddress2   String?  @map("physical_address2")
+  physicalCity       String?  @map("physical_city")
+  physicalPostalCode String?  @map("physical_postal_code")
+  url                String?
+  email              String?
+  entryIsPublic      Boolean  @default(false) @map("entry_is_public")
+  publishPhysical    Boolean  @default(false) @map("publish_physical")
+  createdAt          DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("updated_at") @db.Timestamptz(6)
 
   organizationalUnits OrganizationalUnit[]
 
@@ -81,11 +77,7 @@ model OrganizationalUnit {
   physicalPostalCode     String?  @map("physical_postal_code")
   url                    String?
   email                  String?
-  sequence               Int      @default(0)
   entryIsPublic          Boolean  @default(false) @map("entry_is_public")
-  publishInBook          Boolean  @default(false) @map("publish_in_book")
-  publishInGovernment    Boolean  @default(false) @map("publish_in_government")
-  publishInOrganization  Boolean  @default(false) @map("publish_in_organization")
   publishPhysical        Boolean  @default(false) @map("publish_physical")
   createdAt              DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("updated_at") @db.Timestamptz(6)

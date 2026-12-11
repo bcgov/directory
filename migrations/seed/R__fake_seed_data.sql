@@ -2,7 +2,8 @@
 -- Flyway reads this folder only when FLYWAY_LOCATIONS names filesystem:/flyway/seed (ADR 0018).
 --
 -- Everything is invented: made-up names, phone numbers from 555-0100 to 555-0199, .example emails and URLs.
--- The closing check fails the migration if a value breaks that rule.
+-- The closing check fails the migration if any seeded text value has a run of three or more digits other than
+-- those phone numbers and the fixed sample mailbox, mentions gov.bc.ca, or has an email or URL outside .example.
 --
 -- Rules for editing this file:
 --  * It is repeatable: Flyway re-runs it when it changes, so every write is an upsert on public_id.
@@ -40,9 +41,9 @@ CREATE TEMPORARY TABLE seed_organization (
 CREATE TEMPORARY TABLE seed_unit (
     key                 text PRIMARY KEY,
     public_id           uuid NOT NULL UNIQUE,
-    organization_key    text NOT NULL,
-    parent_key          text,
-    level               integer NOT NULL,
+    organization_key    text NOT NULL REFERENCES seed_organization (key),
+    parent_key          text REFERENCES seed_unit (key),
+    depth               integer,
     code                text NOT NULL,
     name                text NOT NULL,
     description         text,
@@ -65,7 +66,7 @@ CREATE TEMPORARY TABLE seed_topic (
 ) ON COMMIT DROP;
 
 CREATE TEMPORARY TABLE seed_topic_term (
-    topic_key text NOT NULL,
+    topic_key text NOT NULL REFERENCES seed_topic (key),
     term      text NOT NULL,
     PRIMARY KEY (topic_key, term)
 ) ON COMMIT DROP;
@@ -73,8 +74,8 @@ CREATE TEMPORARY TABLE seed_topic_term (
 CREATE TEMPORARY TABLE seed_program (
     key              text PRIMARY KEY,
     public_id        uuid NOT NULL UNIQUE,
-    organization_key text NOT NULL,
-    unit_key         text,
+    organization_key text NOT NULL REFERENCES seed_organization (key),
+    unit_key         text REFERENCES seed_unit (key),
     name             text NOT NULL,
     description      text NOT NULL,
     is_urgent        boolean NOT NULL DEFAULT false,
@@ -85,19 +86,19 @@ CREATE TEMPORARY TABLE seed_program (
 ) ON COMMIT DROP;
 
 CREATE TEMPORARY TABLE seed_program_topic (
-    program_key text NOT NULL,
-    topic_key   text NOT NULL,
+    program_key text NOT NULL REFERENCES seed_program (key),
+    topic_key   text NOT NULL REFERENCES seed_topic (key),
     PRIMARY KEY (program_key, topic_key)
 ) ON COMMIT DROP;
 
 CREATE TEMPORARY TABLE seed_program_term (
-    program_key text NOT NULL,
+    program_key text NOT NULL REFERENCES seed_program (key),
     term        text NOT NULL,
     PRIMARY KEY (program_key, term)
 ) ON COMMIT DROP;
 
 CREATE TEMPORARY TABLE seed_contact_method (
-    program_key   text NOT NULL,
+    program_key   text NOT NULL REFERENCES seed_program (key),
     display_order integer NOT NULL,
     label         text NOT NULL,
     value         text NOT NULL,
@@ -138,30 +139,30 @@ VALUES
      'https://pathways.example', 'info@pathways.example');
 
 INSERT INTO seed_unit
-    (key, public_id, organization_key, parent_key, level, code, name, description,
+    (key, public_id, organization_key, parent_key, code, name, description,
      telephone_area_code, telephone, non_standard_phone, email, url)
 VALUES
-    ('fire_service', 'b1000000-0000-4000-8000-000000000001', 'woodlands', NULL, 0, 'SEED-FFS', 'Forest Fire Service',
+    ('fire_service', 'b1000000-0000-4000-8000-000000000001', 'woodlands', NULL, 'SEED-FFS', 'Forest Fire Service',
      'Fire detection, reporting and information.', '250', '555-0110', NULL, 'fire@woodlands.example', NULL),
-    ('fire_centre', 'b1000000-0000-4000-8000-000000000002', 'woodlands', 'fire_service', 1, 'SEED-FRC', 'Fire Reporting Centre',
+    ('fire_centre', 'b1000000-0000-4000-8000-000000000002', 'woodlands', 'fire_service', 'SEED-FRC', 'Fire Reporting Centre',
      'Takes reports of fires and smoke.', NULL, NULL, NULL, NULL, NULL),
-    ('burn_desk', 'b1000000-0000-4000-8000-000000000003', 'woodlands', 'fire_centre', 2, 'SEED-BPD', 'Burn Permits Desk',
+    ('burn_desk', 'b1000000-0000-4000-8000-000000000003', 'woodlands', 'fire_centre', 'SEED-BPD', 'Burn Permits Desk',
      'Issues open burning permits.', NULL, NULL, NULL, NULL, NULL),
-    ('flood_watch', 'b1000000-0000-4000-8000-000000000004', 'woodlands', NULL, 0, 'SEED-RFW', 'Rivers and Flood Watch Branch',
+    ('flood_watch', 'b1000000-0000-4000-8000-000000000004', 'woodlands', NULL, 'SEED-RFW', 'Rivers and Flood Watch Branch',
      'Monitors river levels and flood hazards.', NULL, NULL, NULL, 'floodwatch@woodlands.example', NULL),
-    ('pilot_office', 'b1000000-0000-4000-8000-000000000005', 'woodlands', NULL, 0, 'SEED-SPO', 'Seedling Pilot Office',
+    ('pilot_office', 'b1000000-0000-4000-8000-000000000005', 'woodlands', NULL, 'SEED-SPO', 'Seedling Pilot Office',
      'A closed pilot.', NULL, NULL, NULL, NULL, NULL),
-    ('health_line', 'b1000000-0000-4000-8000-000000000006', 'wellness', NULL, 0, 'SEED-HLB', 'Health Line Branch',
+    ('health_line', 'b1000000-0000-4000-8000-000000000006', 'wellness', NULL, 'SEED-HLB', 'Health Line Branch',
      'Telephone health advice and crisis support.', '250', '555-0111', NULL, NULL, 'https://wellness.example/health-line'),
-    ('rec_grants', 'b1000000-0000-4000-8000-000000000007', 'wellness', NULL, 0, 'SEED-RGB', 'Recreation Grants Branch',
+    ('rec_grants', 'b1000000-0000-4000-8000-000000000007', 'wellness', NULL, 'SEED-RGB', 'Recreation Grants Branch',
      'Funds community recreation.', NULL, NULL, NULL, NULL, NULL),
-    ('planning_unit', 'b1000000-0000-4000-8000-000000000008', 'wellness', NULL, 0, 'SEED-IPU', 'Internal Planning Unit',
+    ('planning_unit', 'b1000000-0000-4000-8000-000000000008', 'wellness', NULL, 'SEED-IPU', 'Internal Planning Unit',
      'Internal; not shown in the public directory.', NULL, NULL, NULL, NULL, NULL),
-    ('tenancy', 'b1000000-0000-4000-8000-000000000009', 'homes', NULL, 0, 'SEED-THB', 'Tenancy Help Branch',
+    ('tenancy', 'b1000000-0000-4000-8000-000000000009', 'homes', NULL, 'SEED-THB', 'Tenancy Help Branch',
      'Helps renters and landlords.', '604', '555-0112', NULL, NULL, NULL),
-    ('customer_care', 'b1000000-0000-4000-8000-000000000010', 'lantern', NULL, 0, 'SEED-CCC', 'Customer Care Centre',
+    ('customer_care', 'b1000000-0000-4000-8000-000000000010', 'lantern', NULL, 'SEED-CCC', 'Customer Care Centre',
      'Customer service and outage reporting.', NULL, NULL, '1-800-555-0119', NULL, NULL),
-    ('closure_office', 'b1000000-0000-4000-8000-000000000011', 'retired', NULL, 0, 'SEED-RCO', 'Records Closure Office',
+    ('closure_office', 'b1000000-0000-4000-8000-000000000011', 'retired', NULL, 'SEED-RCO', 'Records Closure Office',
      'Closed with its ministry.', NULL, NULL, NULL, NULL, NULL);
 
 INSERT INTO seed_topic (key, public_id, name) VALUES
@@ -326,6 +327,19 @@ UPDATE seed_program SET entry_is_public = false WHERE key = 'provider_line';
 UPDATE seed_program SET effective_date = '2000-01-01T00:00:00Z', end_date = '2011-01-01T00:00:00Z' WHERE key IN ('storm_grants', 'archived_records');
 UPDATE seed_program SET effective_date = '2099-01-01T00:00:00Z' WHERE key IN ('rec_grants', 'climate_advice');
 
+-- Depth of each unit below a root, derived from parent_key. A unit that is never reached (a parent loop) keeps a
+-- null depth, is not written, and fails the closing check.
+UPDATE seed_unit u SET depth = t.depth
+FROM (
+    WITH RECURSIVE tree (key, depth) AS (
+        SELECT key, 0 FROM seed_unit WHERE parent_key IS NULL
+        UNION ALL
+        SELECT c.key, t.depth + 1 FROM seed_unit c JOIN tree t ON c.parent_key = t.key
+    )
+    SELECT key, depth FROM tree
+) t
+WHERE t.key = u.key;
+
 -- Write the real tables. Foreign keys resolve by public_id, so the identity sequences need no reset.
 
 INSERT INTO directory.organization
@@ -355,13 +369,13 @@ ON CONFLICT (public_id) DO UPDATE SET
     end_date = EXCLUDED.end_date,
     updated_at = CURRENT_TIMESTAMP(3);
 
--- One statement per tree level, parents first: a child can't see a parent inserted by the same statement.
+-- One statement per depth, parents first: a child can't see a parent inserted by the same statement.
 -- organization_id is left out of the update on purpose (a unit's organization is fixed).
 DO $units$
 DECLARE
-    unit_level integer;
+    unit_depth integer;
 BEGIN
-    FOR unit_level IN 0..(SELECT max(level) FROM seed_unit) LOOP
+    FOR unit_depth IN 0..(SELECT coalesce(max(depth), 0) FROM seed_unit) LOOP
         INSERT INTO directory.organizational_unit
             (public_id, organization_id, parent_id, organizational_unit_code, name, description,
              telephone_area_code, telephone, non_standard_phone, email, url,
@@ -374,7 +388,7 @@ BEGIN
         JOIN directory.organization o ON o.public_id = so.public_id
         LEFT JOIN seed_unit sp ON sp.key = s.parent_key
         LEFT JOIN directory.organizational_unit p ON p.public_id = sp.public_id
-        WHERE s.level = unit_level
+        WHERE s.depth = unit_depth
           AND (s.parent_key IS NULL OR p.id IS NOT NULL)
         ON CONFLICT (public_id) DO UPDATE SET
             parent_id = EXCLUDED.parent_id,
@@ -468,32 +482,7 @@ DECLARE
     problems text[] := ARRAY[]::text[];
 BEGIN
     problems := problems || ARRAY(
-        SELECT format('unit %s: unknown organization or parent key', u.key)
-        FROM seed_unit u
-        LEFT JOIN seed_organization o ON o.key = u.organization_key
-        LEFT JOIN seed_unit p ON p.key = u.parent_key
-        WHERE o.key IS NULL OR (u.parent_key IS NOT NULL AND p.key IS NULL));
-    problems := problems || ARRAY(
-        SELECT format('program %s: unknown organization or unit key', p.key)
-        FROM seed_program p
-        LEFT JOIN seed_organization o ON o.key = p.organization_key
-        LEFT JOIN seed_unit u ON u.key = p.unit_key
-        WHERE o.key IS NULL OR (p.unit_key IS NOT NULL AND u.key IS NULL));
-    problems := problems || ARRAY(
-        SELECT format('topic link %s/%s: unknown program or topic key', l.program_key, l.topic_key)
-        FROM seed_program_topic l
-        LEFT JOIN seed_program p ON p.key = l.program_key
-        LEFT JOIN seed_topic t ON t.key = l.topic_key
-        WHERE p.key IS NULL OR t.key IS NULL);
-    problems := problems || ARRAY(
-        SELECT format('program term %s: unknown program key', l.program_key)
-        FROM seed_program_term l LEFT JOIN seed_program p ON p.key = l.program_key WHERE p.key IS NULL);
-    problems := problems || ARRAY(
-        SELECT format('contact method %s: unknown program key', l.program_key)
-        FROM seed_contact_method l LEFT JOIN seed_program p ON p.key = l.program_key WHERE p.key IS NULL);
-    problems := problems || ARRAY(
-        SELECT format('topic term %s: unknown topic key', l.topic_key)
-        FROM seed_topic_term l LEFT JOIN seed_topic t ON t.key = l.topic_key WHERE t.key IS NULL);
+        SELECT format('unit %s has no path to a root unit', key) FROM seed_unit WHERE depth IS NULL);
 
     problems := problems || ARRAY(
         SELECT format('program %s has no contact method', p.key) FROM seed_program p
@@ -615,7 +604,7 @@ BEGIN
         problems := array_append(problems, 'the organizational unit tree has a cycle');
     END IF;
 
-    -- Everything that belongs to an ended organization is ended no later than it (ADR 0017)
+    -- Everything that belongs to an ended organization or unit is ended no later than it (ADR 0017)
     problems := problems || ARRAY(
         SELECT format('unit %s outlives its organization', u.key)
         FROM seed_unit u JOIN seed_organization o ON o.key = u.organization_key
@@ -624,44 +613,79 @@ BEGIN
         SELECT format('program %s outlives its organization', p.key)
         FROM seed_program p JOIN seed_organization o ON o.key = p.organization_key
         WHERE o.end_date IS NOT NULL AND (p.end_date IS NULL OR p.end_date > o.end_date));
+    problems := problems || ARRAY(
+        SELECT format('unit %s outlives its parent unit', c.key)
+        FROM seed_unit c JOIN seed_unit p ON p.key = c.parent_key
+        WHERE p.end_date IS NOT NULL AND (c.end_date IS NULL OR c.end_date > p.end_date));
+    problems := problems || ARRAY(
+        SELECT format('program %s outlives its unit', p.key)
+        FROM seed_program p JOIN seed_unit u ON u.key = p.unit_key
+        WHERE u.end_date IS NOT NULL AND (p.end_date IS NULL OR p.end_date > u.end_date));
 
-    -- Phone rule: blank out each 555-01xx number; any seven-digit run left over is a real number.
+    -- Clearly fake, one rule for every seeded text value: remove fictional phone numbers (555-0100 to 555-0199,
+    -- with an optional area code) and the fixed sample mailbox, then no run of three or more digits may remain
+    -- (digits joined by spaces, dots, hyphens or brackets count as one run), and gov.bc.ca must not appear.
+    -- The area-code columns are the only exemption: they must be three digits, and the number beside them is
+    -- still held to the rule.
     problems := problems || ARRAY(
-        SELECT format('organization %s: a value is not clearly fake', s.key)
-        FROM seed_organization s JOIN directory.organization o ON o.public_id = s.public_id
-        WHERE o.email !~ '^[^@\s]+@[^@\s]+\.example$'
-           OR o.url !~ '^https://[^\s/]+\.example(/\S*)?$'
-           OR EXISTS (
-               SELECT 1 FROM unnest(ARRAY[o.telephone, o.fax]) AS phone(value)
-               WHERE phone.value !~ '555-01[0-9]{2}(?![0-9])'
-                  OR regexp_replace(phone.value, '555-01[0-9]{2}(?![0-9])', '', 'g') ~ '[0-9]{3}[^0-9]?[0-9]{4}')
-           OR to_jsonb(o)::text ~* 'gov\.bc\.ca');
+        SELECT DISTINCT format('%s is not clearly fake', v.source)
+        FROM (
+            SELECT format('organization %s %s', s.key, c.col) AS source, c.val AS value
+            FROM seed_organization s,
+                LATERAL (VALUES ('code', s.organization_code), ('name', s.name), ('description', s.description),
+                    ('telephone', s.telephone), ('fax', s.fax), ('mail_address1', s.mail_address1),
+                    ('mail_city', s.mail_city), ('mail_postal_code', s.mail_postal_code),
+                    ('url', s.url), ('email', s.email)) AS c(col, val)
+            UNION ALL
+            SELECT format('unit %s %s', s.key, c.col), c.val
+            FROM seed_unit s,
+                LATERAL (VALUES ('code', s.code), ('name', s.name), ('description', s.description),
+                    ('telephone', s.telephone), ('non_standard_phone', s.non_standard_phone),
+                    ('url', s.url), ('email', s.email)) AS c(col, val)
+            UNION ALL SELECT format('topic %s name', key), name FROM seed_topic
+            UNION ALL SELECT format('topic %s term', topic_key), term FROM seed_topic_term
+            UNION ALL
+            SELECT format('program %s %s', s.key, c.col), c.val
+            FROM seed_program s, LATERAL (VALUES ('name', s.name), ('description', s.description)) AS c(col, val)
+            UNION ALL SELECT format('program %s term', program_key), term FROM seed_program_term
+            UNION ALL SELECT format('program %s contact label', program_key), label FROM seed_contact_method
+            UNION ALL SELECT format('program %s contact value', program_key), value FROM seed_contact_method
+        ) v
+        WHERE v.value ~* 'gov\.bc\.ca'
+           OR regexp_replace(
+                  regexp_replace(v.value, 'PO Box 0000 Stn Sample', '', 'g'),
+                  '(?<![0-9])(\+?1[ .-]?)?(\(?[0-9]{3}\)?[ .-]?)?555-01[0-9]{2}(?![0-9])', '', 'g')
+              ~ '[0-9]([ .()\[\]-]*[0-9]){2,}');
     problems := problems || ARRAY(
-        SELECT format('unit %s: a value is not clearly fake', s.key)
-        FROM seed_unit s JOIN directory.organizational_unit u ON u.public_id = s.public_id
-        WHERE u.email !~ '^[^@\s]+@[^@\s]+\.example$'
-           OR u.url !~ '^https://[^\s/]+\.example(/\S*)?$'
-           OR EXISTS (
-               SELECT 1 FROM unnest(ARRAY[u.telephone, u.fax, u.non_standard_phone]) AS phone(value)
-               WHERE phone.value !~ '555-01[0-9]{2}(?![0-9])'
-                  OR regexp_replace(phone.value, '555-01[0-9]{2}(?![0-9])', '', 'g') ~ '[0-9]{3}[^0-9]?[0-9]{4}')
-           OR to_jsonb(u)::text ~* 'gov\.bc\.ca');
+        SELECT format('organization %s: area code or mail address is not the fixed sample', s.key)
+        FROM seed_organization s
+        WHERE s.telephone_area_code !~ '^[0-9]{3}$' OR s.fax_area_code !~ '^[0-9]{3}$'
+           OR s.mail_address1 <> 'PO Box 0000 Stn Sample'
+           OR s.mail_city <> 'Sampleton'
+           OR s.mail_postal_code <> 'V0V 0V0');
     problems := problems || ARRAY(
-        SELECT format('program %s: a value is not clearly fake', s.key)
-        FROM seed_program s JOIN directory.program p ON p.public_id = s.public_id
-        WHERE to_jsonb(p)::text ~* 'gov\.bc\.ca'
-           OR EXISTS (
-               SELECT 1 FROM directory.program_contact_method c
-               WHERE c.program_id = p.id
-                 AND (   (c.value ~ '@' AND c.value !~ '^[^@\s]+@[^@\s]+\.example$')
-                      OR (c.value ~ '^[0-9+*(][0-9 ().+*-]*$' AND c.value !~ '555-01[0-9]{2}(?![0-9])')
-                      OR regexp_replace(c.value, '555-01[0-9]{2}(?![0-9])', '', 'g') ~ '[0-9]{3}[^0-9]?[0-9]{4}'
-                      OR (c.value ~* '^https?://' AND c.value !~ '^https?://[^\s/]+\.example(/\S*)?$')
-                      OR to_jsonb(c)::text ~* 'gov\.bc\.ca')));
+        SELECT format('unit %s: area code is not three digits', s.key)
+        FROM seed_unit s WHERE s.telephone_area_code !~ '^[0-9]{3}$');
     problems := problems || ARRAY(
-        SELECT format('topic %s: a value is not clearly fake', s.key)
-        FROM seed_topic s JOIN directory.topic t ON t.public_id = s.public_id
-        WHERE to_jsonb(t)::text ~* 'gov\.bc\.ca');
+        SELECT format('organization %s: an email, URL or phone column is not clearly fake', s.key)
+        FROM seed_organization s
+        WHERE s.email !~ '^[^@\s]+@[^@\s]+\.example$'
+           OR s.url !~ '^https://[^\s/]+\.example(/\S*)?$'
+           OR s.telephone !~ '555-01[0-9]{2}(?![0-9])'
+           OR s.fax !~ '555-01[0-9]{2}(?![0-9])');
+    problems := problems || ARRAY(
+        SELECT format('unit %s: an email, URL or phone column is not clearly fake', s.key)
+        FROM seed_unit s
+        WHERE s.email !~ '^[^@\s]+@[^@\s]+\.example$'
+           OR s.url !~ '^https://[^\s/]+\.example(/\S*)?$'
+           OR s.telephone !~ '555-01[0-9]{2}(?![0-9])'
+           OR s.non_standard_phone !~ '555-01[0-9]{2}(?![0-9])');
+    problems := problems || ARRAY(
+        SELECT format('program %s: contact value %s is not clearly fake', m.program_key, m.display_order)
+        FROM seed_contact_method m
+        WHERE (m.value ~ '@' AND m.value !~ '^[^@\s]+@[^@\s]+\.example$')
+           OR (m.value ~ '^[0-9+*(][0-9 ().+*-]*$' AND m.value !~ '555-01[0-9]{2}(?![0-9])')
+           OR (m.value ~* '^https?://' AND m.value !~ '^https?://[^\s/]+\.example(/\S*)?$'));
 
     IF cardinality(problems) > 0 THEN
         RAISE EXCEPTION 'Seed data check failed: %', array_to_string(problems, '; ');

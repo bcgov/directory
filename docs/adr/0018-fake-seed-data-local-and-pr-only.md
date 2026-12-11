@@ -20,7 +20,7 @@ We will keep the seed in `migrations/seed/R__fake_seed_data.sql`, a Flyway repea
 - PR previews: `pr-open.yml` passes `seed: true` to `reusable-deploy.yml`, which passes both locations to the backend template's `migrations` init container.
 - TEST and PROD: `merge.yml` and `release.yml` do not pass `seed`, and `reusable-deploy.yml` fails the run if `seed` is set with a GitHub environment, a non-numeric target or a namespace that does not end in `-dev`.
 
-The seed is idempotent: it upserts its rows by fixed `public_id`, replaces the child rows of the programs and topics it lists, never deletes, and ends the rows it retires. A closing check fails the migration, and rolls it back, if a seeded value is not clearly fake (a `.example` email or URL, phone numbers only from 555-0100 to 555-0199, no `gov.bc.ca`).
+The seed is idempotent: it upserts its rows by fixed `public_id`, replaces the child rows of the programs and topics it lists, never deletes, and ends the rows it retires. A closing check fails the migration, and rolls it back, if a seeded value is not clearly fake (a `.example` email or URL, phone numbers only from 555-0100 to 555-0199, no other run of three or more digits in any text apart from area codes and the sample mailbox, no `gov.bc.ca`).
 
 ## Options considered
 

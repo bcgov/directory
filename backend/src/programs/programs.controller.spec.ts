@@ -70,7 +70,7 @@ describe('GET /api/v1/programs', () => {
 
   const longQuery = 'zzcanaryzz'.padEnd(101, 'z')
   it.each([
-    ['page=0', 'page=0', 'page=0'],
+    ['a page below 1', 'page=-424242', '424242'],
     ['a non-numeric page', 'page=abc', 'abc'],
     ['a 101-character q', `q=${longQuery}`, 'zzcanaryzz'],
     ['a repeated q', 'q=repeatcanary1&q=repeatcanary2', 'repeatcanary'],

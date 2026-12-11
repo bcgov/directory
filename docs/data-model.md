@@ -1,5 +1,7 @@
 # Directory data model
 
+The goal is to help people find contact information for government programs without needing to understand any internal organizational structure. Visitors reach a program by searching its name, description, topics and plain-language terms; the organization hierarchy below records who owns and maintains each program, so a reorganization moves one link and leaves search results unchanged.
+
 How the directory organizes government, from the top down to a program contact. The organization and unit tables exist now (provisional, GPD-13); the program tables are planned in GPD-14.
 
 ## Hierarchy

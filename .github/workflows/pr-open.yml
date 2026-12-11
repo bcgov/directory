@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 1
     outputs:
       slot: ${{ steps.calc.outputs.slot }}
+      deployable: ${{ steps.deployable.outputs.deployable }}
     steps:
       - id: calc
         env:
@@ -31,6 +32,25 @@ jobs:
           slot=$(( PR % 50 ))
           echo "slot=${slot}" >> "$GITHUB_OUTPUT"
           echo "PR ${PR} -> redirect-URI slot ${slot}"
+      # Skip preview deploys, rather than fail them, until the namespace and
+      # SSO client are configured. A warning, not an error: workflow-results
+      # fails the gate on error annotations.
+      - id: deployable
+        env:
+          KEYCLOAK_CLIENT_ID: ${{ vars.KEYCLOAK_CLIENT_ID }}
+          OC_NAMESPACE: ${{ secrets.OC_NAMESPACE }}
+          OC_TOKEN: ${{ secrets.oc_token }}
+        run: |
+          missing=""
+          [ -n "${KEYCLOAK_CLIENT_ID}" ] || missing="${missing} KEYCLOAK_CLIENT_ID (variable)"
+          [ -n "${OC_NAMESPACE}" ] || missing="${missing} OC_NAMESPACE (secret)"
+          [ -n "${OC_TOKEN}" ] || missing="${missing} OC_TOKEN (secret)"
+          if [ -n "${missing}" ]; then
+            echo "::warning::PR deploy skipped; not configured:${missing}"
+            echo "deployable=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deployable=true" >> "$GITHUB_OUTPUT"
+          fi
 
   # https://github.com/bcgov/action-builder-ghcr
   builds:
@@ -75,6 +95,7 @@ jobs:
   deploys:
     name: Deploys (${{ github.event.number }})
     needs: [builds, vars]
+    if: needs.vars.outputs.deployable == 'true'
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}

@@ -203,6 +203,10 @@ objects:
                   value: |
                     bootstrap:
                       post_init: /etc/directory-db/bin/post-init.sh
+                    postgresql:
+                      parameters:
+                        # Keeps bound values (search text) out of the slow-statement log's DETAIL line.
+                        log_parameter_max_length: 0
                 - name: PGUSER_SUPERUSER
                   value: postgres
                 - name: PGPASSWORD_SUPERUSER

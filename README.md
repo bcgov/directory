@@ -120,7 +120,7 @@ DATABASE_URL='postgresql://postgres:default@localhost:5432/postgres?schema=direc
   npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma
 ```
 
-The only difference it should report is the removed `flyway_schema_history` table, which is deliberately not modelled. It does not see triggers or check constraints; the migration is the only source for those.
+The only difference it should report is the removed `flyway_schema_history` table, which is deliberately not modelled. It does not see check constraints; the migration is the only source for those. The database only defaults `created_at` and `updated_at`: Prisma sets `updated_at` on update, so raw SQL updates must set it themselves.
 
 How public records are identified in the API is set by [ADR 0016](docs/adr/0016-public-identifiers.md).
 

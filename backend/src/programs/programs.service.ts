@@ -13,7 +13,8 @@ const toProgramContact = (row: ProgramRow): ProgramContact => ({
   name: row.name,
   description: row.description,
   organizationName: row.organizationName,
-  priorityService: row.isPriorityService,
+  urgent: row.isUrgent,
+  available24h: row.isAvailable24h,
   contactMethods: row.contactMethods.map((method) => ({
     label: method.label,
     value: method.value,

@@ -3,17 +3,24 @@ import { render, screen } from '@/test-utils'
 import ProgramCard from './ProgramCard'
 
 describe('ProgramCard', () => {
-  it('shows a red edge and "24/7" for a priority service', () => {
-    render(<ProgramCard program={program({ priorityService: true })} />)
-    const card = screen.getByRole('article', { name: /Fire information line/ })
-    expect(card).toHaveClass('border-l-danger')
-    expect(screen.getByText('24/7')).toBeInTheDocument()
+  it('shows a red edge, but no badge, for an urgent program', () => {
+    render(<ProgramCard program={program({ urgent: true })} />)
+    expect(screen.getByRole('article', { name: /Fire information line/ })).toHaveClass(
+      'border-l-danger',
+    )
+    expect(screen.queryByText('24 hours')).not.toBeInTheDocument()
+  })
+
+  it('shows the "24 hours" badge, but no red edge, for a 24-hour program', () => {
+    render(<ProgramCard program={program({ available24h: true })} />)
+    expect(screen.getByText('24 hours')).toBeInTheDocument()
+    expect(screen.getByRole('article')).not.toHaveClass('border-l-danger')
   })
 
   it('shows neither for an ordinary program', () => {
     render(<ProgramCard program={program()} />)
     expect(screen.getByRole('article')).not.toHaveClass('border-l-danger')
-    expect(screen.queryByText('24/7')).not.toBeInTheDocument()
+    expect(screen.queryByText('24 hours')).not.toBeInTheDocument()
   })
 
   it('shows the owning organization as context, when there is one', () => {

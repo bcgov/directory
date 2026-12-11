@@ -5,7 +5,8 @@ export type ProgramRow = {
   publicId: string
   name: string
   description: string
-  isPriorityService: boolean
+  isUrgent: boolean
+  isAvailable24h: boolean
   organizationName: string | null
   contactMethods: { label: string; value: string }[]
 }
@@ -79,7 +80,8 @@ export class ProgramsRepository {
           publicId: true,
           name: true,
           description: true,
-          isPriorityService: true,
+          isUrgent: true,
+          isAvailable24h: true,
           organization: {
             select: { name: true, entryIsPublic: true, effectiveDate: true, endDate: true },
           },

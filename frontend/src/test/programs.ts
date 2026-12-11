@@ -5,7 +5,8 @@ export const program = (overrides: Partial<ProgramContact> = {}): ProgramContact
   name: 'Fire information line',
   description: 'Wildfire updates and restrictions.',
   organizationName: 'Ministry of Wellness and Recreation',
-  priorityService: false,
+  urgent: false,
+  available24h: false,
   contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
   ...overrides,
 })

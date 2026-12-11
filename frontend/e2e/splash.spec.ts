@@ -44,7 +44,7 @@ test.describe('Splash page', () => {
 test.describe('Splash page with the fake seed', () => {
   test.skip(process.env.E2E_SEEDED !== 'true', 'needs the fake seed (local Docker)')
 
-  test('finds the fire programs, with the priority services marked', async ({ page }) => {
+  test('finds the fire programs, marking the urgent and 24-hour ones', async ({ page }) => {
     await page.goto(`${baseURL}?q=fire`)
     await expect(page.getByText('5 results')).toBeVisible()
     await expect(page.getByRole('article').getByRole('heading')).toContainText([
@@ -54,14 +54,13 @@ test.describe('Splash page with the fake seed', () => {
       'Power outage and downed line reporting',
       'Report a forest fire',
     ])
-    const priority = page.getByRole('article').filter({ hasText: '24/7' })
-    await expect(priority.getByRole('heading')).toContainText([
+    await expect(page.locator('article.border-l-danger').getByRole('heading')).toContainText([
       'Flood hazard reporting line',
       'Report a forest fire',
     ])
-    await expect(page.getByRole('article', { name: /Report a forest fire/ })).toHaveClass(
-      /border-l-danger/,
-    )
+    await expect(
+      page.getByRole('article').filter({ hasText: '24 hours' }).getByRole('heading'),
+    ).toContainText(['Power outage and downed line reporting', 'Report a forest fire'])
   })
 
   test('pages through the full list, with the page in the URL', async ({ page }) => {

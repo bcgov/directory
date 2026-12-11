@@ -1,6 +1,5 @@
 import { useId } from 'react'
 import type { ProgramContact } from '@directory/shared'
-import { priorityServiceBadge } from '@/content/programSearch'
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+$/.test(value)
 
@@ -10,13 +9,13 @@ export default function ProgramCard({ program }: Readonly<{ program: ProgramCont
   return (
     <article
       aria-labelledby={headingId}
-      className={`mb-3 rounded border border-border bg-white px-5 py-4 ${program.priorityService ? 'border-l-6 border-l-danger' : ''}`}
+      className={`mb-3 rounded border border-border bg-white px-5 py-4 ${program.urgent ? 'border-l-6 border-l-danger' : ''}`}
     >
       <h3 id={headingId} className="m-0 text-lg font-bold">
         {program.name}
-        {program.priorityService && (
+        {program.available24h && (
           <span className="ml-2 inline-block rounded bg-bg-blue-light px-1.5 py-px align-middle text-xs font-bold text-bc-blue">
-            {priorityServiceBadge}
+            24 hours
           </span>
         )}
       </h3>

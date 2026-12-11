@@ -27,7 +27,8 @@ export const programContactSchema = z.object({
   name: z.string(),
   description: z.string(),
   organizationName: z.string().nullable(),
-  priorityService: z.boolean(),
+  urgent: z.boolean(),
+  available24h: z.boolean(),
   contactMethods: z.array(contactMethodSchema),
 })
 

@@ -8,7 +8,8 @@ const row: ProgramRow & { id: number; organizationId: number } = {
   publicId: '3f2b8c1e-6a4d-4c1a-9d0e-5b7a1c2d3e4f',
   name: 'Wellness crisis line',
   description: 'Support for mental health crises.',
-  isPriorityService: true,
+  isUrgent: true,
+  isAvailable24h: false,
   organizationName: 'Ministry of Wellness and Recreation',
   contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
 }
@@ -26,19 +27,21 @@ describe('ProgramsService', () => {
     const { items } = await service.search({ q: 'fire', page: 1 })
     expect(items).toHaveLength(1)
     expect(Object.keys(items[0]!).sort()).toEqual([
+      'available24h',
       'contactMethods',
       'description',
       'name',
       'organizationName',
-      'priorityService',
       'publicId',
+      'urgent',
     ])
     expect(items[0]).toEqual({
       publicId: row.publicId,
       name: row.name,
       description: row.description,
       organizationName: row.organizationName,
-      priorityService: true,
+      urgent: true,
+      available24h: false,
       contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
     })
   })

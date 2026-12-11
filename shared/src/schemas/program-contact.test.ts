@@ -13,7 +13,8 @@ const program = {
   name: 'Wellness crisis line',
   description: 'Support for mental health crises.',
   organizationName: 'Ministry of Wellness and Recreation',
-  priorityService: true,
+  urgent: true,
+  available24h: false,
   contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
 }
 

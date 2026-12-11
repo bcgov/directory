@@ -124,6 +124,8 @@ The only difference it should report is the removed `flyway_schema_history` tabl
 
 How public records are identified in the API is set by [ADR 0016](docs/adr/0016-public-identifiers.md); how they are ended instead of deleted, by [ADR 0017](docs/adr/0017-effective-dating-no-deletes.md).
 
+The tables and how they relate are drawn in [docs/data-model.md](docs/data-model.md).
+
 ## Sign-in and sessions
 
 Both identity providers use the BC Gov SSO **standard realm**, through the directory's CSS integration. Its client id is not in the repository: deploys take it from the `KEYCLOAK_CLIENT_ID` GitHub variable, and local runs from `.env.local` (or the root `.env` for docker compose). It is a public client, using Authorization Code with PKCE (`oidc-client-ts`). The approach is ported from nr-fsp (nr-fspts).

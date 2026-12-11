@@ -1,5 +1,5 @@
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router'
-import { resultsPage } from '@/test/programs'
+import { program, resultsPage } from '@/test/programs'
 import { fakeAuth, withAuth } from '@/test/authContext'
 import { render, screen, userEvent, waitFor } from '@/test-utils'
 import { routeTree } from '@/routeTree.gen'
@@ -59,6 +59,34 @@ describe('the Find a Contact route', () => {
     history.back()
     await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'fire', page: 1 }))
     expect(router.state.location.search).toEqual({ q: 'fire' })
+  })
+
+  it('waits for fresh results on Back instead of showing the cached page', async () => {
+    const pageTwo = {
+      ...resultsPage({ count: 0, total: 23, page: 2 }),
+      items: [program({ name: 'Page two' })],
+    }
+    vi.mocked(searchPrograms).mockResolvedValueOnce(resultsPage({ count: 10, total: 23 }))
+    vi.mocked(searchPrograms).mockResolvedValueOnce(pageTwo)
+    const { history } = await renderAt('/?q=fire')
+    expect(screen.getByRole('article', { name: 'Program 1' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('article', { name: 'Page two' })).toBeInTheDocument()
+
+    let finish!: () => void
+    vi.mocked(searchPrograms).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ...pageTwo, page: 1, items: [program({ name: 'Fresh' })] })
+        }),
+    )
+    history.back()
+    await waitFor(() => expect(searchPrograms).toHaveBeenCalledTimes(3))
+    expect(screen.queryByRole('article', { name: 'Program 1' })).not.toBeInTheDocument()
+
+    finish()
+    expect(await screen.findByRole('article', { name: 'Fresh' })).toBeInTheDocument()
   })
 
   it('goes back to page 1 when the search changes', async () => {

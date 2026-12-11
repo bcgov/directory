@@ -18,7 +18,8 @@ const searchParamsSchema = z.object({
 export const Route = createFileRoute('/')({
   validateSearch: searchParamsSchema,
   loaderDeps: ({ search }) => ({ q: search.q || undefined, page: search.page ?? 1 }),
-  loader: ({ deps }) => searchPrograms(deps),
+  // Blocking, so Back never shows a cached card for a program withdrawn since (ADR 0019).
+  loader: { handler: ({ deps }) => searchPrograms(deps), staleReloadMode: 'blocking' },
   component: Index,
   // Rendered inside the layout, so the header and the session timeout stay mounted.
   errorComponent: RouteError,

@@ -7,7 +7,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - `backend/` (NestJS on Node.js 26, Prisma, stateless JWT verification with `jose`), `frontend/` (Vite, React, TanStack Router, Tailwind CSS v4, `oidc-client-ts`, Caddy), `shared/` (`@directory/shared`: Zod schemas and claim mapping used by both apps), `migrations/` (Flyway SQL in `migrations/sql/`, schema `directory`)
 - Every API payload has a Zod schema in `shared/src/schemas/`. Backend handlers declare it with `@ZodResponse(schema)` and validate input with `ZodValidationPipe`; the frontend fetches with `apiGet(path, schema)`. Import `z` from `@directory/shared`, not `zod`. Don't hand-write API types; infer them from the schemas.
 - Styling is Tailwind only (theme tokens in `frontend/src/index.css`); don't add Bootstrap or other CSS frameworks.
-- OpenShift templates (not Helm): `common/openshift.init.yml`, `common/openshift.database.yml`, `common/openshift.backup.yml`, `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`
+- OpenShift templates (not Helm): `common/openshift.init.yml`, `common/openshift.database.yml` (Patroni on the `ghcr.io/bcgov/sso-spilo-17` image; keep the leader Service named `<name>-<zone>-database`), `common/openshift.backup.yml`, `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`
 - Workflows: `.github/workflows/` (PR deploys via `reusable-deploy.yml`, tests via `reusable-tests.yml`); integration and load tests in `common/tests/`
 - HTTP requests: Prefer native `fetch` over Axios for new HTTP requests; use Axios only when native fetch is insufficient (e.g. upload progress tracking, complex interceptors).
 - Architecture decisions: read `docs/adr/README.md` and the ADRs it lists for the area before changing code structure, API contracts, data handling, auth, logging or configuration. Record a new decision as a new ADR; never edit an accepted one.
@@ -20,9 +20,14 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - Backend (`cd backend`): `npm ci`, `npm run build`, `npm run lint`, `npm test`, `npm run test:cov`
 - Frontend (`cd frontend`): `npm ci`, `npm run build`, `npm run lint`, `npm run test:unit`; e2e: `npx playwright install --with-deps chromium`, then `npx playwright test --project="chromium"`
 - Backend and frontend images build from the repository root: `docker build -f backend/Dockerfile .` (ignore files: `*/Dockerfile.dockerignore`)
-- Deploys to OpenShift Gold run from GitHub Actions (PR open, merge), not from a workstation
+- Deploys to OpenShift Gold run from GitHub Actions, not from a workstation: PRs deploy previews, merges deploy TEST, and only a published GitHub release deploys PROD (`release.yml`). Don't add PROD deploys to `merge.yml`.
 - PR preview hosts are `directory-<PR mod 50>.apps.gold.devops.gov.bc.ca`, because Keycloak redirect URIs can't use wildcard hostnames; keep the `SLOT` plumbing in `pr-open.yml`, `reusable-deploy.yml` and `reusable-tests.yml`
 - Keep the session-timeout policy (25-minute idle timeout, warning at 20) under the realm's 30-minute refresh token; see `frontend/src/auth/SessionTimeout.tsx`
+
+## Secrets in workflow logs
+- Never put `${{ secrets.* }}` straight into a `run:` script or a deployer `parameters:` line: pass it through `env:` and reference `"$NAME"`, so the log shows the reference, not the value.
+- Never print rendered templates, `oc get secret`, `-o yaml`/`-o json` of Secrets, base64 values or env dumps, and don't add `set -x` where a secret is in scope. GitHub masks only exact secret strings; generated values (the Patroni passwords) and encoded copies are not masked.
+- Keep `bcgov/action-deployer-openshift` at v4.2.3 or later: it writes rendered templates to a private file and its `debug` output lists object names only.
 
 ## Shared actions
 - Uses bcgov shared actions and workflows (`bcgov/action-*`, `bcgov/actions/*`, `bcgov/actions-openshift/*`, `bcgov/quickstart-openshift-helpers`). Use them as provided; don't copy or fork them.

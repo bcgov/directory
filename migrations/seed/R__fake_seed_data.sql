@@ -277,7 +277,7 @@ FROM (VALUES
     ('storm_grants', 'storm damage, storm grant, repair grant'),
     ('climate_advice', 'climate, heat, drought, adaptation'),
     ('service_planning', 'service planning, wait times, regional planning'),
-    ('archived_records', 'archived records, old records')
+    ('archived_records', 'archived records, old records, closed ministry')
 ) AS p(key, terms), regexp_split_to_table(p.terms, ',') AS term;
 
 INSERT INTO seed_contact_method (program_key, display_order, label, value) VALUES
@@ -666,6 +666,7 @@ BEGIN
                WHERE c.program_id = p.id
                  AND (   (c.value ~ '@' AND c.value !~ '^[^@\s]+@[^@\s]+\.example$')
                       OR (c.value ~ '^[0-9+*(][0-9 ().+*-]*$' AND c.value !~ '555-01')
+                      OR (c.value ~ '[0-9]{3}[^0-9]?[0-9]{4}' AND c.value !~ '555-01[0-9]{2}')
                       OR (c.value ~* '^https?://' AND c.value !~ '^https?://[^\s/]+\.example(/\S*)?$')
                       OR to_jsonb(c)::text ~* 'gov\.bc\.ca')));
     problems := problems || ARRAY(

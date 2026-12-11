@@ -1,4 +1,4 @@
-# ADR 0016: Identify Public Records by `public_id`, Never by a Database Id
+# ADR 0018: Identify Public Records by `public_id`, Never by a Database Id
 
 - **Status:** Proposed
 - **Date:** 2026-12-11

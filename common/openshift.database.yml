@@ -1,5 +1,20 @@
 apiVersion: template.openshift.io/v1
 kind: Template
+# PostgreSQL as a Patroni cluster, the same way BC Gov SSO (bcgov/sso-keycloak)
+# runs it: Zalando Spilo (Patroni + PostgreSQL) using the Kubernetes API as its
+# consensus store. Modelled on the patroni chart in bcgov/sso-helm-charts.
+#
+# - The leader takes writes through ${NAME}-${ZONE}-database, the same Service
+#   name and Secret the backend, migrations and backups already use.
+#   Replicas serve reads through ${NAME}-${ZONE}-database-readonly.
+# - Patroni labels its pods (spilo-role) and keeps leader and config state in
+#   ConfigMaps. The `patroni` ServiceAccount and Role that allow that are
+#   created once per namespace by scripts/setup-openshift.sh, because the
+#   deploy account (edit role) cannot create Roles.
+# - Superuser, admin and replication passwords are generated once by
+#   common/openshift.init.yml (secret ${NAME}-${ZONE}-database-patroni).
+# - The app's database and owner role are created once, when the cluster is
+#   first bootstrapped, by the post-init script below.
 parameters:
   - name: NAME
     description: Product name
@@ -8,142 +23,31 @@ parameters:
     description: Component name
     value: database
   - name: ZONE
-    description: Deployment zone, e.g. pr-### or prod
+    description: Deployment zone, e.g. a PR number, test or prod
     required: true
   - name: DB_IMAGE
-    description: Database image repository, e.g. postgres, or postgis/postgis for spatial (GIS) support
-    value: postgres
+    description: Spilo image, published for BC Gov by the SSO team (see bcgov/sso-keycloak docker/patroni)
+    value: ghcr.io/bcgov/sso-spilo-17:4.0-p2
   - name: PG_VERSION
-    description: Tag for DB_IMAGE, e.g. 17 for postgres or 17-3.5 for postgis/postgis
+    description: PostgreSQL major version; must match DB_IMAGE
     value: "17"
+  - name: DB_REPLICAS
+    description: Patroni members. 1 for PR previews; 3 for TEST and PROD, so one can fail or be drained while the others keep a leader and a replica.
+    value: "1"
   - name: DB_PVC_SIZE
-    description: Volume space available for data
+    description: Volume per member, for data and WAL. Resize up only.
+    value: 512Mi
+  - name: CPU_REQUEST
+    value: 50m
+  - name: MEMORY_REQUEST
     value: 256Mi
   - name: MEMORY_LIMIT
-    description: Memory limit for the database container (bounds the pod's working set).
-    value: 4Gi
+    description: Memory limit per member
+    value: 1Gi
 
 objects:
-  - apiVersion: apps/v1
-    kind: StatefulSet
-    metadata:
-      labels:
-        app: ${NAME}-${ZONE}
-      name: ${NAME}-${ZONE}-${COMPONENT}
-    spec:
-      # Governing Service required by the StatefulSet. With a single replica the
-      # ClusterIP Service below doubles as both the governing service and the
-      # connection endpoint; no separate headless Service is needed.
-      serviceName: ${NAME}-${ZONE}-${COMPONENT}
-      replicas: 1
-      selector:
-        matchLabels:
-          deployment: ${NAME}-${ZONE}-${COMPONENT}
-      template:
-        metadata:
-          labels:
-            app: ${NAME}-${ZONE}
-            deployment: ${NAME}-${ZONE}-${COMPONENT}
-        spec:
-          # Give Postgres time to flush and shut down cleanly on SIGTERM during a node drain.
-          terminationGracePeriodSeconds: 60
-          containers:
-            - name: ${NAME}-${ZONE}
-              image: ${DB_IMAGE}:${PG_VERSION}
-              imagePullPolicy: Always
-              ports:
-                - containerPort: 5432
-              env:
-                - name: PGDATA
-                  value: /var/lib/postgresql/data/pgdata
-                - name: POSTGRES_DB
-                  valueFrom:
-                    secretKeyRef:
-                      name: ${NAME}-${ZONE}-database
-                      key: database-name
-                - name: POSTGRES_PASSWORD
-                  valueFrom:
-                    secretKeyRef:
-                      name: ${NAME}-${ZONE}-database
-                      key: database-password
-                - name: POSTGRES_USER
-                  valueFrom:
-                    secretKeyRef:
-                      name: ${NAME}-${ZONE}-database
-                      key: database-user
-
-              volumeMounts:
-                - name: data
-                  mountPath: /var/lib/postgresql/data
-                - name: socket-dir
-                  mountPath: /var/run/postgresql
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 256Mi
-                limits:
-                  memory: ${MEMORY_LIMIT}
-              # restricted-v2 SCC hardening. readOnlyRootFilesystem is intentionally
-              # omitted: the postgres entrypoint writes to several root-fs paths
-              # (config, locale, /tmp) beyond the PVC and socket-dir mounts.
-              # OpenShift assigns the UID/GID from the namespace range; do not hard-code it.
-              securityContext:
-                allowPrivilegeEscalation: false
-                runAsNonRoot: true
-                capabilities:
-                  drop: ["ALL"]
-                seccompProfile:
-                  type: RuntimeDefault
-              readinessProbe:
-                exec:
-                  command:
-                    - pg_isready
-                    - -d
-                    - $(POSTGRES_DB)
-                    - -U
-                    - $(POSTGRES_USER)
-                successThreshold: 1
-                failureThreshold: 5
-                initialDelaySeconds: 15
-                periodSeconds: 15
-                timeoutSeconds: 10
-              livenessProbe:
-                exec:
-                  command:
-                    - pg_isready
-                    - -d
-                    - $(POSTGRES_DB)
-                    - -U
-                    - $(POSTGRES_USER)
-                successThreshold: 1
-                failureThreshold: 5
-                initialDelaySeconds: 30
-                periodSeconds: 15
-                timeoutSeconds: 10
-          volumes:
-            - name: socket-dir
-              emptyDir: {}
-      # Per-pod PVC managed by the StatefulSet. The claim-template name is fixed
-      # ("data"): volumeClaimTemplates are immutable once the StatefulSet exists,
-      # so the name must not embed PG_VERSION. A major Postgres upgrade is a
-      # deliberate migration (pg_upgrade or dump/restore), never an automatic
-      # volume swap. netapp-block-standard (RWO block) suits a single-writer DB
-      # and supports resize-up only.
-      volumeClaimTemplates:
-        - metadata:
-            labels:
-              app: ${NAME}-${ZONE}
-            name: data
-          spec:
-            accessModes:
-              - ReadWriteOnce
-            storageClassName: netapp-block-standard
-            resources:
-              requests:
-                storage: ${DB_PVC_SIZE}
-  # ClusterIP Service: the backend connects here via ${NAME}-${ZONE}-${COMPONENT}:5432.
-  # A stable virtual IP is the right choice for a single-replica DB; per-pod
-  # (headless) DNS would only matter for a multi-replica HA cluster.
+  # The leader (writes). Same name as the old single-pod Service, so nothing
+  # that connects to the database changes. Also the StatefulSet's governing Service.
   - apiVersion: v1
     kind: Service
     metadata:
@@ -157,4 +61,272 @@ objects:
           targetPort: 5432
       selector:
         deployment: ${NAME}-${ZONE}-${COMPONENT}
+        spilo-role: master
 
+  # Replicas (read-only). Has no endpoints while there is only one member.
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      labels:
+        app: ${NAME}-${ZONE}
+      name: ${NAME}-${ZONE}-${COMPONENT}-readonly
+    spec:
+      ports:
+        - name: postgresql
+          port: 5432
+          targetPort: 5432
+      selector:
+        deployment: ${NAME}-${ZONE}-${COMPONENT}
+        spilo-role: replica
+
+  # Runs once, on the first leader, when the cluster is created: Spilo's own
+  # post-init, then the app's owner role and database from the app Secret.
+  # Never runs again, so later changes to that Secret are not applied here.
+  # Spilo starts Patroni with a cleaned environment, so the app Secret is read
+  # from its mounted files, not from env vars.
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      labels:
+        app: ${NAME}-${ZONE}
+      name: ${NAME}-${ZONE}-${COMPONENT}-post-init
+    data:
+      post-init.sh: |
+        #!/bin/bash
+        # Patroni calls this with the superuser connection string as $1.
+        set -euo pipefail
+        conn="$1"
+        app=/etc/directory-db/app
+        app_db="$(cat "$app/database-name")"
+        app_user="$(cat "$app/database-user")"
+        /scripts/post_init.sh zalandos "$conn"
+        psql -d "$conn" -X -v ON_ERROR_STOP=1 \
+          -v app_user="$app_user" -v app_db="$app_db" <<'SQL'
+        -- psql reads the password file itself, so it is never in a process's arguments
+        \set app_password `cat /etc/directory-db/app/database-password`
+        -- Keep CREATE ROLE ... PASSWORD out of the server log. Spilo logs DDL
+        -- (log_statement: ddl) and statements slower than 500 ms; Postgres logs
+        -- the text of a failing statement. (Spilo already sets
+        -- pg_stat_statements.track_utility off.)
+        SET log_statement = 'none';
+        SET log_min_duration_statement = -1;
+        SET log_min_error_statement = 'panic';
+        SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_user', :'app_password')
+          WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = :'app_user') \gexec
+        -- template0, not template1: Spilo's post-init put its monitoring schemas
+        -- and extensions (owned by postgres) in template1. The app database holds
+        -- only the app's objects, so pg_dump/pg_restore --clean as the app user
+        -- (common/openshift.backup.yml) run without permission errors.
+        SELECT format('CREATE DATABASE %I OWNER %I TEMPLATE template0', :'app_db', :'app_user')
+          WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_database WHERE datname = :'app_db') \gexec
+        SQL
+        echo "post-init: database ${app_db} and role ${app_user} ready"
+
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      labels:
+        app: ${NAME}-${ZONE}
+      name: ${NAME}-${ZONE}-${COMPONENT}
+    spec:
+      serviceName: ${NAME}-${ZONE}-${COMPONENT}
+      replicas: ${{DB_REPLICAS}}
+      # Members start together; Patroni elects the leader, not pod order.
+      podManagementPolicy: Parallel
+      selector:
+        matchLabels:
+          deployment: ${NAME}-${ZONE}-${COMPONENT}
+      template:
+        metadata:
+          labels:
+            app: ${NAME}-${ZONE}
+            deployment: ${NAME}-${ZONE}-${COMPONENT}
+            cluster-name: ${NAME}-${ZONE}-${COMPONENT}
+        spec:
+          serviceAccountName: patroni
+          # Time for Patroni to hand over leadership and stop Postgres cleanly.
+          terminationGracePeriodSeconds: 60
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector:
+                      matchLabels:
+                        deployment: ${NAME}-${ZONE}-${COMPONENT}
+          containers:
+            - name: patroni
+              image: ${DB_IMAGE}
+              imagePullPolicy: IfNotPresent
+              ports:
+                - containerPort: 5432
+                  name: postgresql
+                - containerPort: 8008
+                  name: patroni
+              env:
+                - name: SCOPE
+                  value: ${NAME}-${ZONE}-${COMPONENT}
+                - name: PGVERSION
+                  value: "${PG_VERSION}"
+                - name: PGROOT
+                  value: /home/postgres/pgdata/pgroot
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                # Kubernetes API as the consensus store, state in ConfigMaps.
+                # Patroni selects its pods and ConfigMaps with these labels; the
+                # `app` label also lets PR cleanup remove the ConfigMaps.
+                - name: DCS_ENABLE_KUBERNETES_API
+                  value: "true"
+                - name: KUBERNETES_USE_CONFIGMAPS
+                  value: "true"
+                - name: KUBERNETES_LABELS
+                  value: '{"app": "${NAME}-${ZONE}", "deployment": "${NAME}-${ZONE}-${COMPONENT}"}'
+                - name: KUBERNETES_SCOPE_LABEL
+                  value: cluster-name
+                - name: KUBERNETES_ROLE_LABEL
+                  value: spilo-role
+                # Spilo 4.0 still labels the leader `master` (Patroni 4's
+                # default is `primary`); pinned so the Services keep matching.
+                - name: KUBERNETES_LEADER_LABEL_VALUE
+                  value: master
+                # Connections stay inside the namespace, behind NetworkPolicies.
+                - name: ALLOW_NOSSL
+                  value: "true"
+                # No WAL-E/WAL-G archiving; PROD backups are pg_dump CronJobs
+                # (common/openshift.backup.yml).
+                - name: USE_WALE
+                  value: ""
+                - name: SPILO_CONFIGURATION
+                  value: |
+                    bootstrap:
+                      post_init: /etc/directory-db/bin/post-init.sh
+                - name: PGUSER_SUPERUSER
+                  value: postgres
+                - name: PGPASSWORD_SUPERUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${NAME}-${ZONE}-${COMPONENT}-patroni
+                      key: password-superuser
+                - name: PGUSER_ADMIN
+                  value: admin
+                - name: PGPASSWORD_ADMIN
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${NAME}-${ZONE}-${COMPONENT}-patroni
+                      key: password-admin
+                - name: PGUSER_STANDBY
+                  value: standby
+                - name: PGPASSWORD_STANDBY
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${NAME}-${ZONE}-${COMPONENT}-patroni
+                      key: password-standby
+              # Patroni's REST API: https://patroni.readthedocs.io/en/latest/rest_api.html
+              readinessProbe:
+                httpGet:
+                  path: /readiness
+                  port: 8008
+                initialDelaySeconds: 5
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 3
+              livenessProbe:
+                httpGet:
+                  path: /liveness
+                  port: 8008
+                initialDelaySeconds: 30
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 6
+              resources:
+                requests:
+                  cpu: ${CPU_REQUEST}
+                  memory: ${MEMORY_REQUEST}
+                limits:
+                  memory: ${MEMORY_LIMIT}
+              # restricted-v2. Spilo runs as the namespace's random UID (its
+              # launch script maps it to the postgres user) and writes outside
+              # the volume, so the root filesystem stays writable.
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                capabilities:
+                  drop: ["ALL"]
+                seccompProfile:
+                  type: RuntimeDefault
+              volumeMounts:
+                - name: data
+                  mountPath: /home/postgres/pgdata
+                - name: post-init
+                  mountPath: /etc/directory-db/bin
+                  readOnly: true
+                # The app's database name, owner role and password, for post-init
+                - name: app-secret
+                  mountPath: /etc/directory-db/app
+                  readOnly: true
+          volumes:
+            - name: post-init
+              configMap:
+                name: ${NAME}-${ZONE}-${COMPONENT}-post-init
+                defaultMode: 0555
+            - name: app-secret
+              secret:
+                secretName: ${NAME}-${ZONE}-database
+      # Fixed claim name: volumeClaimTemplates are immutable once created.
+      # A major version upgrade is a deliberate migration, never a volume swap.
+      volumeClaimTemplates:
+        - metadata:
+            labels:
+              app: ${NAME}-${ZONE}
+            name: data
+          spec:
+            accessModes:
+              - ReadWriteOnce
+            storageClassName: netapp-block-standard
+            resources:
+              requests:
+                storage: ${DB_PVC_SIZE}
+
+  # One member at a time may be evicted (node drains). With a single member
+  # this still allows the drain, rather than blocking it.
+  - apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      labels:
+        app: ${NAME}-${ZONE}
+      name: ${NAME}-${ZONE}-${COMPONENT}
+    spec:
+      maxUnavailable: 1
+      selector:
+        matchLabels:
+          deployment: ${NAME}-${ZONE}-${COMPONENT}
+      unhealthyPodEvictionPolicy: AlwaysAllow
+
+  # Members reach each other for replication (5432) and Patroni's API (8008).
+  # The backend's and backups' access is in openshift.init.yml and
+  # openshift.backup.yml.
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      labels:
+        app: ${NAME}-${ZONE}
+      name: ${NAME}-${ZONE}-${COMPONENT}-intra
+    spec:
+      podSelector:
+        matchLabels:
+          deployment: ${NAME}-${ZONE}-${COMPONENT}
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  deployment: ${NAME}-${ZONE}-${COMPONENT}
+          ports:
+            - port: 5432
+              protocol: TCP
+            - port: 8008
+              protocol: TCP
+      policyTypes:
+        - Ingress

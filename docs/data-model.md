@@ -58,7 +58,7 @@ For the current tables, columns and keys, generate the SchemaSpy report from the
 
 ## Rules worth knowing
 
-- The API identifies records only by `public_id`; integer ids never leave the server ([ADR 0016](adr/0016-public-identifiers.md)).
-- Nothing is deleted. A record applies from `effective_date` until `end_date`, and public reads return only active rows ([ADR 0017](adr/0017-effective-dating-no-deletes.md)).
+- The API identifies records only by `public_id`; integer ids never leave the server ([ADR 0018](adr/0018-public-identifiers.md)).
+- Nothing is deleted. A record applies from `effective_date` until `end_date`, and public reads return only active rows ([ADR 0019](adr/0019-effective-dating-no-deletes.md)).
 - A unit's parent must belong to the same organization, and a unit can't be its own parent. Longer cycles are prevented by whatever writes units.
 - Organization type descriptions follow the categories on dir.gov.bc.ca's Browse by Organization page; `O` is assumed to cover the Lieutenant-Governor, the Judiciary and the Executive Council.

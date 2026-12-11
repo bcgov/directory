@@ -29,7 +29,16 @@ export default defineConfig([
     plugins: {
       prettier: prettierPlugin,
     },
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
+      // A promise whose result is not needed is marked `void`; any other must be awaited or handled.
+      '@typescript-eslint/no-floating-promises': 'error',
+
       'prettier/prettier': 'error',
 
       'no-console': 'off',
@@ -51,6 +60,39 @@ export default defineConfig([
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
 
       'react/prop-types': 'off',
+    },
+  },
+  // ADR 0011: components render props; routes fetch, and auth comes through useAuth().
+  {
+    files: ['src/components/**/*.{ts,tsx}'],
+    ignores: ['src/components/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'oidc-client-ts', message: 'ADR 0011: use useAuth() in components.' }],
+          patterns: [
+            {
+              group: ['@/services', '@/services/*', '**/services/*'],
+              message: 'ADR 0011: routes load data and pass it to components as props.',
+            },
+            {
+              group: ['@/auth/keycloak', '**/auth/keycloak'],
+              message: 'ADR 0011: use useAuth() in components.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'sessionStorage', message: 'ADR 0011: components do not use browser storage.' },
+        { name: 'localStorage', message: 'ADR 0011: components do not use browser storage.' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'sessionStorage', message: 'ADR 0011: components do not use browser storage.' },
+        { object: 'window', property: 'localStorage', message: 'ADR 0011: components do not use browser storage.' },
+      ],
     },
   },
   prettierConfig,

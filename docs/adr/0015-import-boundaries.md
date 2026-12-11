@@ -1,6 +1,6 @@
 # ADR 0015: Enforce Import Boundaries Between Packages
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Deciders:** Directory team
 - **Product team:** B.C. government directory

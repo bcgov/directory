@@ -1,6 +1,6 @@
 # ADR 0011: Frontend Routes Own Data, Components Render
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Deciders:** Directory team
 - **Product team:** B.C. government directory

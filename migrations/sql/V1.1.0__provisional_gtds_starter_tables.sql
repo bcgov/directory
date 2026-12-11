@@ -5,6 +5,11 @@ CREATE FUNCTION directory.update_changetimestamp_column() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.created_at = CURRENT_TIMESTAMP(3);
+  ELSE
+    NEW.created_at = OLD.created_at;
+  END IF;
   NEW.updated_at = CURRENT_TIMESTAMP(3);
   RETURN NEW;
 END;
@@ -41,7 +46,7 @@ CREATE TABLE directory.organization (
     updated_at              timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 );
 
-CREATE TRIGGER update_organization_changetimestamp BEFORE UPDATE ON directory.organization
+CREATE TRIGGER update_organization_changetimestamp BEFORE INSERT OR UPDATE ON directory.organization
     FOR EACH ROW EXECUTE FUNCTION directory.update_changetimestamp_column();
 
 CREATE TABLE directory.organizational_unit (
@@ -83,7 +88,7 @@ CREATE TABLE directory.organizational_unit (
         REFERENCES directory.organizational_unit (id, organization_id)
 );
 
-CREATE TRIGGER update_organizational_unit_changetimestamp BEFORE UPDATE ON directory.organizational_unit
+CREATE TRIGGER update_organizational_unit_changetimestamp BEFORE INSERT OR UPDATE ON directory.organizational_unit
     FOR EACH ROW EXECUTE FUNCTION directory.update_changetimestamp_column();
 
 CREATE INDEX organizational_unit_organization_id_idx ON directory.organizational_unit (organization_id);

@@ -24,10 +24,6 @@ on:
         description: Frontend Route host slot (PR number mod 50, see pr-open.yml); defaults to target
         default: ""
         type: string
-      seed:
-        description: Load the fake seed data (migrations/seed); only pr-open.yml sets it
-        default: false
-        type: boolean
 
     secrets:
       db_password:
@@ -111,7 +107,6 @@ jobs:
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"
               -p KEYCLOAK_ISSUER_URI="${{ vars.KEYCLOAK_ISSUER_URI || 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard' }}"
               -p KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
-              -p FLYWAY_LOCATIONS="${{ inputs.seed && 'filesystem:/flyway/sql,filesystem:/flyway/seed' || 'filesystem:/flyway/sql' }}"
           - name: frontend
             file: frontend/openshift.deploy.yml
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"

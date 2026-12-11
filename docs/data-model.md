@@ -85,4 +85,4 @@ For the columns and keys, generate the SchemaSpy report from the migrations: `do
 
 Everything in it is fake: invented names, phone numbers from 555-0100 to 555-0199, `.example` email addresses. A check at the end of the file fails the migration if any seeded text has another run of three or more digits (area codes and the sample mailbox excepted), mentions `gov.bc.ca`, or has an email or URL that is not `.example`.
 
-The seed loads only in local development (`docker compose up`) and PR previews, never in TEST or PROD; [ADR 0018](adr/0018-fake-seed-data-local-and-pr-only.md) explains how. The rules for editing the file are in its header.
+The seed loads only when a developer runs the local Docker stack (`docker compose up`); no deployed environment loads it. [ADR 0018](adr/0018-fake-seed-data-local-only.md) explains how. The rules for editing the file are in its header.

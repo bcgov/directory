@@ -105,7 +105,6 @@ jobs:
       target: ${{ github.event.number }}
       tag: ${{ github.event.pull_request.head.sha }}
       slot: ${{ needs.vars.outputs.slot }}
-      seed: true
       triggers: ('backend/', 'frontend/', 'shared/', 'migrations/', 'common/', '.github/workflows/pr-open.yml')
 
   tests:

@@ -1,5 +1,6 @@
--- FAKE SEED DATA (GPD-14) for local development and PR previews. Never loaded in TEST or PROD:
--- Flyway reads this folder only when FLYWAY_LOCATIONS names filesystem:/flyway/seed (ADR 0018).
+-- FAKE SEED DATA (GPD-14) for local Docker development only. No deployed environment loads it:
+-- the migrations image does not contain this folder, and Flyway reads it only when FLYWAY_LOCATIONS names
+-- filesystem:/flyway/seed, which only docker-compose.yml sets (ADR 0018).
 --
 -- Everything is invented: made-up names, phone numbers from 555-0100 to 555-0199, .example emails and URLs.
 -- The closing check fails the migration if any seeded text value has a run of three or more digits other than

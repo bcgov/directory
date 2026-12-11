@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local development and PR previews. People and the API have not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local Docker development. People and the API have not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and fake seed data for local development and PR previews only (`seed/`). |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and fake seed data for local Docker only (`seed/`). |
 | `common/` | OpenShift templates for the database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -131,8 +131,7 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 `migrations/seed/R__fake_seed_data.sql` is a Flyway repeatable migration that loads invented organizations, units, topics and programs (made-up names, fictional phone numbers from 555-0100 to 555-0199, `.example` emails). It lives next to `sql/`, not inside it, and Flyway reads it only when `FLYWAY_LOCATIONS` names `filesystem:/flyway/seed`:
 
 - `docker compose up` sets that, so the local database has fake data.
-- PR previews set it: only `pr-open.yml` passes `seed: true` to `reusable-deploy.yml`.
-- TEST and PROD never do: the OpenShift template defaults to `filesystem:/flyway/sql`, and `merge.yml` and `release.yml` do not pass `seed`. The migrations image contains the seed file, so the location setting is the gate ([ADR 0018](docs/adr/0018-fake-seed-data-local-and-pr-only.md)).
+- No deployed environment (PR previews, dev, TEST, PROD) loads it: the `migrations` image does not contain the seed, and no workflow or OpenShift template names the location ([ADR 0018](docs/adr/0018-fake-seed-data-local-only.md)).
 
 A database that has loaded the seed fails Flyway validation if it is later migrated without the seed location. To stop seeding locally, recreate the database (`docker compose down -v`).
 

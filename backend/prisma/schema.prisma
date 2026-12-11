@@ -83,8 +83,9 @@ model OrganizationalUnit {
   updatedAt              DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("updated_at") @db.Timestamptz(6)
 
   organization Organization         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  // Write the tree through the parentId/organizationId scalars: parent.connect rewrites the shared
-  // organizationId (moving the unit) and parent.disconnect would null it.
+  // Read and write the tree through the parentId/organizationId scalars (roots are parentId: null).
+  // The relation shares organizationId: parent.connect moves the unit, parent.disconnect nulls it,
+  // and parent: null matches no rows.
   parent       OrganizationalUnit?  @relation("OrganizationalUnitTree", fields: [parentId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
   children     OrganizationalUnit[] @relation("OrganizationalUnitTree")
 

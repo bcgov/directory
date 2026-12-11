@@ -13,14 +13,26 @@ export class ApiError extends Error {
   }
 }
 
+type ApiOptions = {
+  /**
+   * Send no token, and never start a token renewal. For public endpoints that
+   * are called often, so a renewal here cannot race the one AuthProvider runs.
+   */
+  anonymous?: boolean
+}
+
 /**
  * fetch() against the API: prefixes the base path, and attaches the access
  * token (renewed first if near expiry) when someone is signed in. Public
  * endpoints work the same signed in or out.
  */
-export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function apiFetch(
+  path: string,
+  init: RequestInit = {},
+  { anonymous = false }: ApiOptions = {},
+): Promise<Response> {
   const headers = new Headers(init.headers)
-  const token = await getFreshAccessToken()
+  const token = anonymous ? undefined : await getFreshAccessToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
   const relative = path.startsWith('/') ? path : '/' + path
@@ -39,8 +51,12 @@ const errorMessage = async (response: Response): Promise<string> => {
  * does not match throws ApiContractError: the API and UI have drifted, and
  * that should fail loudly rather than render half a page.
  */
-export async function apiGet<S extends z.ZodType>(path: string, schema: S): Promise<z.output<S>> {
-  const response = await apiFetch(path)
+export async function apiGet<S extends z.ZodType>(
+  path: string,
+  schema: S,
+  options?: ApiOptions,
+): Promise<z.output<S>> {
+  const response = await apiFetch(path, {}, options)
   if (!response.ok) throw new ApiError(response.status, await errorMessage(response))
   return parseWithSchema(schema, await response.json(), `GET ${path}`)
 }

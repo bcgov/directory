@@ -1,0 +1,86 @@
+import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router'
+import { resultsPage } from '@/test/programs'
+import { fakeAuth, withAuth } from '@/test/authContext'
+import { render, screen, userEvent, waitFor } from '@/test-utils'
+import { routeTree } from '@/routeTree.gen'
+import { searchPrograms } from '@/services/programs'
+
+vi.mock('@/services/programs', () => ({ searchPrograms: vi.fn() }))
+
+const renderAt = async (url: string) => {
+  const history = createMemoryHistory({ initialEntries: [url] })
+  const router = createRouter({ routeTree, history })
+  render(<RouterProvider router={router} />, { wrapper: withAuth(fakeAuth()) })
+  await screen.findByRole('heading', { level: 1 })
+  return { router, history }
+}
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn())
+  vi.mocked(searchPrograms).mockReset()
+  vi.mocked(searchPrograms).mockResolvedValue(resultsPage({ count: 10, total: 23 }))
+})
+
+describe('the Find a Contact route', () => {
+  it('loads the first page of everything when the URL has no search', async () => {
+    await renderAt('/')
+    expect(searchPrograms).toHaveBeenCalledWith({ q: undefined, page: 1 })
+    expect(screen.getAllByRole('article')).toHaveLength(10)
+  })
+
+  it('reads q and page from the URL', async () => {
+    vi.mocked(searchPrograms).mockResolvedValue(resultsPage({ count: 3, total: 23, page: 3 }))
+    await renderAt('/?q=fire&page=3')
+    expect(searchPrograms).toHaveBeenCalledWith({ q: 'fire', page: 3 })
+    expect(screen.getByRole('searchbox')).toHaveValue('fire')
+  })
+
+  it.each(['/?q=811', '/?q=%22811%22'])('searches for a numeric direct link %s', async (url) => {
+    await renderAt(url)
+    expect(searchPrograms).toHaveBeenCalledWith({ q: '811', page: 1 })
+    expect(screen.getByRole('searchbox')).toHaveValue('811')
+  })
+
+  it.each(['/?page=abc', '/?page=0', '/?page=1001', '/?q=%20'])(
+    'falls back to the default view for %s',
+    async (url) => {
+      await renderAt(url)
+      expect(searchPrograms).toHaveBeenCalledWith({ q: undefined, page: 1 })
+    },
+  )
+
+  it('puts the page in the URL, keeps q while paging, and Back returns to the page before', async () => {
+    const { router, history } = await renderAt('/?q=fire')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'fire', page: 2 }))
+    expect(router.state.location.search).toEqual({ q: 'fire', page: 2 })
+
+    history.back()
+    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'fire', page: 1 }))
+    expect(router.state.location.search).toEqual({ q: 'fire' })
+  })
+
+  it('goes back to page 1 when the search changes', async () => {
+    vi.mocked(searchPrograms).mockResolvedValue(resultsPage({ count: 3, total: 23, page: 3 }))
+    const { router } = await renderAt('/?q=fire&page=3')
+
+    const box = screen.getByRole('searchbox')
+    await userEvent.clear(box)
+    await userEvent.type(box, 'flood{Enter}')
+    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'flood', page: 1 }))
+    expect(router.state.location.search).toEqual({ q: 'flood' })
+  })
+
+  it('shows the error inside the layout when the search fails', async () => {
+    vi.mocked(searchPrograms).mockRejectedValue(new Error('boom'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const history = createMemoryHistory({ initialEntries: ['/'] })
+    render(<RouterProvider router={createRouter({ routeTree, history })} />, {
+      wrapper: withAuth(fakeAuth()),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(screen.getByRole('img', { name: 'Government of British Columbia' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Directory sections' })).toBeInTheDocument()
+  })
+})

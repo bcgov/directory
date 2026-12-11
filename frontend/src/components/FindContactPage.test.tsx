@@ -1,28 +1,82 @@
-import { render, screen, userEvent, within } from '@/test-utils'
 import { SESSION_EXPIRED_FLAG } from '@/auth/SessionTimeout'
-import { getProgramTopics, searchDirectory } from '@/services/directory'
+import { resultsPage } from '@/test/programs'
+import { render, screen, userEvent } from '@/test-utils'
 import FindContactPage from './FindContactPage'
 
-const handlers = () => ({ onSearch: vi.fn(), onSelectTopic: vi.fn(), onReset: vi.fn() })
+const handlers = () => ({ onSearch: vi.fn(), onReset: vi.fn(), onPageChange: vi.fn() })
 
 describe('FindContactPage', () => {
-  it('shows the Service BC callout and a card per topic', async () => {
-    const topics = await getProgramTopics()
-    render(<FindContactPage topics={topics} {...handlers()} />)
+  it('shows the Service BC callout and the full list by default', () => {
+    render(<FindContactPage results={resultsPage({ count: 10, total: 13 })} {...handlers()} />)
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Find the right government contact' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem')).toHaveLength(topics.length)
-    expect(
-      screen.getByRole('button', { name: /Housing and tenancy.*Residential Tenancy Branch/ }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Program contacts' })).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(10)
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+  })
+
+  it('reports the total across pages, not the cards on this one', () => {
+    render(
+      <FindContactPage
+        query="fire"
+        results={resultsPage({ count: 3, total: 13, page: 2 })}
+        {...handlers()}
+      />,
+    )
+    expect(screen.getByText('13 results')).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+    expect(screen.getByRole('searchbox')).toHaveValue('fire')
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+  })
+
+  it('says "1 result" for a single match, with no pager', () => {
+    render(<FindContactPage query="fire" results={resultsPage()} {...handlers()} />)
+    expect(screen.getByText('1 result')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+  })
+
+  it('says so when nothing matches', () => {
+    render(<FindContactPage query="zzz" results={resultsPage({ count: 0 })} {...handlers()} />)
+    expect(screen.getByText('0 results')).toBeInTheDocument()
+    expect(screen.getByText('No matches')).toBeInTheDocument()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  it('keeps the callout and says "No matches" for an empty directory', () => {
+    render(<FindContactPage results={resultsPage({ count: 0 })} {...handlers()} />)
+    expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
+    expect(screen.getByText('No matches')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Program contacts' })).not.toBeInTheDocument()
+  })
+
+  it('offers a way back from a page past the end', async () => {
+    const h = handlers()
+    render(
+      <FindContactPage
+        query="fire"
+        results={resultsPage({ count: 0, total: 13, page: 5 })}
+        {...h}
+      />,
+    )
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    expect(screen.queryByText('No matches')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
+    expect(h.onPageChange).toHaveBeenCalledWith(2)
+  })
+
+  it('passes the page the pager asks for', async () => {
+    const h = handlers()
+    render(<FindContactPage results={resultsPage({ count: 10, total: 23 })} {...h} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(h.onPageChange).toHaveBeenCalledWith(2)
   })
 
   it('submits a trimmed search, and resets on an empty one', async () => {
     const h = handlers()
-    render(<FindContactPage topics={[]} {...h} />)
+    render(<FindContactPage results={resultsPage()} {...h} />)
     const box = screen.getByRole('searchbox', { name: 'Search the directory' })
 
     await userEvent.type(box, '  tenancy  {Enter}')
@@ -33,48 +87,14 @@ describe('FindContactPage', () => {
     expect(h.onReset).toHaveBeenCalledOnce()
   })
 
-  it('opens a topic', async () => {
-    const topics = await getProgramTopics()
-    const h = handlers()
-    const { rerender } = render(<FindContactPage topics={topics} {...h} />)
-    await userEvent.click(screen.getByRole('button', { name: /^Health/ }))
-    expect(h.onSelectTopic).toHaveBeenCalledWith('health')
-
-    rerender(<FindContactPage topics={topics} topicId="health" {...h} />)
-    expect(screen.getByRole('heading', { name: 'Health: program contacts' })).toBeInTheDocument()
-    const healthLink = screen.getByRole('article', { name: /HealthLink BC/ })
-    expect(within(healthLink).getByText('24 hours')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'All program contacts' }))
-    expect(h.onReset).toHaveBeenCalledOnce()
-  })
-
-  it('lists search results', async () => {
-    const results = await searchDirectory('tenancy')
-    render(<FindContactPage topics={[]} query="tenancy" results={results} {...handlers()} />)
-    expect(screen.getByText('1 result')).toBeInTheDocument()
-    expect(screen.getByRole('searchbox')).toHaveValue('tenancy')
-    expect(screen.getByRole('link', { name: 'HSRTO@gov.bc.ca' })).toHaveAttribute(
-      'href',
-      'mailto:HSRTO@gov.bc.ca',
-    )
-  })
-
-  it('says so when nothing matches', () => {
-    render(
-      <FindContactPage
-        topics={[]}
-        query="zzz"
-        results={{ query: 'zzz', programs: [] }}
-        {...handlers()}
-      />,
-    )
-    expect(screen.getByText('0 results')).toBeInTheDocument()
-    expect(screen.getByText('No matches')).toBeInTheDocument()
+  it('limits the search box to the longest query the API accepts', () => {
+    render(<FindContactPage results={resultsPage()} {...handlers()} />)
+    expect(screen.getByRole('searchbox')).toHaveAttribute('maxlength', '100')
   })
 
   it('explains an inactivity logout once', () => {
     sessionStorage.setItem(SESSION_EXPIRED_FLAG, '1')
-    render(<FindContactPage topics={[]} {...handlers()} />)
+    render(<FindContactPage results={resultsPage()} {...handlers()} />)
     expect(screen.getByText('You’ve been logged out')).toBeInTheDocument()
     expect(sessionStorage.getItem(SESSION_EXPIRED_FLAG)).toBeNull()
   })

@@ -13,10 +13,10 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 
 | Area | State |
 |---|---|
-| Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
+| Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/programs`, 10 per page, with the search and page number in the URL. There is no rate limit yet; it must land before real directory data is exposed. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local Docker development. People and the API have not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local Docker development. The API serves program contacts only (`GET /api/v1/programs`); people, ministries and the other endpoints have not started. |
 
 ## Architecture
 
@@ -101,7 +101,7 @@ Every API request and response is described once, as a Zod schema in `shared/src
 
 `@directory/shared` re-exports `z`, so the apps build schemas with the same Zod instance. Import `z` from `@directory/shared`, not from `zod`.
 
-The program-contact and search schemas are **provisional**. They follow the mock-up so the splash page could be built, and are to be replaced by schemas derived from the agreed data model. The frontend reads directory data only through `src/services/directory.ts`, so the change stays in one place.
+The program-contact schemas (`programSearchQuerySchema`, `programSearchResultsSchema`) define `GET /api/v1/programs`. The frontend reads program contacts only through `src/services/programs.ts`.
 
 To add an endpoint:
 

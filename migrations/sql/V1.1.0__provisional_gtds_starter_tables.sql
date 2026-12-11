@@ -9,13 +9,13 @@ CREATE TABLE directory.organization_type (
     updated_at  timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 );
 
--- Best guesses from the legacy GTDS codes, pending confirmation (GPD-13).
+-- Descriptions follow the categories on dir.gov.bc.ca's Browse by Organization page; O is assumed to cover the Lieutenant-Governor, the Judiciary and the Executive Council (unconfirmed).
 INSERT INTO directory.organization_type (code, description) VALUES
     ('M', 'Ministry'),
     ('C', 'Crown corporation'),
-    ('A', 'Agency, board or commission'),
-    ('P', 'Office of the Premier'),
-    ('L', 'Legislature and its independent offices'),
+    ('A', 'Public agency'),
+    ('P', 'Office of the Premier and Cabinet Office'),
+    ('L', 'Legislative Assembly and independent offices'),
     ('O', 'Other');
 
 CREATE TABLE directory.organization (

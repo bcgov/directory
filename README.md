@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional starter tables (`organization`, `organizational_unit` and the `organization_type` lookup) exist; the rest of the data model is being designed separately. The API has not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local development and PR previews. People and the API have not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables: `organization`, `organizational_unit` and the `organization_type` lookup. |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and fake seed data for local development and PR previews only (`seed/`). |
 | `common/` | OpenShift templates for the database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -52,7 +52,7 @@ docker compose up
 
 - Frontend: http://localhost:3000
 - Backend: http://localhost:3001/api (Swagger at `/api/docs`)
-- PostgreSQL on port 5432, migrated by Flyway on start-up
+- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with fake ministries, programs and contact lines (see [Seed data](#seed-data)).
 
 Add `--profile caddy` to also serve the production frontend image at http://localhost:3005, or `--profile schemaspy` to document the schema into `./output`.
 
@@ -125,6 +125,16 @@ The only difference it should report is the removed `flyway_schema_history` tabl
 How public records are identified in the API is set by [ADR 0016](docs/adr/0016-public-identifiers.md); how they are ended instead of deleted, by [ADR 0017](docs/adr/0017-effective-dating-no-deletes.md).
 
 How organizations, units and programs fit together is drawn in [docs/data-model.md](docs/data-model.md); for the table layout, run the SchemaSpy profile.
+
+### Seed data
+
+`migrations/seed/R__fake_seed_data.sql` is a Flyway repeatable migration that loads invented organizations, units, topics and programs (made-up names, 555 phone numbers, `.example` emails). It lives next to `sql/`, not inside it, and Flyway reads it only when `FLYWAY_LOCATIONS` names `filesystem:/flyway/seed`:
+
+- `docker compose up` sets that, so the local database has fake data.
+- PR previews set it through `seed: true` in `pr-open.yml`; `reusable-deploy.yml` refuses `seed` for any environment, non-numeric target or namespace that does not end in `-dev`.
+- TEST and PROD never do: the OpenShift template defaults to `filesystem:/flyway/sql`, and `merge.yml` and `release.yml` do not pass `seed`. The migrations image contains the seed file, so the location setting is the gate ([ADR 0018](docs/adr/0018-fake-seed-data-local-and-pr-only.md)).
+
+A database that has loaded the seed fails Flyway validation if it is later migrated without the seed location. To stop seeding locally, recreate the database (`docker compose down -v`).
 
 ## Sign-in and sessions
 

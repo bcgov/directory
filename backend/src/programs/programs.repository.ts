@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { Prisma } from '../../generated/prisma/client.js'
 import { PrismaService } from '../prisma.service'
 
 export type ProgramRow = {
@@ -70,29 +71,34 @@ export class ProgramsRepository {
       entryIsPublic: true,
       AND: text ? [active(now), textMatch(text, now)] : [active(now)],
     }
-    const [programs, total] = await this.prisma.$transaction([
-      this.prisma.program.findMany({
-        where,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        skip,
-        take,
-        select: {
-          publicId: true,
-          name: true,
-          description: true,
-          isUrgent: true,
-          isAvailable24h: true,
-          organization: {
-            select: { name: true, entryIsPublic: true, effectiveDate: true, endDate: true },
+    // Prisma runs a program's relations as separate queries; repeatable read keeps them,
+    // and the count, on one snapshot so a concurrent edit cannot leak a half-updated record.
+    const [programs, total] = await this.prisma.$transaction(
+      [
+        this.prisma.program.findMany({
+          where,
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          skip,
+          take,
+          select: {
+            publicId: true,
+            name: true,
+            description: true,
+            isUrgent: true,
+            isAvailable24h: true,
+            organization: {
+              select: { name: true, entryIsPublic: true, effectiveDate: true, endDate: true },
+            },
+            contactMethods: {
+              select: { label: true, value: true },
+              orderBy: { displayOrder: 'asc' },
+            },
           },
-          contactMethods: {
-            select: { label: true, value: true },
-            orderBy: { displayOrder: 'asc' },
-          },
-        },
-      }),
-      this.prisma.program.count({ where }),
-    ])
+        }),
+        this.prisma.program.count({ where }),
+      ],
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    )
 
     const rows = programs.map(({ organization, ...program }): ProgramRow => ({
       ...program,

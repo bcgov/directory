@@ -35,12 +35,14 @@ const containsValues = (node: unknown): string[] => {
   )
 }
 
+const $transaction = vi.fn((operations: Promise<unknown>[]) => Promise.all(operations))
+
 const setup = (programs: ReturnType<typeof program>[] = [], total = programs.length) => {
   const findMany = vi.fn().mockResolvedValue(programs)
   const count = vi.fn().mockResolvedValue(total)
   const prisma = {
     program: { findMany, count },
-    $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
+    $transaction,
   }
   return { findMany, count, repository: new ProgramsRepository(prisma as unknown as PrismaService) }
 }
@@ -89,6 +91,14 @@ describe('ProgramsRepository.findActivePublic', () => {
     const values = containsValues(findMany.mock.calls[0]![0].where)
     expect(values).toHaveLength(5)
     expect(new Set(values)).toEqual(new Set(['50\\%\\_off\\\\']))
+  })
+
+  it('reads the rows and the count on one repeatable-read snapshot', async () => {
+    const { repository } = setup()
+    await repository.findActivePublic({ skip: 0, take: 10, now })
+    expect($transaction).toHaveBeenCalledWith(expect.any(Array), {
+      isolationLevel: 'RepeatableRead',
+    })
   })
 
   it('sorts by name then id, and pages with skip and take', async () => {

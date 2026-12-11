@@ -15,7 +15,6 @@ datasource db {
   schemas  = ["directory"]
 }
 
-// PROVISIONAL (GPD-13): the two models below mirror migrations/sql/V1.1.0__provisional_gtds_starter_tables.sql.
 model Organization {
   id                    Int      @id @default(autoincrement())
   publicId              String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid

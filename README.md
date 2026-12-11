@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Not started. The data model is being designed separately; the API follows it. |
+| Directory data model and API | Two provisional starter tables (`organization`, `organizational_unit`) exist; the rest of the data model is being designed separately. The API has not started. |
 
 ## Architecture
 

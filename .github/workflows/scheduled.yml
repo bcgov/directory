@@ -33,6 +33,11 @@ jobs:
       contents: write
       pages: write
     uses: bcgov/quickstart-openshift-helpers/.github/workflows/.schema-spy.yml@a11ad3d1b9288fb40757c4314a62eb86ff227931 # v1.2.1
+    # The helper's default location is the whole migrations/ folder, which includes the fake seed data
+    with:
+      flyway_locations: filesystem:./migrations/sql
+      flyway_schema: directory
+      schemaspy_schema: directory
 
   # Run weekly DAST (OWASP ZAP by default; Nuclei is opt-in) against TEST and upload SARIF to Security tab
   zap:

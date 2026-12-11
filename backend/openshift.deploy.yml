@@ -38,6 +38,9 @@ parameters:
   - name: DB_SCHEMA
     description: Postgres schema the app and Flyway use
     value: directory
+  - name: FLYWAY_LOCATIONS
+    description: Flyway locations for the migrations init container. Add filesystem:/flyway/seed to load the fake seed data (PR previews only, ADR 0018); TEST and PROD keep the default.
+    value: filesystem:/flyway/sql
   - name: KEYCLOAK_ISSUER_URI
     description: BC Gov SSO realm issuer, e.g. https://test.loginproxy.gov.bc.ca/auth/realms/standard
     value: https://dev.loginproxy.gov.bc.ca/auth/realms/standard
@@ -136,6 +139,8 @@ objects:
                   value: ${DB_SCHEMA}
                 - name: FLYWAY_BASELINE_ON_MIGRATE
                   value: "true"
+                - name: FLYWAY_LOCATIONS
+                  value: ${FLYWAY_LOCATIONS}
               resources:
                 requests:
                   cpu: 10m

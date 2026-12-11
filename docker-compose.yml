@@ -26,8 +26,10 @@ services:
     image: flyway/flyway:13-alpine
     container_name: migrations
     command: info migrate info
-    volumes: ["./migrations/sql:/flyway/sql:ro"]
+    volumes: ["./migrations/sql:/flyway/sql:ro", "./migrations/seed:/flyway/seed:ro"]
     environment:
+      # The second location loads fake seed data; the OpenShift deploys leave it out except for PR previews (ADR 0018)
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql,filesystem:/flyway/seed
       FLYWAY_URL: jdbc:postgresql://database:5432/postgres
       FLYWAY_USER: *POSTGRES_USER
       FLYWAY_PASSWORD: *POSTGRES_PASSWORD

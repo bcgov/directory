@@ -130,10 +130,10 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 `migrations/seed/R__fake_seed_data.sql` is a Flyway repeatable migration that loads invented organizations, units, topics and programs (made-up names, fictional phone numbers from 555-0100 to 555-0199, `.example` emails). It lives next to `sql/`, not inside it, and Flyway reads it only when `FLYWAY_LOCATIONS` names `filesystem:/flyway/seed`:
 
-- `docker compose up` sets that, so the local database has fake data.
+- `docker compose up` sets that unless you override `FLYWAY_LOCATIONS`, so the local database has fake data.
 - No deployed environment (PR previews, dev, TEST, PROD) loads it: the `migrations` image does not contain the seed, and no workflow or OpenShift template names the location ([ADR 0018](docs/adr/0018-fake-seed-data-local-only.md)).
 
-A database that has loaded the seed fails Flyway validation if it is later migrated without the seed location. To stop seeding locally, recreate the database (`docker compose down -v`).
+A database that has loaded the seed fails Flyway validation if it is later migrated without the seed location. To run without fake data, delete the local database and start again with only the SQL location: `docker compose down -v`, then `FLYWAY_LOCATIONS=filesystem:/flyway/sql docker compose up`.
 
 ## Sign-in and sessions
 

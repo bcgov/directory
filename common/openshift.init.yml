@@ -13,6 +13,18 @@ parameters:
   - name: DB_PASSWORD
     description: Password for the PostgreSQL connection user.
     required: true
+  # Patroni's own accounts. Generated here, and applied create-only like the
+  # rest of this template, so they are set once and never rotate under a
+  # running cluster (replicas authenticate with the standby password).
+  - name: PATRONI_SUPERUSER_PASSWORD
+    generate: expression
+    from: "[a-zA-Z0-9]{32}"
+  - name: PATRONI_ADMIN_PASSWORD
+    generate: expression
+    from: "[a-zA-Z0-9]{32}"
+  - name: PATRONI_STANDBY_PASSWORD
+    generate: expression
+    from: "[a-zA-Z0-9]{32}"
 objects:
   - apiVersion: v1
     kind: Secret
@@ -24,6 +36,16 @@ objects:
       database-name: ${PG_DATABASE}
       database-password: ${DB_PASSWORD}
       database-user: ${NAME}
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: ${NAME}-${ZONE}-database-patroni
+      labels:
+        app: ${NAME}-${ZONE}
+    stringData:
+      password-superuser: ${PATRONI_SUPERUSER_PASSWORD}
+      password-admin: ${PATRONI_ADMIN_PASSWORD}
+      password-standby: ${PATRONI_STANDBY_PASSWORD}
   - apiVersion: networking.k8s.io/v1
     kind: NetworkPolicy
     metadata:

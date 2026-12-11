@@ -98,6 +98,28 @@ describe('FindContactPage', () => {
     expect(h.onReset).toHaveBeenCalledOnce()
   })
 
+  it('returns to the default view when the search box is cleared', async () => {
+    const h = handlers()
+    render(<FindContactPage query="fire" results={resultsPage()} {...h} />)
+    const box = screen.getByRole('searchbox')
+
+    await userEvent.type(box, ' ban')
+    expect(h.onReset).not.toHaveBeenCalled()
+    expect(h.onSearch).not.toHaveBeenCalled()
+
+    await userEvent.clear(box)
+    expect(h.onReset).toHaveBeenCalledOnce()
+  })
+
+  it('does not reset when there is no active search to leave', async () => {
+    const h = handlers()
+    render(<FindContactPage results={resultsPage()} {...h} />)
+    const box = screen.getByRole('searchbox')
+    await userEvent.type(box, 'fi')
+    await userEvent.clear(box)
+    expect(h.onReset).not.toHaveBeenCalled()
+  })
+
   it('limits the search box to the longest query the API accepts', () => {
     render(<FindContactPage results={resultsPage()} {...handlers()} />)
     expect(screen.getByRole('searchbox')).toHaveAttribute('maxlength', '100')

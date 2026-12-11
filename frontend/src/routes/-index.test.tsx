@@ -94,10 +94,17 @@ describe('the Find a Contact route', () => {
     const { router } = await renderAt('/?q=fire&page=3')
 
     const box = screen.getByRole('searchbox')
-    await userEvent.clear(box)
-    await userEvent.type(box, 'flood{Enter}')
+    await userEvent.click(box)
+    await userEvent.keyboard('{Control>}a{/Control}flood{Enter}')
     await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'flood', page: 1 }))
     expect(router.state.location.search).toEqual({ q: 'flood' })
+  })
+
+  it('drops q from the URL when the search box is cleared', async () => {
+    const { router } = await renderAt('/?q=fire&page=2')
+    await userEvent.clear(screen.getByRole('searchbox'))
+    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: undefined, page: 1 }))
+    expect(router.state.location.search).toEqual({})
   })
 
   it('shows the error inside the layout when the search fails', async () => {

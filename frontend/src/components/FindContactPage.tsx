@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
   PROGRAM_SEARCH_MAX_PAGE,
   PROGRAM_SEARCH_MAX_QUERY_LENGTH,
@@ -57,6 +57,13 @@ export default function FindContactPage({
   const [draft, setDraft] = useState(query)
   const sessionExpired = useSessionExpiredNotice()
 
+  // Clearing the box leaves the search; typing is submit-only, so nothing searches as you type.
+  const onDraftChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const next = event.target.value
+    setDraft(next)
+    if (query && draft && !next) onReset()
+  }
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (draft.trim()) onSearch(draft.trim())
@@ -92,7 +99,7 @@ export default function FindContactPage({
           autoComplete="off"
           maxLength={PROGRAM_SEARCH_MAX_QUERY_LENGTH}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={onDraftChange}
           placeholder="Try “tenancy”, “student loans” or a ministry name"
           className="flex-1 rounded border border-input-border px-3 py-2.5"
         />

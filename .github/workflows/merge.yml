@@ -42,7 +42,8 @@ jobs:
       target: test
       tag: ${{ needs.init.outputs.pr }}
       db_replicas: "3"
-      db_pvc_size: 1Gi
+      # Small while the namespace is short of storage; raise when quota allows
+      db_pvc_size: 200Mi
 
   tests:
     name: Tests

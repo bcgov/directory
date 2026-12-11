@@ -72,7 +72,8 @@ jobs:
       target: prod
       tag: ${{ github.event.release.tag_name }}
       db_replicas: "3"
-      db_pvc_size: 1Gi
+      # Small while the namespace is short of storage; raise when quota allows
+      db_pvc_size: 200Mi
 
   # Sync Sysdig email alerts for PROD. No-ops cleanly if SYSDIG_API_TOKEN is
   # unset or monitoring/alerts/ is empty. Alert templates live in

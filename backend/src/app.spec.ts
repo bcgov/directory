@@ -9,7 +9,9 @@ vi.mock('express-prom-bundle', () => ({
   default: vi.fn().mockImplementation(() => ({})),
 }))
 vi.mock('src/middleware/prom', () => ({
-  metricsMiddleware: vi.fn().mockImplementation((_req, _res, next) => next()),
+  metricsMiddleware: vi
+    .fn()
+    .mockImplementation((_req: unknown, _res: unknown, next: () => void) => next()),
 }))
 
 describe('main', () => {

@@ -40,7 +40,9 @@ export class ZodResponseInterceptor implements NestInterceptor {
           return parseWithSchema(schema, body, route)
         } catch (error) {
           if (error instanceof ApiContractError) {
-            this.logger.error(error.message)
+            // Field paths and Zod's messages only: ApiContractError never includes the values.
+            const detail = error.message
+            this.logger.error(`Response failed its schema check. ${detail}`)
             throw new InternalServerErrorException()
           }
           throw error

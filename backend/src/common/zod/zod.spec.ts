@@ -6,25 +6,25 @@ import {
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { lastValueFrom, of } from 'rxjs'
-import { searchQuerySchema, sessionUserSchema } from '@directory/shared'
+import { programSearchQuerySchema, sessionUserSchema } from '@directory/shared'
 import { ZodValidationPipe } from './zod-validation.pipe'
 import { ZodResponse, ZodResponseInterceptor } from './zod-response.interceptor'
 
 describe('ZodValidationPipe', () => {
-  const pipe = new ZodValidationPipe(searchQuerySchema)
+  const pipe = new ZodValidationPipe(programSearchQuerySchema)
 
   it('returns the parsed value', () => {
-    expect(pipe.transform({ q: '  tenancy ' })).toEqual({ q: 'tenancy' })
+    expect(pipe.transform({ q: '  tenancy ' })).toEqual({ q: 'tenancy', page: 1 })
   })
 
   it('throws a 400 listing each issue', () => {
     try {
-      pipe.transform({ q: '' })
+      pipe.transform({ page: '0' })
       expect.unreachable()
     } catch (error) {
       expect(error).toBeInstanceOf(BadRequestException)
       expect((error as BadRequestException).getResponse()).toMatchObject({
-        message: [expect.stringMatching(/^q: /)],
+        message: [expect.stringMatching(/^page: /)],
       })
     }
   })

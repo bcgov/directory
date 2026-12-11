@@ -35,8 +35,8 @@ parameters:
     description: Patroni members. 1 for PR previews; 3 for TEST and PROD, so one can fail or be drained while the others keep a leader and a replica.
     value: "1"
   - name: DB_PVC_SIZE
-    description: Volume per member, for data and WAL. Resize up only.
-    value: 512Mi
+    description: Volume per member, for data, WAL and Postgres logs. Resize up only (a PVC can't shrink).
+    value: 200Mi
   - name: CPU_REQUEST
     value: 50m
   - name: MEMORY_REQUEST
@@ -203,6 +203,14 @@ objects:
                   value: |
                     bootstrap:
                       post_init: /etc/directory-db/bin/post-init.sh
+                      # Volumes are small (DB_PVC_SIZE). Postgres's default
+                      # max_wal_size (1GB) could fill one during a write burst,
+                      # such as a restore, before a checkpoint frees WAL.
+                      dcs:
+                        postgresql:
+                          parameters:
+                            max_wal_size: 64MB
+                            min_wal_size: 32MB
                 - name: PGUSER_SUPERUSER
                   value: postgres
                 - name: PGPASSWORD_SUPERUSER

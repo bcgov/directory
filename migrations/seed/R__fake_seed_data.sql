@@ -597,6 +597,7 @@ BEGIN
     IF EXISTS (
         WITH RECURSIVE walk (start_id, parent_id, depth) AS (
             SELECT u.id, u.parent_id, 1 FROM directory.organizational_unit u
+            WHERE u.public_id IN (SELECT public_id FROM seed_unit)
             UNION ALL
             SELECT w.start_id, u.parent_id, w.depth + 1
             FROM walk w JOIN directory.organizational_unit u ON u.id = w.parent_id
@@ -664,7 +665,7 @@ BEGIN
            OR EXISTS (SELECT 1 FROM regexp_matches(v.value, '[^\s@]+@[^\s@]+', 'g') AS m(token)
                       WHERE m.token[1] !~* '\.example[.,;:)]*$')
            OR EXISTS (SELECT 1 FROM regexp_matches(v.value, '(?:https?://|www\.)\S+', 'gi') AS m(token)
-                      WHERE m.token[1] !~* '^(https?://|www\.)[^/\s]*\.example([/?#:.,;)]|$)')
+                      WHERE m.token[1] !~* '^(https?://|www\.)[^/?#\s]*\.example(:[0-9]+)?([/?#.,;)]|$)')
            OR v.value ~* '\m[a-z0-9-]+(\.[a-z0-9-]+)*\.(ca|com|org|net|gov|edu|info|io)\M');
     problems := problems || ARRAY(
         SELECT format('organization %s: area code is not three digits or has no number, or mail address is not the fixed sample', s.key)
@@ -683,14 +684,14 @@ BEGIN
         SELECT format('organization %s: an email, URL or phone column is not clearly fake', s.key)
         FROM seed_organization s
         WHERE s.email !~ '^[^@\s]+@[^@\s]+\.example$'
-           OR s.url !~ '^https://[^\s/]+\.example(/\S*)?$'
+           OR s.url !~ '^https://[^/?#\s]+\.example(:[0-9]+)?([/?#]\S*)?$'
            OR s.telephone !~ '555-01[0-9]{2}(?![0-9])'
            OR s.fax !~ '555-01[0-9]{2}(?![0-9])');
     problems := problems || ARRAY(
         SELECT format('unit %s: an email, URL or phone column is not clearly fake', s.key)
         FROM seed_unit s
         WHERE s.email !~ '^[^@\s]+@[^@\s]+\.example$'
-           OR s.url !~ '^https://[^\s/]+\.example(/\S*)?$'
+           OR s.url !~ '^https://[^/?#\s]+\.example(:[0-9]+)?([/?#]\S*)?$'
            OR s.telephone !~ '555-01[0-9]{2}(?![0-9])'
            OR s.non_standard_phone !~ '555-01[0-9]{2}(?![0-9])');
     problems := problems || ARRAY(

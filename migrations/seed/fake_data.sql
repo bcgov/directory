@@ -99,30 +99,30 @@ JOIN directory.topic t ON t.public_id = v.topic_public_id::uuid
 CROSS JOIN LATERAL unnest(string_to_array(v.terms, ',')) AS term;
 
 INSERT INTO directory.program
-    (public_id, organization_id, organizational_unit_id, name, description, is_priority_service, entry_is_public,
+    (public_id, organization_id, organizational_unit_id, name, description, is_urgent, is_available_24h, entry_is_public,
      effective_date, end_date)
-SELECT v.public_id::uuid, o.id, u.id, v.name, v.description, v.is_priority_service, v.entry_is_public,
+SELECT v.public_id::uuid, o.id, u.id, v.name, v.description, v.is_urgent, v.is_available_24h, v.entry_is_public,
        v.effective_date::timestamptz, v.end_date::timestamptz
 FROM (VALUES
-    ('d1000000-0000-4000-8000-000000000001', 'SEED-WELLNESS', NULL, 'Life Events Registry line', 'Certificates and records for births, deaths, marriages and legal name changes.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000002', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000001', 'Report a forest fire', 'Report a forest fire, heavy smoke or unsafe burning, any time of day.', true, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000003', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000001', 'Fire information line', 'Questions about current fires, smoke and evacuation notices.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000004', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000001', 'Fire ban and restrictions line', 'Where campfires and open burning are restricted.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000005', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000003', 'Open burning permit line', 'Permits and registration for open burning and slash burns.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000006', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000004', 'Flood hazard reporting line', 'Report flooding, a washed-out road or a river hazard.', true, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000007', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000006', 'Nurse advice line', 'Speak to a nurse about symptoms and when to seek care, any time of day.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000008', 'SEED-WELLNESS', NULL, 'Medication coverage line', 'Prescription coverage, deductibles and enrolment questions. Weekdays during business hours.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000009', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000006', 'Wellness crisis line', 'Talk to a trained responder when you or someone you know is in distress.', true, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000010', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000007', 'Community recreation grants', 'Funding for local recreation facilities and programs.', false, true, '2099-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000011', 'SEED-HOMES', 'b1000000-0000-4000-8000-000000000009', 'Tenancy help line', 'Rules for renters and landlords, deposits, rent increases and evictions.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000012', 'SEED-HOMES', NULL, 'Rent supplement office', 'Monthly help with rent for low-income households.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000013', 'SEED-LANTERN', 'b1000000-0000-4000-8000-000000000010', 'Power outage and downed line reporting', 'Report an outage or a downed power line, any time of day.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000014', 'SEED-WELLNESS', NULL, 'Provider enquiries line', 'For health care providers. Not yet approved for the public directory.', false, false, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000015', 'SEED-WOODLANDS', NULL, 'Storm recovery grant line', 'Grants for storm damage repair. The program has closed.', false, true, '2000-01-01', '2011-01-01'),
-    ('d1000000-0000-4000-8000-000000000016', 'SEED-WOODLANDS', NULL, 'Climate adaptation advice line', 'Advice on heat, drought and wildfire readiness for local governments.', false, true, '2099-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000017', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000008', 'Service planning enquiries', 'Questions about regional service planning and wait times.', false, true, '2020-01-01', NULL),
-    ('d1000000-0000-4000-8000-000000000018', 'SEED-RETIRED', 'b1000000-0000-4000-8000-000000000011', 'Archived records enquiries', 'Closed. Records of the retired ministry are held elsewhere.', false, true, '2000-01-01', '2011-01-01')
-) AS v (public_id, organization_code, unit_public_id, name, description, is_priority_service, entry_is_public,
+    ('d1000000-0000-4000-8000-000000000001', 'SEED-WELLNESS', NULL, 'Life Events Registry line', 'Certificates and records for births, deaths, marriages and legal name changes.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000002', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000001', 'Report a forest fire', 'Report a forest fire, heavy smoke or unsafe burning, any time of day.', true, true, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000003', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000001', 'Fire information line', 'Questions about current fires, smoke and evacuation notices.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000004', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000001', 'Fire ban and restrictions line', 'Where campfires and open burning are restricted.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000005', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000003', 'Open burning permit line', 'Permits and registration for open burning and slash burns.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000006', 'SEED-WOODLANDS', 'b1000000-0000-4000-8000-000000000004', 'Flood hazard reporting line', 'Report flooding, a washed-out road or a river hazard.', true, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000007', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000006', 'Nurse advice line', 'Speak to a nurse about symptoms and when to seek care, any time of day.', false, true, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000008', 'SEED-WELLNESS', NULL, 'Medication coverage line', 'Prescription coverage, deductibles and enrolment questions. Weekdays during business hours.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000009', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000006', 'Wellness crisis line', 'Talk to a trained responder when you or someone you know is in distress.', true, true, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000010', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000007', 'Community recreation grants', 'Funding for local recreation facilities and programs.', false, false, true, '2099-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000011', 'SEED-HOMES', 'b1000000-0000-4000-8000-000000000009', 'Tenancy help line', 'Rules for renters and landlords, deposits, rent increases and evictions.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000012', 'SEED-HOMES', NULL, 'Rent supplement office', 'Monthly help with rent for low-income households.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000013', 'SEED-LANTERN', 'b1000000-0000-4000-8000-000000000010', 'Power outage and downed line reporting', 'Report an outage or a downed power line, any time of day.', false, true, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000014', 'SEED-WELLNESS', NULL, 'Provider enquiries line', 'For health care providers. Not yet approved for the public directory.', false, false, false, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000015', 'SEED-WOODLANDS', NULL, 'Storm recovery grant line', 'Grants for storm damage repair. The program has closed.', false, false, true, '2000-01-01', '2011-01-01'),
+    ('d1000000-0000-4000-8000-000000000016', 'SEED-WOODLANDS', NULL, 'Climate adaptation advice line', 'Advice on heat, drought and wildfire readiness for local governments.', false, false, true, '2099-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000017', 'SEED-WELLNESS', 'b1000000-0000-4000-8000-000000000008', 'Service planning enquiries', 'Questions about regional service planning and wait times.', false, false, true, '2020-01-01', NULL),
+    ('d1000000-0000-4000-8000-000000000018', 'SEED-RETIRED', 'b1000000-0000-4000-8000-000000000011', 'Archived records enquiries', 'Closed. Records of the retired ministry are held elsewhere.', false, false, true, '2000-01-01', '2011-01-01')
+) AS v (public_id, organization_code, unit_public_id, name, description, is_urgent, is_available_24h, entry_is_public,
          effective_date, end_date)
 JOIN directory.organization o ON o.organization_code = v.organization_code
 LEFT JOIN directory.organizational_unit u ON u.public_id = v.unit_public_id::uuid;

@@ -24,6 +24,14 @@ on:
         description: Frontend Route host slot (PR number mod 50, see pr-open.yml); defaults to target
         default: ""
         type: string
+      db_replicas:
+        description: Patroni members. 1 for PR previews; merge.yml and release.yml set 3 for TEST and PROD.
+        default: "1"
+        type: string
+      db_pvc_size:
+        description: Database volume per Patroni member (resize up only)
+        default: 200Mi
+        type: string
 
     secrets:
       db_password:
@@ -74,8 +82,9 @@ jobs:
           oc_namespace: ${{ secrets.oc_namespace }}
           oc_server: ${{ vars.oc_server }}
           oc_token: ${{ secrets.oc_token }}
-          # Secret + NetworkPolicies: create if missing. Postgres ignores
-          # POSTGRES_PASSWORD after first boot; restamping the Secret desyncs Flyway.
+          # Secrets + NetworkPolicies: create if missing. The app and Patroni
+          # passwords are set when the database is first created; restamping
+          # them would lock the app (and replicas) out.
           # New NetworkPolicy names still apply; existing NP specs do not update.
           overwrite: false
           parameters: -p DB_PASSWORD="$DB_PASSWORD"
@@ -94,9 +103,17 @@ jobs:
       matrix:
         name: [database, backend, frontend]
         include:
+          # Patroni (common/openshift.database.yml); needs the `patroni`
+          # service account from scripts/setup-openshift.sh in the namespace.
+          # Create-only: deployed when missing, left alone when it exists, so
+          # a deploy never restarts or reconfigures a running cluster. Changes
+          # to the template (image, replicas, volume size) reach an existing
+          # database only when applied deliberately, by hand.
           - name: database
             file: common/openshift.database.yml
-            parameters: -p DB_PVC_SIZE="256Mi"
+            overwrite: false
+            parameters: -p DB_REPLICAS="${{ inputs.db_replicas }}"
+              -p DB_PVC_SIZE="${{ inputs.db_pvc_size }}"
           # BC Gov SSO: KEYCLOAK_CLIENT_ID is a required repository variable (no
           # fallback; checked in init). Set KEYCLOAK_ISSUER_URI per GitHub
           # environment (test and prod realms); PR previews fall back to the dev
@@ -123,6 +140,8 @@ jobs:
           oc_namespace: ${{ secrets.oc_namespace }}
           oc_server: ${{ vars.oc_server }}
           oc_token: ${{ secrets.oc_token }}
+          # oc create (skip what exists) for the database; oc apply otherwise
+          overwrite: ${{ matrix.overwrite != false }}
           debug: true
           parameters: -p ZONE="${{ inputs.target }}"
             -p NAME="${{ github.event.repository.name }}"

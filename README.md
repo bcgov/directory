@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL. Only a baseline that creates the `directory` schema so far. |
+| `migrations/` | Flyway SQL: the `directory` schema and two **provisional** tables, `organization` and `organizational_unit`. |
 | `common/` | OpenShift templates for the database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -108,6 +108,21 @@ To add an endpoint:
 1. Add or extend a schema in `shared/src/schemas/` and export it from `shared/src/index.ts`.
 2. In the backend, return it from a handler decorated with `@ZodResponse(schema)`.
 3. In the frontend, fetch it with `apiGet('/v1/...', schema)`.
+
+## Database schema
+
+The Flyway SQL in `migrations/sql/` is the source of truth. A schema change is a new `V<next>__*.sql` file, never an edit to one that has run, plus the matching model in `backend/prisma/schema.prisma`. Nothing runs `prisma migrate` or `db push`; Prisma only generates the client.
+
+Nothing in CI compares the models with the SQL, so check it yourself. Migrate a scratch database with Flyway, then run this in `backend/`:
+
+```bash
+DATABASE_URL='postgresql://postgres:default@localhost:5432/postgres?schema=directory' \
+  npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma
+```
+
+The only difference it should report is the removed `flyway_schema_history` table, which is deliberately not modelled. It does not see triggers or check constraints; the migration is the only source for those.
+
+How public records are identified in the API is set by [ADR 0016](docs/adr/0016-public-identifiers.md).
 
 ## Sign-in and sessions
 

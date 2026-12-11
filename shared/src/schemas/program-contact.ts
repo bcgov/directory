@@ -1,40 +1,45 @@
 import { z } from 'zod'
 
-/**
- * PROVISIONAL. These shapes follow the splash-page mock-up so the page can be
- * built before the directory data model exists. Replace them with schemas
- * derived from the agreed DB model when the API lands; the frontend reads
- * program contacts only through `services/directory.ts`, so the change stays
- * in one place.
- */
+export const PROGRAM_SEARCH_PAGE_SIZE = 10
+export const PROGRAM_SEARCH_MAX_QUERY_LENGTH = 100
+// Bounds how far a caller can page, and so how much of the directory one client can walk.
+export const PROGRAM_SEARCH_MAX_PAGE = 1000
+
+/** `GET /api/v1/programs` query. An empty or absent `q` lists every program. */
+export const programSearchQuerySchema = z.object({
+  q: z.string().trim().max(PROGRAM_SEARCH_MAX_QUERY_LENGTH).default(''),
+  page: z.coerce.number().int().min(1).max(PROGRAM_SEARCH_MAX_PAGE).default(1),
+})
+
+export type ProgramSearchQuery = z.infer<typeof programSearchQuerySchema>
 
 /** One way to reach a program: a labelled phone number, email or address. */
 export const contactMethodSchema = z.object({
-  label: z.string().min(1),
-  value: z.string().min(1),
+  label: z.string(),
+  value: z.string(),
 })
 
 export type ContactMethod = z.infer<typeof contactMethodSchema>
 
+// Response strings are not min(1): one odd row must not fail the whole page.
 export const programContactSchema = z.object({
-  name: z.string().min(1),
+  publicId: z.uuid(),
+  name: z.string(),
   description: z.string(),
-  /** Report-a-danger lines (abuse, wildfire, poaching) get a red edge. */
-  urgent: z.boolean().default(false),
-  /** Shows the "24 hours" badge. */
-  available24h: z.boolean().default(false),
-  contactMethods: z.array(contactMethodSchema).min(1),
+  /** The owning organization, or null when it is not public and active. */
+  organizationName: z.string().nullable(),
+  /** Priority services get a red edge and the "24/7" badge. */
+  priorityService: z.boolean(),
+  contactMethods: z.array(contactMethodSchema),
 })
 
 export type ProgramContact = z.infer<typeof programContactSchema>
 
-/** A gov.bc.ca home-page topic and the program contacts grouped under it. */
-export const programTopicSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  programs: z.array(programContactSchema).min(1),
+export const programSearchResultsSchema = z.object({
+  items: z.array(programContactSchema).max(PROGRAM_SEARCH_PAGE_SIZE),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  total: z.number().int().min(0),
 })
 
-export type ProgramTopic = z.infer<typeof programTopicSchema>
-
-export const programTopicListSchema = z.array(programTopicSchema)
+export type ProgramSearchResults = z.infer<typeof programSearchResultsSchema>

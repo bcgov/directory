@@ -58,7 +58,7 @@ flowchart TD
 | Table | Holds | Public id | Dates | Removed? |
 |---|---|---|---|---|
 | `organization`, `organizational_unit` | Ministries, Crown corporations and other bodies; the units inside them | yes | `effective_date`, `end_date` | never; ended |
-| `program` | One contact line: name, description, urgent and 24-hour flags, one owning organization and optionally one unit | yes | `effective_date`, `end_date` | never; ended |
+| `program` | One contact line: name, description, priority-service flag, one owning organization and optionally one unit | yes | `effective_date`, `end_date` | never; ended |
 | `topic` | A way in for the public, such as "Housing and tenancy" | yes | `effective_date`, `end_date` | never; ended |
 | `program_topic` | Which topics a program is in | no | no | yes; replaced when the program is edited |
 | `program_contact_method` | A labelled phone number, email or address, in display order | no | no | yes; replaced when the program is edited |

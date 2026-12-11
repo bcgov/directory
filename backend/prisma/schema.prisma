@@ -154,8 +154,7 @@ model Program {
   organizationalUnitId Int?      @map("organizational_unit_id")
   name                 String
   description          String
-  isUrgent             Boolean   @default(false) @map("is_urgent")
-  isAvailable24h       Boolean   @default(false) @map("is_available_24h")
+  isPriorityService    Boolean   @default(false) @map("is_priority_service")
   entryIsPublic        Boolean   @default(false) @map("entry_is_public")
   effectiveDate        DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
   endDate              DateTime? @map("end_date") @db.Timestamptz(6)

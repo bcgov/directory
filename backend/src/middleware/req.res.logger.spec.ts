@@ -42,4 +42,10 @@ describe('HTTPLoggerMiddleware', () => {
     expect(line).toBe(`GET /api/v1/programs 200 100 - Test User Agent`)
     expect(line).not.toContain('q=')
   })
+
+  it('drops it however the path is cased', () => {
+    expect(logLine('/API/V1/Programs?q=fire')).toBe(
+      `GET /API/V1/Programs 200 100 - Test User Agent`,
+    )
+  })
 })

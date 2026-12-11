@@ -7,7 +7,11 @@ const QUERY_STRING_HIDDEN_PREFIXES = ['/api/v1/programs']
 
 const loggedUrl = (originalUrl: string) => {
   const path = originalUrl.split('?')[0] ?? originalUrl
-  return QUERY_STRING_HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)) ? path : originalUrl
+  // Express matches routes case-insensitively, so the prefix check must too.
+  const lowerPath = path.toLowerCase()
+  return QUERY_STRING_HIDDEN_PREFIXES.some((prefix) => lowerPath.startsWith(prefix))
+    ? path
+    : originalUrl
 }
 
 @Injectable()

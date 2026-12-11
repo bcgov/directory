@@ -26,9 +26,7 @@ export const programContactSchema = z.object({
   publicId: z.uuid(),
   name: z.string(),
   description: z.string(),
-  /** The owning organization, or null when it is not public and active. */
   organizationName: z.string().nullable(),
-  /** Priority services get a red edge and the "24/7" badge. */
   priorityService: z.boolean(),
   contactMethods: z.array(contactMethodSchema),
 })

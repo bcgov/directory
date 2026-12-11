@@ -67,6 +67,17 @@ describe('FindContactPage', () => {
     expect(h.onPageChange).toHaveBeenCalledWith(2)
   })
 
+  it('stops paging at the 1000-page cap', () => {
+    render(
+      <FindContactPage
+        results={resultsPage({ count: 10, total: 20000, page: 1000 })}
+        {...handlers()}
+      />,
+    )
+    expect(screen.getByText('Page 1000 of 1000')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  })
+
   it('passes the page the pager asks for', async () => {
     const h = handlers()
     render(<FindContactPage results={resultsPage({ count: 10, total: 23 })} {...h} />)

@@ -55,10 +55,8 @@ export class ProgramsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Active, public programs sorted by name. With `text`, only those whose name,
-   * description, search term, or active topic name or search term contains it,
-   * ignoring case. An organization that is not public and active is left out of
-   * the row (name null) but does not hide the program.
+   * Active, public programs by name. An organization that is not public and
+   * active gives `organizationName` null but does not hide the program.
    */
   async findActivePublic({
     text,

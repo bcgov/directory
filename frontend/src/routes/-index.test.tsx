@@ -76,11 +76,16 @@ describe('the Find a Contact route', () => {
     vi.mocked(searchPrograms).mockRejectedValue(new Error('boom'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const history = createMemoryHistory({ initialEntries: ['/'] })
+    const auth = fakeAuth({
+      isLoggedIn: true,
+      user: { userId: 'u', displayName: 'Jane Doe', identityProvider: 'IDIR', roles: [] },
+    })
     render(<RouterProvider router={createRouter({ routeTree, history })} />, {
-      wrapper: withAuth(fakeAuth()),
+      wrapper: withAuth(auth),
     })
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
     expect(screen.getByRole('img', { name: 'Government of British Columbia' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Directory sections' })).toBeInTheDocument()
+    expect(screen.getByTestId('signed-in-user')).toHaveTextContent('Jane Doe')
   })
 })

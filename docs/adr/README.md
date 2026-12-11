@@ -66,5 +66,6 @@ Records `0001`–`0004` capture baseline template decisions inherited from `bcgo
 | [0014](0014-interface-wording-in-one-place.md) | Keep Interface Wording in One Place | User-facing text | Proposed | B.C. government directory |
 | [0015](0015-import-boundaries.md) | Enforce Import Boundaries Between Packages | Imports between packages | Proposed | B.C. government directory |
 | [0016](0016-public-identifiers.md) | Identify Public Records by `public_id`, Never by a Database Id | Database tables, API responses, URLs | Proposed | B.C. government directory |
+| [0017](0017-effective-dating-no-deletes.md) | Effective-Date Directory Records Instead of Deleting Them | Database tables, repository reads | Proposed | B.C. government directory |
 
 Add a row for each new ADR. Keep the table sorted by number. **Applies to** names the code or concern the decision governs, in a few words, so a reader can scan the table and open only the records that bear on their change.

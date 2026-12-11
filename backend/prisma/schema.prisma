@@ -7,11 +7,98 @@ generator client {
 
 // The datasource URL is configured in prisma.config.ts (Prisma 7+).
 //
-// No models yet: the directory data model is being designed separately. When
-// it lands, the Flyway migrations in ../migrations/sql stay the source of truth
-// for the schema, and the models here are pulled from the database with
-// `npx prisma db pull` (or written to match it).
+// The Flyway migrations in ../migrations/sql are the source of truth for the
+// schema; the models below are written to match them. flyway_schema_history is
+// deliberately not modelled.
 datasource db {
   provider = "postgresql"
   schemas  = ["directory"]
+}
+
+// PROVISIONAL (GPD-13): the two models below mirror migrations/sql/V1.1.0__provisional_gtds_starter_tables.sql.
+model Organization {
+  id                    Int      @id @default(autoincrement())
+  publicId              String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationCode      String   @unique @map("organization_code")
+  name                  String
+  description           String?
+  organizationType      String   @map("organization_type")
+  isMinistry            Boolean  @default(false) @map("is_ministry")
+  telephoneAreaCode     String?  @map("telephone_area_code")
+  telephone             String?
+  telephoneExtension    String?  @map("telephone_extension")
+  faxAreaCode           String?  @map("fax_area_code")
+  fax                   String?
+  mailAddress1          String?  @map("mail_address1")
+  mailAddress2          String?  @map("mail_address2")
+  mailCity              String?  @map("mail_city")
+  mailPostalCode        String?  @map("mail_postal_code")
+  physicalAddress1      String?  @map("physical_address1")
+  physicalAddress2      String?  @map("physical_address2")
+  physicalCity          String?  @map("physical_city")
+  physicalPostalCode    String?  @map("physical_postal_code")
+  url                   String?
+  email                 String?
+  sequence              Int      @default(0)
+  entryIsPublic         Boolean  @default(false) @map("entry_is_public")
+  publishInBook         Boolean  @default(false) @map("publish_in_book")
+  publishInGovernment   Boolean  @default(false) @map("publish_in_government")
+  publishInOrganization Boolean  @default(false) @map("publish_in_organization")
+  publishPhysical       Boolean  @default(false) @map("publish_physical")
+  createdAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("updated_at") @db.Timestamptz(6)
+
+  organizationalUnits OrganizationalUnit[]
+
+  @@map("organization")
+  @@schema("directory")
+}
+
+model OrganizationalUnit {
+  id                     Int      @id @default(autoincrement())
+  publicId               String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationId         Int      @map("organization_id")
+  parentId               Int?     @map("parent_id")
+  organizationalUnitCode String   @map("organizational_unit_code")
+  name                   String
+  description            String?
+  telephoneAreaCode      String?  @map("telephone_area_code")
+  telephone              String?
+  telephoneExtension     String?  @map("telephone_extension")
+  nonStandardPhone       String?  @map("non_standard_phone")
+  faxAreaCode            String?  @map("fax_area_code")
+  fax                    String?
+  mailAddress1           String?  @map("mail_address1")
+  mailAddress2           String?  @map("mail_address2")
+  mailCity               String?  @map("mail_city")
+  mailProvince           String?  @map("mail_province")
+  mailCountry            String?  @map("mail_country")
+  mailPostalCode         String?  @map("mail_postal_code")
+  physicalAddress1       String?  @map("physical_address1")
+  physicalAddress2       String?  @map("physical_address2")
+  physicalCity           String?  @map("physical_city")
+  physicalProvince       String?  @map("physical_province")
+  physicalCountry        String?  @map("physical_country")
+  physicalPostalCode     String?  @map("physical_postal_code")
+  url                    String?
+  email                  String?
+  sequence               Int      @default(0)
+  entryIsPublic          Boolean  @default(false) @map("entry_is_public")
+  publishInBook          Boolean  @default(false) @map("publish_in_book")
+  publishInGovernment    Boolean  @default(false) @map("publish_in_government")
+  publishInOrganization  Boolean  @default(false) @map("publish_in_organization")
+  publishPhysical        Boolean  @default(false) @map("publish_physical")
+  createdAt              DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent       OrganizationalUnit?  @relation("OrganizationalUnitTree", fields: [parentId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  children     OrganizationalUnit[] @relation("OrganizationalUnitTree")
+
+  @@unique([id, organizationId])
+  @@index([organizationId])
+  @@index([parentId])
+  @@index([organizationalUnitCode])
+  @@map("organizational_unit")
+  @@schema("directory")
 }

@@ -30,7 +30,7 @@ on:
         type: string
       db_pvc_size:
         description: Database volume per Patroni member (resize up only)
-        default: 512Mi
+        default: 200Mi
         type: string
 
     secrets:

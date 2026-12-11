@@ -21,6 +21,17 @@ test.describe('Splash page', () => {
       await expect(sections.getByRole('link', { name })).toBeVisible()
     }
     await expect(page.getByText('Not sure who to contact?')).toBeVisible()
+    await expect(page.getByText('Topic cards coming in GPD-27')).toBeVisible()
+  })
+
+  test('makes no program request on the default view', async ({ page }) => {
+    const requests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/programs')) requests.push(request.url())
+    })
+    await page.reload()
+    await expect(page.getByText('Topic cards coming in GPD-27')).toBeVisible()
+    expect(requests).toEqual([])
   })
 
   test('searches program contacts and keeps the search in the URL', async ({ page }) => {
@@ -63,22 +74,30 @@ test.describe('Splash page with the fake seed', () => {
     ).toContainText(['Power outage and downed line reporting', 'Report a forest fire'])
   })
 
-  test('pages through the full list, with the page in the URL', async ({ page }) => {
-    await page.goto(baseURL)
+  test('pages through the results, with the page in the URL', async ({ page }) => {
+    await page.goto(`${baseURL}?q=e`)
     await expect(page.getByRole('article')).toHaveCount(10)
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
 
     await page.getByRole('button', { name: 'Next' }).click()
-    await expect(page).toHaveURL(/\?page=2/)
+    await expect(page).toHaveURL(/\?q=e&page=2/)
     await expect(page.getByRole('article')).toHaveCount(3)
 
     await page.goBack()
     await expect(page.getByRole('article')).toHaveCount(10)
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
 
-    await page.goto(`${baseURL}?page=2`)
+    await page.goto(`${baseURL}?q=e&page=2`)
     await page.reload()
     await expect(page.getByText('Page 2 of 2')).toBeVisible()
     await expect(page.getByRole('article')).toHaveCount(3)
+  })
+
+  test('returns to the default view when the search box is cleared', async ({ page }) => {
+    await page.goto(`${baseURL}?q=fire`)
+    await expect(page.getByText('5 results')).toBeVisible()
+    await page.getByRole('searchbox', { name: 'Search the directory' }).clear()
+    await expect(page.getByText('Topic cards coming in GPD-27')).toBeVisible()
+    await expect(page).not.toHaveURL(/q=/)
   })
 })

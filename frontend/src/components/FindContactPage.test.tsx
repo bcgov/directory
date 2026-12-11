@@ -6,16 +6,17 @@ import FindContactPage from './FindContactPage'
 const handlers = () => ({ onSearch: vi.fn(), onReset: vi.fn(), onPageChange: vi.fn() })
 
 describe('FindContactPage', () => {
-  it('shows the Service BC callout and the full list by default', () => {
-    render(<FindContactPage results={resultsPage({ count: 10, total: 13 })} {...handlers()} />)
+  it('shows the Service BC callout and the topic-card placeholder by default', () => {
+    render(<FindContactPage {...handlers()} />)
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Find the right government contact' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Program contacts' })).toBeInTheDocument()
-    expect(screen.getAllByRole('article')).toHaveLength(10)
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('Topic cards coming in GPD-27')).toBeInTheDocument()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
   })
 
   it('reports the total across pages, not the cards on this one', () => {
@@ -45,13 +46,6 @@ describe('FindContactPage', () => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
-  it('keeps the callout and says "No matches" for an empty directory', () => {
-    render(<FindContactPage results={resultsPage({ count: 0 })} {...handlers()} />)
-    expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
-    expect(screen.getByText('No matches')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Program contacts' })).not.toBeInTheDocument()
-  })
-
   it('offers a way back from a page past the end', async () => {
     const h = handlers()
     render(
@@ -70,6 +64,7 @@ describe('FindContactPage', () => {
   it('stops paging at the 1000-page cap', () => {
     render(
       <FindContactPage
+        query="fire"
         results={resultsPage({ count: 10, total: 20000, page: 1000 })}
         {...handlers()}
       />,
@@ -80,14 +75,14 @@ describe('FindContactPage', () => {
 
   it('passes the page the pager asks for', async () => {
     const h = handlers()
-    render(<FindContactPage results={resultsPage({ count: 10, total: 23 })} {...h} />)
+    render(<FindContactPage query="fire" results={resultsPage({ count: 10, total: 23 })} {...h} />)
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(h.onPageChange).toHaveBeenCalledWith(2)
   })
 
   it('submits a trimmed search, and resets on an empty one', async () => {
     const h = handlers()
-    render(<FindContactPage results={resultsPage()} {...h} />)
+    render(<FindContactPage {...h} />)
     const box = screen.getByRole('searchbox', { name: 'Search the directory' })
 
     await userEvent.type(box, '  tenancy  {Enter}')
@@ -113,7 +108,7 @@ describe('FindContactPage', () => {
 
   it('does not reset when there is no active search to leave', async () => {
     const h = handlers()
-    render(<FindContactPage results={resultsPage()} {...h} />)
+    render(<FindContactPage {...h} />)
     const box = screen.getByRole('searchbox')
     await userEvent.type(box, 'fi')
     await userEvent.clear(box)
@@ -121,13 +116,13 @@ describe('FindContactPage', () => {
   })
 
   it('limits the search box to the longest query the API accepts', () => {
-    render(<FindContactPage results={resultsPage()} {...handlers()} />)
+    render(<FindContactPage {...handlers()} />)
     expect(screen.getByRole('searchbox')).toHaveAttribute('maxlength', '100')
   })
 
   it('explains an inactivity logout once', () => {
     sessionStorage.setItem(SESSION_EXPIRED_FLAG, '1')
-    render(<FindContactPage results={resultsPage()} {...handlers()} />)
+    render(<FindContactPage {...handlers()} />)
     expect(screen.getByText('You’ve been logged out')).toBeInTheDocument()
     expect(sessionStorage.getItem(SESSION_EXPIRED_FLAG)).toBeNull()
   })

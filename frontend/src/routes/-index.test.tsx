@@ -22,10 +22,11 @@ beforeEach(() => {
 })
 
 describe('the Find a Contact route', () => {
-  it('loads the first page of everything when the URL has no search', async () => {
+  it('shows the placeholder and makes no request when the URL has no search', async () => {
     await renderAt('/')
-    expect(searchPrograms).toHaveBeenCalledWith({ q: undefined, page: 1 })
-    expect(screen.getAllByRole('article')).toHaveLength(10)
+    expect(searchPrograms).not.toHaveBeenCalled()
+    expect(screen.getByText('Topic cards coming in GPD-27')).toBeInTheDocument()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
   it('reads q and page from the URL', async () => {
@@ -45,7 +46,8 @@ describe('the Find a Contact route', () => {
     'falls back to the default view for %s',
     async (url) => {
       await renderAt(url)
-      expect(searchPrograms).toHaveBeenCalledWith({ q: undefined, page: 1 })
+      expect(searchPrograms).not.toHaveBeenCalled()
+      expect(screen.getByText('Topic cards coming in GPD-27')).toBeInTheDocument()
     },
   )
 
@@ -103,14 +105,15 @@ describe('the Find a Contact route', () => {
   it('drops q from the URL when the search box is cleared', async () => {
     const { router } = await renderAt('/?q=fire&page=2')
     await userEvent.clear(screen.getByRole('searchbox'))
-    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: undefined, page: 1 }))
+    expect(await screen.findByText('Topic cards coming in GPD-27')).toBeInTheDocument()
     expect(router.state.location.search).toEqual({})
+    expect(searchPrograms).toHaveBeenCalledTimes(1)
   })
 
   it('shows the error inside the layout when the search fails', async () => {
     vi.mocked(searchPrograms).mockRejectedValue(new Error('boom'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const history = createMemoryHistory({ initialEntries: ['/'] })
+    const history = createMemoryHistory({ initialEntries: ['/?q=fire'] })
     const auth = fakeAuth({
       isLoggedIn: true,
       user: { userId: 'u', displayName: 'Jane Doe', identityProvider: 'IDIR', roles: [] },

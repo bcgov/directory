@@ -5,6 +5,7 @@ import {
   type ProgramSearchResults,
 } from '@directory/shared'
 import { SESSION_EXPIRED_FLAG } from '@/auth/SessionTimeout'
+import { topicCardsPlaceholder } from '@/content/programSearch'
 import Pagination from './Pagination'
 import ProgramCard from './ProgramCard'
 
@@ -17,7 +18,8 @@ export const SERVICE_BC_PHONE = '1-800-663-7867'
 type Props = Readonly<{
   /** The current search, if any. */
   query?: string
-  results: ProgramSearchResults
+  /** Present whenever `query` is. */
+  results?: ProgramSearchResults
   onSearch: (query: string) => void
   /** Back to the default view: no search, first page. */
   onReset: () => void
@@ -46,7 +48,7 @@ const useSessionExpiredNotice = () => {
   return expired
 }
 
-/** The splash page: search, the Service BC callout, and a page of program contacts. */
+/** The splash page: search, the Service BC callout, and a page of search results. */
 export default function FindContactPage({
   query = '',
   results,
@@ -110,10 +112,12 @@ export default function FindContactPage({
       <p className="hint">Search by program, ministry, job title or name.</p>
 
       <div aria-live="polite">
-        {query && <SearchResultsView query={query} results={results} onPageChange={onPageChange} />}
+        {query && results && (
+          <SearchResultsView query={query} results={results} onPageChange={onPageChange} />
+        )}
       </div>
 
-      {!query && <DefaultView results={results} onPageChange={onPageChange} />}
+      {!query && <DefaultView />}
     </section>
   )
 }
@@ -139,7 +143,7 @@ function ProgramList({ results, onPageChange }: ListProps) {
   )
 }
 
-function DefaultView({ results, onPageChange }: ListProps) {
+function DefaultView() {
   return (
     <>
       <div className="callout">
@@ -150,18 +154,8 @@ function DefaultView({ results, onPageChange }: ListProps) {
           Vancouver.
         </p>
       </div>
-      {results.total > 0 ? (
-        <>
-          <h2 className="mt-8 mb-3 text-2xl font-bold">Program contacts</h2>
-          <p className="hint -mt-1 mb-4">
-            Phone numbers and emails for government programs that serve the public. For general
-            information about a topic, visit gov.bc.ca.
-          </p>
-          <ProgramList results={results} onPageChange={onPageChange} />
-        </>
-      ) : (
-        <NoMatches />
-      )}
+      <h2 className="mt-8 mb-3 text-2xl font-bold">Program contacts</h2>
+      <p>{topicCardsPlaceholder}</p>
     </>
   )
 }

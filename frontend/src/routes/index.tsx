@@ -19,7 +19,11 @@ export const Route = createFileRoute('/')({
   validateSearch: searchParamsSchema,
   loaderDeps: ({ search }) => ({ q: search.q || undefined, page: search.page ?? 1 }),
   // Blocking, so Back never shows a cached card for a program withdrawn since (ADR 0019).
-  loader: { handler: ({ deps }) => searchPrograms(deps), staleReloadMode: 'blocking' },
+  // The default view needs no data until topic cards arrive (GPD-27), so it makes no request.
+  loader: {
+    handler: ({ deps }) => (deps.q ? searchPrograms(deps) : undefined),
+    staleReloadMode: 'blocking',
+  },
   component: Index,
   // Rendered inside the layout, so the header and the session timeout stay mounted.
   errorComponent: RouteError,

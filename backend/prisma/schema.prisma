@@ -163,8 +163,7 @@ model Program {
   updatedAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   organization       Organization           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  // Move a program by writing organizationId and organizationalUnitId together. The relation shares
-  // organizationId, so connect/disconnect has the side effects noted on OrganizationalUnit.parent.
+  // Shares organizationId, so connect/disconnect has the side effects noted on OrganizationalUnit.parent.
   organizationalUnit OrganizationalUnit?    @relation(fields: [organizationalUnitId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
   topics             ProgramTopic[]
   contactMethods     ProgramContactMethod[]

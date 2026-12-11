@@ -1,11 +1,7 @@
--- FAKE SEED DATA (GPD-14) for local development and PR previews. Never loaded in TEST or PROD.
+-- FAKE SEED DATA (GPD-14) for local development and PR previews. Never loaded in TEST or PROD:
+-- Flyway reads this folder only when FLYWAY_LOCATIONS names filesystem:/flyway/seed (ADR 0018).
 --
--- Loading: this folder is a sibling of sql/ on purpose. Flyway reads it only when FLYWAY_LOCATIONS names
--- filesystem:/flyway/seed (docker-compose.yml, and PR previews through reusable-deploy.yml's `seed` input).
--- The image is the same one promoted to TEST and PROD; the location setting is the gate (ADR 0018).
---
--- Everything is invented: made-up names, fictional phone numbers from 555-0100 to 555-0199, .example email
--- addresses and URLs, no people.
+-- Everything is invented: made-up names, phone numbers from 555-0100 to 555-0199, .example emails and URLs.
 -- The closing check fails the migration if a value breaks that rule.
 --
 -- Rules for editing this file:
@@ -13,15 +9,12 @@
 --  * Never remove a row. To retire one, give it an end_date (later than its effective_date) in the lifecycle
 --    section; a removed row would stay as it was in existing databases.
 --  * An organizational unit's organization is fixed. To change ownership, end the unit and add a replacement.
---  * Moving a program is a change of its organization and unit keys only; its contact methods, search terms
---    and topics are untouched.
 --  * Contact methods, search terms and topic links of the listed programs and topics belong to this file:
 --    they are deleted and re-inserted on every run, so manual additions to them do not survive.
 --  * Rows that are not listed here (for example hand-made organizations) are never touched.
 --  * A later migration that changes a seeded column must update this file in the same change.
 
--- Staging: the rows below are written to the real tables further down. `key` ties the lists together; the real
--- tables are keyed by the fixed public_id.
+-- Staging lists: `key` ties them together; the real tables are keyed by the fixed public_id.
 
 CREATE TEMPORARY TABLE seed_organization (
     key                    text PRIMARY KEY,
@@ -182,7 +175,6 @@ INSERT INTO seed_topic (key, public_id, name) VALUES
     ('storm_grants', 'c1000000-0000-4000-8000-000000000008', 'Storm recovery grants'),
     ('climate', 'c1000000-0000-4000-8000-000000000009', 'Climate adaptation');
 
--- Plain-language words people search with, comma separated, lower-case.
 INSERT INTO seed_topic_term (topic_key, term)
 SELECT t.key, trim(term)
 FROM (VALUES
@@ -319,7 +311,6 @@ INSERT INTO seed_contact_method (program_key, display_order, label, value) VALUE
     ('archived_records', 1, 'Phone', '250-555-0142');
 
 -- Lifecycle fixtures: rows that are not public, have ended or start in the future.
--- Everything that belongs to an ended organization is ended too (ADR 0017).
 UPDATE seed_organization SET entry_is_public = false WHERE key = 'planning';
 UPDATE seed_organization SET effective_date = '2000-01-01T00:00:00Z', end_date = '2011-01-01T00:00:00Z' WHERE key = 'retired';
 UPDATE seed_organization SET effective_date = '2099-01-01T00:00:00Z' WHERE key = 'pathways';
@@ -335,8 +326,7 @@ UPDATE seed_program SET entry_is_public = false WHERE key = 'provider_line';
 UPDATE seed_program SET effective_date = '2000-01-01T00:00:00Z', end_date = '2011-01-01T00:00:00Z' WHERE key IN ('storm_grants', 'archived_records');
 UPDATE seed_program SET effective_date = '2099-01-01T00:00:00Z' WHERE key IN ('rec_grants', 'climate_advice');
 
--- Write the real tables. Foreign keys are resolved by public_id, so no integer ids are supplied and the
--- identity sequences need no reset.
+-- Write the real tables. Foreign keys resolve by public_id, so the identity sequences need no reset.
 
 INSERT INTO directory.organization
     (public_id, organization_code, name, description, organization_type_code, telephone_area_code, telephone,
@@ -436,7 +426,6 @@ ON CONFLICT (public_id) DO UPDATE SET
     end_date = EXCLUDED.end_date,
     updated_at = CURRENT_TIMESTAMP(3);
 
--- Replace the children of the listed programs and topics, and only those.
 DELETE FROM directory.program_contact_method
 WHERE program_id IN (SELECT p.id FROM directory.program p JOIN seed_program s ON s.public_id = p.public_id);
 DELETE FROM directory.program_search_term
@@ -478,7 +467,6 @@ DO $check$
 DECLARE
     problems text[] := ARRAY[]::text[];
 BEGIN
-    -- Keys that point at nothing
     problems := problems || ARRAY(
         SELECT format('unit %s: unknown organization or parent key', u.key)
         FROM seed_unit u
@@ -507,7 +495,6 @@ BEGIN
         SELECT format('topic term %s: unknown topic key', l.topic_key)
         FROM seed_topic_term l LEFT JOIN seed_topic t ON t.key = l.topic_key WHERE t.key IS NULL);
 
-    -- Every program needs a way to reach it and a topic
     problems := problems || ARRAY(
         SELECT format('program %s has no contact method', p.key) FROM seed_program p
         WHERE NOT EXISTS (SELECT 1 FROM seed_contact_method m WHERE m.program_key = p.key));
@@ -515,7 +502,7 @@ BEGIN
         SELECT format('program %s has no topic', p.key) FROM seed_program p
         WHERE NOT EXISTS (SELECT 1 FROM seed_program_topic l WHERE l.program_key = p.key));
 
-    -- Stored rows match the lists (a name that did not resolve leaves a row missing or different)
+    -- A name that did not resolve leaves a row missing or different
     problems := problems || ARRAY(
         SELECT format('organization %s is missing or differs from the seed', s.key)
         FROM seed_organization s
@@ -563,7 +550,6 @@ BEGIN
             (so.public_id, su.public_id, s.name, s.description, s.is_urgent, s.is_available_24h,
              s.entry_is_public, s.effective_date, s.end_date));
 
-    -- Child rows of the listed programs and topics match the lists, in both directions
     problems := problems || ARRAY(
         SELECT DISTINCT format('topics of program %s differ from the seed', d.key) FROM (
             (SELECT sp.key, st.key AS topic_key FROM seed_program_topic l
@@ -616,7 +602,6 @@ BEGIN
              SELECT t.topic_key, t.term FROM seed_topic_term t)
         ) d(key, term));
 
-    -- No unit chain loops back on itself
     IF EXISTS (
         WITH RECURSIVE walk (start_id, parent_id, depth) AS (
             SELECT u.id, u.parent_id, 1 FROM directory.organizational_unit u
@@ -640,7 +625,6 @@ BEGIN
         FROM seed_program p JOIN seed_organization o ON o.key = p.organization_key
         WHERE o.end_date IS NOT NULL AND (p.end_date IS NULL OR p.end_date > o.end_date));
 
-    -- Clearly fake: .example email addresses and URLs, phone numbers from 555-0100 to 555-0199, nothing under gov.bc.ca.
     -- Phone rule: blank out each 555-01xx number; any seven-digit run left over is a real number.
     problems := problems || ARRAY(
         SELECT format('organization %s: a value is not clearly fake', s.key)

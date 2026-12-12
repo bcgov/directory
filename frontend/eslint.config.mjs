@@ -4,6 +4,8 @@ import eslintReact from '@eslint-react/eslint-plugin';
 import prettierPlugin from 'eslint-plugin-prettier';
 import prettierConfig from 'eslint-config-prettier';
 
+const REQUESTS = 'ADR 0012: requests go through a module in src/services/.';
+
 const baseIgnores = [
   '**/vite.config.*',
   '**/vitest.config.*',
@@ -22,7 +24,7 @@ export default defineConfig([
       'src/routeTree.gen.ts',
     ],
   },
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
   eslintReact.configs['recommended-typescript'],
   {
     files: ['**/*.ts', '**/*.tsx'],
@@ -87,13 +89,40 @@ export default defineConfig([
         'error',
         { name: 'sessionStorage', message: 'ADR 0011: components do not use browser storage.' },
         { name: 'localStorage', message: 'ADR 0011: components do not use browser storage.' },
+        { name: 'fetch', message: REQUESTS },
       ],
       'no-restricted-properties': [
         'error',
         { object: 'window', property: 'sessionStorage', message: 'ADR 0011: components do not use browser storage.' },
         { object: 'window', property: 'localStorage', message: 'ADR 0011: components do not use browser storage.' },
+        ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: REQUESTS })),
       ],
     },
+  },
+  // ADR 0012: requests go through src/services/. A global fetch needs no import, so the import rules miss it.
+  // Components get the same ban in their own block, since a later block's options replace an earlier one's.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/services/**',
+      'src/components/**',
+      '**/*.test.{ts,tsx}',
+      'src/test/**',
+      'src/test-setup.ts',
+      'src/test-utils.tsx',
+    ],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', message: REQUESTS }],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: REQUESTS })),
+      ],
+    },
+  },
+  // Test doubles keep the async signature of what they replace, and act(async) flushes pending work.
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/require-await': 'off' },
   },
   prettierConfig,
 ]);

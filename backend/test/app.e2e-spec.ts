@@ -1,11 +1,12 @@
 import request from 'supertest'
+import type { App } from 'supertest/types'
 import { Test } from '@nestjs/testing'
 import { VersioningType, type INestApplication } from '@nestjs/common'
 import { AppModule } from '../src/app.module'
 import { TokenVerifierService } from '../src/auth/token-verifier.service'
 
 describe('App (e2e)', () => {
-  let app: INestApplication
+  let app: INestApplication<App>
   const verify = vi.fn()
 
   beforeAll(async () => {

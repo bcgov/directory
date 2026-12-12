@@ -53,7 +53,8 @@ class PrismaService extends PrismaClientWithLogs implements OnModuleInit, OnModu
       if (excludedPatterns.some((pattern) => e?.query?.toUpperCase().includes(pattern))) {
         return
       }
-      this.logger.log(`Query: ${e.query} - Params: ${e.params} - Duration: ${e.duration}ms`)
+      // Never log e.params: query values can hold search terms or personal data (ADR 0009).
+      this.logger.log(`Query: ${e.query} - Duration: ${e.duration}ms`)
     })
   }
 

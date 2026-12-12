@@ -19,6 +19,7 @@ export default function ProgramCard({ program }: Readonly<{ program: ProgramCont
           </span>
         )}
       </h3>
+      {program.organizationName && <p className="hint mt-0.5">{program.organizationName}</p>}
       <p className="mt-1 mb-2.5 text-[15px] text-text-secondary">{program.description}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[15px]">
         {program.contactMethods.map((method) => (

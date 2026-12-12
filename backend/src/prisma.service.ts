@@ -19,6 +19,10 @@ const PrismaClientWithLogs = PrismaClient as unknown as new (
   options?: Prisma.PrismaClientOptions,
 ) => PrismaClient<'query' | 'info' | 'warn' | 'error'>
 
+/** Query text and timing only: parameter values can carry search text (GPD-22). */
+const formatQueryLog = (e: Pick<Prisma.QueryEvent, 'query' | 'duration'>) =>
+  `Query: ${e.query} - Duration: ${e.duration}ms`
+
 @Injectable()
 class PrismaService extends PrismaClientWithLogs implements OnModuleInit, OnModuleDestroy {
   private logger = new Logger('PRISMA')
@@ -53,7 +57,7 @@ class PrismaService extends PrismaClientWithLogs implements OnModuleInit, OnModu
       if (excludedPatterns.some((pattern) => e?.query?.toUpperCase().includes(pattern))) {
         return
       }
-      this.logger.log(`Query: ${e.query} - Params: ${e.params} - Duration: ${e.duration}ms`)
+      this.logger.log(formatQueryLog(e))
     })
   }
 

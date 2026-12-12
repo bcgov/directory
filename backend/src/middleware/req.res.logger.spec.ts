@@ -13,14 +13,13 @@ describe('HTTPLoggerMiddleware', () => {
 
     middleware = module.get<HTTPLoggerMiddleware>(HTTPLoggerMiddleware)
   })
-  it('should log the correct information', () => {
-    const request: Request = {
+  const logLine = (originalUrl: string) => {
+    const request = {
       method: 'GET',
-      originalUrl: '/test',
+      originalUrl,
       get: () => 'Test User Agent',
     } as unknown as Request
-
-    const response: Response = {
+    const response = {
       statusCode: 200,
       get: () => '100',
       on: (event: string, cb: () => void) => {
@@ -29,11 +28,24 @@ describe('HTTPLoggerMiddleware', () => {
         }
       },
     } as unknown as Response
-
     const loggerSpy = vi.spyOn(middleware['logger'], 'log')
-
     middleware.use(request, response, () => {})
+    return loggerSpy.mock.calls[0]![0]
+  }
 
-    expect(loggerSpy).toHaveBeenCalledWith(`GET /test 200 100 - Test User Agent`)
+  it('should log the correct information', () => {
+    expect(logLine('/test?x=1')).toBe(`GET /test?x=1 200 100 - Test User Agent`)
+  })
+
+  it('drops the query string for program search', () => {
+    const line = logLine('/api/v1/programs?q=fire&page=2')
+    expect(line).toBe(`GET /api/v1/programs 200 100 - Test User Agent`)
+    expect(line).not.toContain('q=')
+  })
+
+  it('drops it however the path is cased', () => {
+    expect(logLine('/API/V1/Programs?q=fire')).toBe(
+      `GET /API/V1/Programs 200 100 - Test User Agent`,
+    )
   })
 })

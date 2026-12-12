@@ -1,5 +1,5 @@
 import { ApiContractError, parseWithSchema } from './parse.js'
-import { programContactSchema, sessionUserSchema } from './index.js'
+import { programSearchQuerySchema, sessionUserSchema } from './index.js'
 
 describe('parseWithSchema', () => {
   it('returns the parsed value and strips unknown keys', () => {
@@ -19,13 +19,7 @@ describe('parseWithSchema', () => {
   })
 
   it('applies defaults', () => {
-    const program = parseWithSchema(programContactSchema, {
-      name: 'HealthLink BC',
-      description: 'Health advice',
-      contactMethods: [{ label: 'Phone', value: '8-1-1' }],
-    })
-    expect(program.urgent).toBe(false)
-    expect(program.available24h).toBe(false)
+    expect(parseWithSchema(programSearchQuerySchema, {})).toEqual({ q: '', page: 1 })
   })
 
   it('throws ApiContractError naming the failing path', () => {

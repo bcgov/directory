@@ -2,7 +2,8 @@ import { ApiContractError, sessionUserSchema } from '@directory/shared'
 import { ApiError, apiFetch, apiGet } from './apiFetch'
 
 const token = vi.hoisted(() => ({ value: undefined as string | undefined }))
-vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken: async () => token.value }))
+const getFreshAccessToken = vi.hoisted(() => vi.fn(async () => token.value))
+vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken }))
 
 const fetchMock = vi.fn<typeof fetch>()
 const json = (body: unknown, status = 200) =>
@@ -10,6 +11,7 @@ const json = (body: unknown, status = 200) =>
 
 beforeEach(() => {
   token.value = undefined
+  getFreshAccessToken.mockClear()
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -34,12 +36,27 @@ describe('apiFetch', () => {
       'Bearer abc',
     )
   })
+
+  it('sends no token, and starts no renewal, when anonymous', async () => {
+    token.value = 'abc'
+    fetchMock.mockResolvedValue(json({}))
+    await apiFetch('/v1/things', {}, { anonymous: true })
+    expect(getFreshAccessToken).not.toHaveBeenCalled()
+    expect(new Headers(fetchMock.mock.calls[0]![1]?.headers).has('Authorization')).toBe(false)
+  })
 })
 
 describe('apiGet', () => {
   it('returns the parsed body', async () => {
     fetchMock.mockResolvedValue(json({ ...me, extra: true }))
     await expect(apiGet('/v1/me', sessionUserSchema)).resolves.toEqual(me)
+  })
+
+  it('passes the anonymous option through', async () => {
+    token.value = 'abc'
+    fetchMock.mockResolvedValue(json(me))
+    await apiGet('/v1/me', sessionUserSchema, { anonymous: true })
+    expect(getFreshAccessToken).not.toHaveBeenCalled()
   })
 
   it('throws ApiContractError when the API drifts from the shared schema', async () => {

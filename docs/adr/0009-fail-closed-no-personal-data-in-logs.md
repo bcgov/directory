@@ -24,7 +24,7 @@ Today `backend/src/middleware/req.res.logger.ts` logs `originalUrl`, including t
 - **Errors never echo input.** 400 and 404 responses describe what was wrong without repeating the submitted value.
 - **No tokens or claims in logs.** Never log an access or ID token, or claims such as name, email or BC Services Card identifier.
 - **Signed-in requests log no search terms.** Requests that carry a bearer token, or reach a guarded route, are logged by path without the query string. Request bodies are never logged.
-- **Public requests may log query strings,** to support harvesting monitoring.
+- **Public requests may log query strings,** except program search text (`/api/v1/programs`), which the backend, the Prisma query log, Caddy and the database's slow-statement log do not record until the privacy impact assessment (GPD-22) decides. Harvesting monitoring for search relies on request counts per client instead.
 - Services let errors propagate to the filter rather than logging them themselves.
 
 ## Options considered
@@ -46,6 +46,6 @@ Today `backend/src/middleware/req.res.logger.ts` logs `originalUrl`, including t
 
 ## Consequences
 
-- **Positive:** Logs can go to platform tooling without exposing citizens' identities or signed-in lookups. Harvesting monitoring has the data it needs.
+- **Positive:** Logs can go to platform tooling without exposing citizens' identities or signed-in lookups. Harvesting monitoring has the data it needs, except search text.
 - **Negative:** The request logger must know whether a request is signed in.
 - **Follow-up work:** Add the global exception filter. Make `req.res.logger.ts` drop the query string for signed-in requests. Check Caddy's access log format for the same. Add a test that an unexpected error returns a generic body.

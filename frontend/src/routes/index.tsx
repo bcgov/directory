@@ -1,38 +1,48 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { z } from '@directory/shared'
+import { PROGRAM_SEARCH_MAX_PAGE, PROGRAM_SEARCH_MAX_QUERY_LENGTH, z } from '@directory/shared'
 import FindContactPage from '@/components/FindContactPage'
-import { getProgramTopics, searchDirectory } from '@/services/directory'
+import RouteError from '@/components/RouteError'
+import { searchPrograms } from '@/services/programs'
 
 const searchParamsSchema = z.object({
-  q: z.string().trim().max(200).optional().catch(undefined),
-  topic: z.string().max(100).optional().catch(undefined),
+  // The router parses ?q=811 as a number, and ?q=true as a boolean.
+  q: z
+    .union([z.string(), z.number(), z.boolean()])
+    .transform(String)
+    .pipe(z.string().trim().max(PROGRAM_SEARCH_MAX_QUERY_LENGTH))
+    .optional()
+    .catch(undefined),
+  page: z.coerce.number().int().min(1).max(PROGRAM_SEARCH_MAX_PAGE).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/')({
   validateSearch: searchParamsSchema,
-  loaderDeps: ({ search }) => ({ q: search.q }),
-  loader: async ({ deps }) => ({
-    topics: await getProgramTopics(),
-    results: deps.q ? await searchDirectory(deps.q) : undefined,
-  }),
+  loaderDeps: ({ search }) => ({ q: search.q || undefined, page: search.page ?? 1 }),
+  // Blocking, so Back never shows a cached card for a program withdrawn since (ADR 0019).
+  // The default view needs no data until topic cards arrive (GPD-27), so it makes no request.
+  loader: {
+    // TODO(GPD-30): search ministries and offices too.
+    handler: ({ deps }) => (deps.q ? searchPrograms(deps) : undefined),
+    staleReloadMode: 'blocking',
+  },
   component: Index,
+  // Rendered inside the layout, so the header and the session timeout stay mounted.
+  errorComponent: RouteError,
 })
 
 function Index() {
-  const { topics, results } = Route.useLoaderData()
-  const { q, topic } = Route.useSearch()
+  const results = Route.useLoaderData()
+  const { q } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
 
   return (
     <FindContactPage
       key={q ?? ''}
-      topics={topics}
       query={q}
       results={results}
-      topicId={topic}
       onSearch={(query) => void navigate({ search: { q: query } })}
-      onSelectTopic={(id) => void navigate({ search: { topic: id } })}
       onReset={() => void navigate({ search: {} })}
+      onPageChange={(page) => void navigate({ search: { q, page: page > 1 ? page : undefined } })}
     />
   )
 }

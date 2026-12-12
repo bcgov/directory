@@ -24,7 +24,7 @@ Today `backend/src/middleware/req.res.logger.ts` logs `originalUrl`, including t
 - **Errors never echo input.** 400 and 404 responses describe what was wrong without repeating the submitted value.
 - **No tokens or claims in logs.** Never log an access or ID token, or claims such as name, email or BC Services Card identifier.
 - **Signed-in requests log no search terms.** Requests that carry a bearer token, or reach a guarded route, are logged by path without the query string. Request bodies are never logged.
-- **Public requests may log query strings,** except under `/api`, where the backend drops them; Caddy, the Prisma query log and the database's slow-statement log also keep search text out, until the privacy impact assessment (GPD-22) decides. Harvesting monitoring for search relies on request counts per client.
+- **Public requests may log query strings,** except under `/api`, where the backend drops them; Caddy, the Prisma query log and the database's slow-statement log also keep search text out, though the WAF's logs still record the requests it flags, until the privacy impact assessment (GPD-22) decides. Harvesting monitoring for search relies on request counts per client.
 - Services let errors propagate to the filter rather than logging them themselves.
 
 ## Options considered

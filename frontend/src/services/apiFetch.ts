@@ -58,5 +58,6 @@ export async function apiGet<S extends z.ZodType>(
 ): Promise<z.output<S>> {
   const response = await apiFetch(path, {}, options)
   if (!response.ok) throw new ApiError(response.status, await errorMessage(response))
-  return parseWithSchema(schema, await response.json(), `GET ${path}`)
+  // Without the query string: the error is logged to the console, and `q` is search text.
+  return parseWithSchema(schema, await response.json(), `GET ${path.split('?')[0]}`)
 }

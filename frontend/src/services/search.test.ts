@@ -60,6 +60,14 @@ describe('searchDirectory', () => {
     await expect(searchDirectory({ page: 1 })).rejects.toBeInstanceOf(ApiContractError)
   })
 
+  it('keeps the search text out of a contract error', async () => {
+    fetchMock.mockResolvedValue(json({ ...results, total: 'many' }))
+    const error = await searchDirectory({ q: 'zzcanaryzz', page: 1 }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiContractError)
+    expect((error as Error).message).toContain('/v1/search')
+    expect((error as Error).message).not.toContain('zzcanaryzz')
+  })
+
   it('throws ApiContractError for an item with a type it does not know', async () => {
     fetchMock.mockResolvedValue(
       json({ ...results, items: [{ ...results.items[0], type: 'person' }] }),

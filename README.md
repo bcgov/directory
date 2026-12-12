@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/search`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). There is no rate limit yet; it must land before real directory data is exposed. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local Docker development. The API serves program contacts only (`GET /api/v1/search`); people, ministries and the other endpoints have not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with seed data from public gov.bc.ca pages for local Docker development. The API serves program contacts only (`GET /api/v1/search`); people, ministries and the other endpoints have not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and a fake data script for local Docker only (`seed/`). |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and a seed script of public ministry and program contacts for local Docker only (`seed/`). |
 | `common/` | OpenShift templates for the Patroni database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -52,7 +52,7 @@ docker compose up
 
 - Frontend: http://localhost:3000
 - Backend: http://localhost:3001/api (Swagger at `/api/docs`)
-- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with fake ministries, programs and contact lines (see [Seed data](#seed-data)).
+- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with the 18 ministries and 21 real program contact lines (see [Seed data](#seed-data)).
 
 Add `--profile caddy` to also serve the production frontend image at http://localhost:3005, or `--profile schemaspy` to document the schema into `./output`.
 
@@ -128,7 +128,7 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 ### Seed data
 
-`docker compose up` loads invented ministries, units, topics and programs from `migrations/seed/fake_data.sql` once, through the `seed` service (made-up names, phone numbers 555-0100 to 555-0199, `.example` emails). Nothing deployed runs it. To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
+`docker compose up` loads `migrations/seed/seed_data.sql` once, through the `seed` service: the 18 ministries, 10 topics and 21 program contact lines, taken from public gov.bc.ca, studentaidbc.ca and healthlinkbc.ca pages on 2026-12-12, and one unit, the BC Wildfire Service. It describes no person. Rows named `ZZ Test ...` are synthetic (phone numbers 555-0100 to 555-0199, `.example` emails) and exercise the non-public, ended and future-dated cases. The file is generated, so don't edit it by hand. Nothing deployed runs it. To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
 
 ## Sign-in and sessions
 

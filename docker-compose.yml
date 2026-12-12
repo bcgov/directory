@@ -40,7 +40,7 @@ services:
   seed:
     image: postgis/postgis:17-3.4
     container_name: seed
-    command: psql -h database -U postgres -d postgres -f /seed/fake_data.sql
+    command: psql -h database -U postgres -d postgres -f /seed/seed_data.sql
     volumes: ["./migrations/seed:/seed:ro"]
     environment:
       PGPASSWORD: *POSTGRES_PASSWORD

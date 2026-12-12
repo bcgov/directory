@@ -103,7 +103,7 @@ test.describe('Splash page with the seed', () => {
       FLAGS.programs.map(({ name }) => name),
     )
     for (const { name, urgent, available24h } of FLAGS.programs) {
-      const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
+      const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name }) })
       if (urgent) await expect(card).toHaveClass(/border-l-danger/)
       else await expect(card).not.toHaveClass(/border-l-danger/)
       if (available24h) await expect(card).toContainText('24 hours')
@@ -142,8 +142,10 @@ test.describe('Splash page with the seed', () => {
   test('returns to the default view when the search box is cleared', async ({ page }) => {
     await page.goto(`${baseURL}?q=${FIRE.query}`)
     await expect(page.getByText(`${FIRE.total} results`)).toBeVisible()
-    await page.getByRole('searchbox', { name: 'Search the directory' }).clear()
+    const box = page.getByRole('searchbox', { name: 'Search the directory' })
+    await box.clear()
     await expect(page.getByText('Not sure who to contact?')).toBeVisible()
     await expect(page).not.toHaveURL(/q=/)
+    await expect(box).toBeFocused()
   })
 })

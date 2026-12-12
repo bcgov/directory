@@ -43,7 +43,7 @@ describe('HTTPLoggerMiddleware', () => {
     expect(line).not.toContain('q=')
   })
 
-  it('drops it for the retired programs path, which now answers 404', () => {
+  it('drops it for the retired programs path', () => {
     expect(logLine('/api/v1/programs?q=fire')).toBe(
       `GET /api/v1/programs 200 100 - Test User Agent`,
     )

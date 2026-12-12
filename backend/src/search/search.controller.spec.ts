@@ -84,7 +84,11 @@ describe('GET /api/v1/search', () => {
   })
 
   it('no longer serves the retired programs path', async () => {
-    await request(app.getHttpServer()).get('/api/v1/programs?q=fire').expect(404)
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/programs?q=zzcanaryzz')
+      .expect(404)
+    expect(response.body).toEqual({ statusCode: 404, message: 'Not Found' })
+    expect(JSON.stringify(response.body)).not.toContain('zzcanaryzz')
     expect(findActivePublic).not.toHaveBeenCalled()
   })
 

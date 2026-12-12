@@ -31,27 +31,43 @@ flowchart TD
 
 ## Example
 
-The invented names in the local seed data (`migrations/seed/fake_data.sql`, loaded by `docker compose up`); the shape is what real data will follow.
+Real names from the local seed data (`migrations/seed/seed_data.sql`, loaded by `docker compose up`).
 
 ```mermaid
 flowchart TD
     gov([Government of B.C.])
-    gov --> woodlands["Ministry of Woodlands and Rivers (M)"]
-    gov --> wellness["Ministry of Wellness and Recreation (M)"]
+    gov --> forests["Ministry of Forests (M)"]
+    gov --> health["Ministry of Health (M)"]
+    gov --> psel["Ministry of Post-Secondary Education and Labour (M)"]
+    gov --> ecc["Ministry of Education and Child Care (M)"]
 
-    woodlands --> ffs["Forest Fire Service (unit)"]
-    ffs --> p1["Report a forest fire"]
-    ffs --> p2["Fire information line"]
-    ffs --> p3["Fire ban and restrictions line"]
+    forests --> bcws["BC Wildfire Service (unit)"]
+    bcws --> p1["Report a wildfire"]
+    bcws --> p2["Wildfire information line"]
+    bcws --> p3["Burn registration line"]
 
-    wellness --> registry["Life Events Registry line (program, no unit)"]
+    health --> healthlink["HealthLink BC (program, no unit)"]
+    psel --> studentaid["StudentAid BC (program, no unit)"]
+    ecc --> transcripts["Transcripts and certificates (program, no unit)"]
 
     safety{{"Topic: Public safety and emergency services"}} -.-> p1
     safety -.-> p2
     safety -.-> p3
-    recreation{{"Topic: Recreation and outdoors"}} -.-> p3
-    life{{"Topic: Birth, adoption, death, marriage and divorce"}} -.-> registry
+    healthtopic{{"Topic: Health"}} -.-> healthlink
+    education{{"Topic: Education and training"}} -.-> studentaid
+    education -.-> transcripts
 ```
+
+## Seed data
+
+`migrations/seed/seed_data.sql` is generated from public pages on gov.bc.ca, studentaidbc.ca and healthlinkbc.ca fetched on 2026-12-12. Program names, summaries and the urgent and 24-hour flags come from a curated list; contact values are scraped. It holds:
+
+- all 18 ministries, each with its name, description, URL and, where the ministry lists a single general line, a main phone number and email. A ministry that lists several general phones keeps the first one, labelled "Telephone"; the rest wait for ministry offices (GPD-31). Shared Service BC lines and lines listed under a named group (such as a patient relations or TDD line) are left out. A value that is also an office line is left out, except the telephones of Post-Secondary Education and Labour and of Transportation and Infrastructure, each the ministry's single published general line.
+- 10 topics and 21 programs, each owned by its responsible ministry, with labelled contact methods and plain-language search terms. One real unit, the BC Wildfire Service, owns the three wildfire lines.
+- no people. Ministers, deputies and their offices are out of scope until GPD-31.
+- rows named `ZZ Test ...`, which are synthetic: phone numbers 555-0100 to 555-0199 and `.example` emails. They hang only off synthetic organizations and topics, and cover a public organization of another type, non-public, ended and future-dated rows, a three-level unit tree, and a public program under a non-public unit.
+
+The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does. Regenerate it rather than editing it by hand.
 
 ## Tables
 

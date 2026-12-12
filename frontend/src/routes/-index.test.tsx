@@ -3,9 +3,9 @@ import { program, resultsPage } from '@/test/programs'
 import { fakeAuth, withAuth } from '@/test/authContext'
 import { render, screen, userEvent, waitFor } from '@/test-utils'
 import { routeTree } from '@/routeTree.gen'
-import { searchPrograms } from '@/services/programs'
+import { searchDirectory } from '@/services/search'
 
-vi.mock('@/services/programs', () => ({ searchPrograms: vi.fn() }))
+vi.mock('@/services/search', () => ({ searchDirectory: vi.fn() }))
 
 const renderAt = async (url: string) => {
   const history = createMemoryHistory({ initialEntries: [url] })
@@ -17,28 +17,28 @@ const renderAt = async (url: string) => {
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn())
-  vi.mocked(searchPrograms).mockReset()
-  vi.mocked(searchPrograms).mockResolvedValue(resultsPage({ count: 10, total: 23 }))
+  vi.mocked(searchDirectory).mockReset()
+  vi.mocked(searchDirectory).mockResolvedValue(resultsPage({ count: 10, total: 23 }))
 })
 
 describe('the Find a Contact route', () => {
   it('shows the default view and makes no request when the URL has no search', async () => {
     await renderAt('/')
-    expect(searchPrograms).not.toHaveBeenCalled()
+    expect(searchDirectory).not.toHaveBeenCalled()
     expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
   it('reads q and page from the URL', async () => {
-    vi.mocked(searchPrograms).mockResolvedValue(resultsPage({ count: 3, total: 23, page: 3 }))
+    vi.mocked(searchDirectory).mockResolvedValue(resultsPage({ count: 3, total: 23, page: 3 }))
     await renderAt('/?q=fire&page=3')
-    expect(searchPrograms).toHaveBeenCalledWith({ q: 'fire', page: 3 })
+    expect(searchDirectory).toHaveBeenCalledWith({ q: 'fire', page: 3 })
     expect(screen.getByRole('searchbox')).toHaveValue('fire')
   })
 
   it.each(['/?q=811', '/?q=%22811%22'])('searches for a numeric direct link %s', async (url) => {
     await renderAt(url)
-    expect(searchPrograms).toHaveBeenCalledWith({ q: '811', page: 1 })
+    expect(searchDirectory).toHaveBeenCalledWith({ q: '811', page: 1 })
     expect(screen.getByRole('searchbox')).toHaveValue('811')
   })
 
@@ -46,7 +46,7 @@ describe('the Find a Contact route', () => {
     'falls back to the default view for %s',
     async (url) => {
       await renderAt(url)
-      expect(searchPrograms).not.toHaveBeenCalled()
+      expect(searchDirectory).not.toHaveBeenCalled()
       expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
     },
   )
@@ -55,11 +55,11 @@ describe('the Find a Contact route', () => {
     const { router, history } = await renderAt('/?q=fire')
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
-    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'fire', page: 2 }))
+    await waitFor(() => expect(searchDirectory).toHaveBeenLastCalledWith({ q: 'fire', page: 2 }))
     expect(router.state.location.search).toEqual({ q: 'fire', page: 2 })
 
     history.back()
-    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'fire', page: 1 }))
+    await waitFor(() => expect(searchDirectory).toHaveBeenLastCalledWith({ q: 'fire', page: 1 }))
     expect(router.state.location.search).toEqual({ q: 'fire' })
   })
 
@@ -68,8 +68,8 @@ describe('the Find a Contact route', () => {
       ...resultsPage({ count: 0, total: 23, page: 2 }),
       items: [program({ name: 'Page two' })],
     }
-    vi.mocked(searchPrograms).mockResolvedValueOnce(resultsPage({ count: 10, total: 23 }))
-    vi.mocked(searchPrograms).mockResolvedValueOnce(pageTwo)
+    vi.mocked(searchDirectory).mockResolvedValueOnce(resultsPage({ count: 10, total: 23 }))
+    vi.mocked(searchDirectory).mockResolvedValueOnce(pageTwo)
     const { history } = await renderAt('/?q=fire')
     expect(screen.getByRole('article', { name: 'Program 1' })).toBeInTheDocument()
 
@@ -77,14 +77,14 @@ describe('the Find a Contact route', () => {
     expect(await screen.findByRole('article', { name: 'Page two' })).toBeInTheDocument()
 
     let finish!: () => void
-    vi.mocked(searchPrograms).mockImplementationOnce(
+    vi.mocked(searchDirectory).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           finish = () => resolve({ ...pageTwo, page: 1, items: [program({ name: 'Fresh' })] })
         }),
     )
     history.back()
-    await waitFor(() => expect(searchPrograms).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(searchDirectory).toHaveBeenCalledTimes(3))
     expect(screen.queryByRole('article', { name: 'Program 1' })).not.toBeInTheDocument()
 
     finish()
@@ -92,13 +92,13 @@ describe('the Find a Contact route', () => {
   })
 
   it('goes back to page 1 when the search changes', async () => {
-    vi.mocked(searchPrograms).mockResolvedValue(resultsPage({ count: 3, total: 23, page: 3 }))
+    vi.mocked(searchDirectory).mockResolvedValue(resultsPage({ count: 3, total: 23, page: 3 }))
     const { router } = await renderAt('/?q=fire&page=3')
 
     const box = screen.getByRole('searchbox')
     await userEvent.click(box)
     await userEvent.keyboard('{Control>}a{/Control}flood{Enter}')
-    await waitFor(() => expect(searchPrograms).toHaveBeenLastCalledWith({ q: 'flood', page: 1 }))
+    await waitFor(() => expect(searchDirectory).toHaveBeenLastCalledWith({ q: 'flood', page: 1 }))
     expect(router.state.location.search).toEqual({ q: 'flood' })
   })
 
@@ -107,11 +107,11 @@ describe('the Find a Contact route', () => {
     await userEvent.clear(screen.getByRole('searchbox'))
     expect(await screen.findByText('Not sure who to contact?')).toBeInTheDocument()
     expect(router.state.location.search).toEqual({})
-    expect(searchPrograms).toHaveBeenCalledTimes(1)
+    expect(searchDirectory).toHaveBeenCalledTimes(1)
   })
 
   it('shows the error inside the layout when the search fails', async () => {
-    vi.mocked(searchPrograms).mockRejectedValue(new Error('boom'))
+    vi.mocked(searchDirectory).mockRejectedValue(new Error('boom'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const history = createMemoryHistory({ initialEntries: ['/?q=fire'] })
     const auth = fakeAuth({

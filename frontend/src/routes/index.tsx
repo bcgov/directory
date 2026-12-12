@@ -1,18 +1,18 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { PROGRAM_SEARCH_MAX_PAGE, PROGRAM_SEARCH_MAX_QUERY_LENGTH, z } from '@directory/shared'
+import { SEARCH_MAX_PAGE, SEARCH_MAX_QUERY_LENGTH, z } from '@directory/shared'
 import FindContactPage from '@/components/FindContactPage'
 import RouteError from '@/components/RouteError'
-import { searchPrograms } from '@/services/programs'
+import { searchDirectory } from '@/services/search'
 
 const searchParamsSchema = z.object({
   // The router parses ?q=811 as a number, and ?q=true as a boolean.
   q: z
     .union([z.string(), z.number(), z.boolean()])
     .transform(String)
-    .pipe(z.string().trim().max(PROGRAM_SEARCH_MAX_QUERY_LENGTH))
+    .pipe(z.string().trim().max(SEARCH_MAX_QUERY_LENGTH))
     .optional()
     .catch(undefined),
-  page: z.coerce.number().int().min(1).max(PROGRAM_SEARCH_MAX_PAGE).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(SEARCH_MAX_PAGE).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/')({
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/')({
   // The default view needs no data until topic cards arrive (GPD-27), so it makes no request.
   loader: {
     // TODO(GPD-30): search ministries and offices too.
-    handler: ({ deps }) => (deps.q ? searchPrograms(deps) : undefined),
+    handler: ({ deps }) => (deps.q ? searchDirectory(deps) : undefined),
     staleReloadMode: 'blocking',
   },
   component: Index,

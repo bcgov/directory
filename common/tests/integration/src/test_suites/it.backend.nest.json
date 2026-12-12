@@ -30,15 +30,41 @@
     {
       "name": "Program search needs no sign-in",
       "methods": ["GET"],
-      "path": "/api/v1/programs?q=fire",
+      "path": "/api/v1/search?q=fire",
       "headers": { "Accept": "application/json" },
       "data": { "id_field": "id" },
       "assertions": [{ "method": "GET", "status_code": 200 }]
     },
     {
+      "name": "Program search by type needs no sign-in",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=fire&type=program",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{ "method": "GET", "status_code": 200 }]
+    },
+    {
+      "name": "Search rejects an unknown type without echoing it",
+      "methods": ["GET"],
+      "path": "/api/v1/search?type=zzcanaryzz",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 400,
+          "body": {
+            "message": ["type: Invalid input: expected \"program\""],
+            "error": "Bad Request",
+            "statusCode": 400
+          }
+        }
+      ]
+    },
+    {
       "name": "Program search returns the paging envelope",
       "methods": ["GET"],
-      "path": "/api/v1/programs?q=zz-no-such-program-zz",
+      "path": "/api/v1/search?q=zz-no-such-program-zz",
       "headers": { "Accept": "application/json" },
       "data": { "id_field": "id" },
       "assertions": [
@@ -52,7 +78,7 @@
     {
       "name": "Program search rejects page 0 and names the field",
       "methods": ["GET"],
-      "path": "/api/v1/programs?page=0",
+      "path": "/api/v1/search?page=0",
       "headers": { "Accept": "application/json" },
       "data": { "id_field": "id" },
       "assertions": [

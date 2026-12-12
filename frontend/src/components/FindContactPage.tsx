@@ -1,9 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import {
-  PROGRAM_SEARCH_MAX_PAGE,
-  PROGRAM_SEARCH_MAX_QUERY_LENGTH,
-  type ProgramSearchResults,
-} from '@directory/shared'
+import { SEARCH_MAX_PAGE, SEARCH_MAX_QUERY_LENGTH, type SearchResults } from '@directory/shared'
 import { SESSION_EXPIRED_FLAG } from '@/auth/SessionTimeout'
 import Pagination from './Pagination'
 import ProgramCard from './ProgramCard'
@@ -18,7 +14,7 @@ type Props = Readonly<{
   /** The current search, if any. */
   query?: string
   /** Present whenever `query` is. */
-  results?: ProgramSearchResults
+  results?: SearchResults
   onSearch: (query: string) => void
   /** Back to the default view: no search, first page. */
   onReset: () => void
@@ -98,7 +94,7 @@ export default function FindContactPage({
           id="q"
           type="search"
           autoComplete="off"
-          maxLength={PROGRAM_SEARCH_MAX_QUERY_LENGTH}
+          maxLength={SEARCH_MAX_QUERY_LENGTH}
           value={draft}
           onChange={onDraftChange}
           placeholder="Try “tenancy”, “student loans” or a ministry name"
@@ -122,7 +118,7 @@ export default function FindContactPage({
 }
 
 type ListProps = Readonly<{
-  results: ProgramSearchResults
+  results: SearchResults
   onPageChange: (page: number) => void
 }>
 
@@ -130,7 +126,7 @@ type ListProps = Readonly<{
 function ProgramList({ results, onPageChange }: ListProps) {
   const totalPages = Math.min(
     Math.max(1, Math.ceil(results.total / results.pageSize)),
-    PROGRAM_SEARCH_MAX_PAGE,
+    SEARCH_MAX_PAGE,
   )
   return (
     <>

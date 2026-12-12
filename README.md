@@ -128,7 +128,7 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 ### Seed data
 
-`docker compose up` loads `migrations/seed/seed_data.sql` once, through the `seed` service: the 18 ministries, 10 topics and 21 program contact lines, taken from public gov.bc.ca, studentaidbc.ca and healthlinkbc.ca pages on 2026-12-12, and one unit, the BC Wildfire Service. It describes no person. Rows named `ZZ Test ...` are synthetic (phone numbers 555-0100 to 555-0199, `.example` emails) and exercise the non-public, ended and future-dated cases. The file is generated, so don't edit it by hand. Nothing deployed runs it. To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
+`docker compose up` loads `migrations/seed/seed_data.sql` once, through the `seed` service: the 18 ministries, 10 topics and 21 program contact lines, taken from public gov.bc.ca, studentaidbc.ca and healthlinkbc.ca pages on 2026-12-12, and one unit, the BC Wildfire Service. It describes no person. Rows named `ZZ Test ...` are synthetic (phone numbers 555-0100 to 555-0199, `.example` emails) and exercise the non-public, ended and future-dated cases. The file is generated from the public scrape by tooling kept outside the repository; a hand edit must keep the rules: no people, only the reviewed shared emails, and `ZZ Test ...` rows stay synthetic. Nothing deployed runs it. To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
 
 ## Sign-in and sessions
 

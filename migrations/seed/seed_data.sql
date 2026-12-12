@@ -1,5 +1,5 @@
--- Generated: regenerate, don't edit by hand. Seed data for local Docker only; nothing deployed loads it. Holds no people.
--- Rows named "ZZ Test ..." are synthetic (555-01xx phones, .example emails); the rest come from public gov.bc.ca, studentaidbc.ca and healthlinkbc.ca pages (fetched 2026-12-12).
+-- Seed data for local Docker only; nothing deployed loads it. No people. Generated from the public scrape (gov.bc.ca, studentaidbc.ca and healthlinkbc.ca, fetched 2026-12-12) by tooling kept outside this repository.
+-- A hand edit must keep the rules: no people, only the reviewed shared emails, and "ZZ Test ..." rows stay synthetic (555-01xx phones, .example emails).
 -- Runs once: the guard checks one marker row (Ministry of Agriculture). If a load stops part way, reset with `docker compose down -v`.
 \set ON_ERROR_STOP on
 

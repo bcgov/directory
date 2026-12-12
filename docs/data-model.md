@@ -67,7 +67,7 @@ flowchart TD
 - no people. Ministers, deputies and their offices are out of scope until GPD-31.
 - rows named `ZZ Test ...`, which are synthetic: phone numbers 555-0100 to 555-0199 and `.example` emails. They hang only off synthetic organizations and topics, and cover a public organization of another type, non-public, ended and future-dated rows, a three-level unit tree, and a public program under a non-public unit.
 
-The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does. Regenerate it rather than editing it by hand.
+The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does. The file is generated from the public scrape by tooling kept outside the repository; a hand edit must keep the rules: no people, only the reviewed shared emails, and `ZZ Test ...` rows stay synthetic.
 
 ## Tables
 

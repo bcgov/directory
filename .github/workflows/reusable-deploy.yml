@@ -121,11 +121,13 @@ jobs:
           # every API call is refused.
           - name: backend
             file: backend/openshift.deploy.yml
+            overwrite: true
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"
               -p KEYCLOAK_ISSUER_URI="${{ vars.KEYCLOAK_ISSUER_URI || 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard' }}"
               -p KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
           - name: frontend
             file: frontend/openshift.deploy.yml
+            overwrite: true
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"
               -p SLOT="${{ inputs.slot || inputs.target }}"
               -p VITE_KEYCLOAK_URL="${{ vars.KEYCLOAK_ISSUER_URI || 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard' }}"
@@ -140,8 +142,9 @@ jobs:
           oc_namespace: ${{ secrets.oc_namespace }}
           oc_server: ${{ vars.oc_server }}
           oc_token: ${{ secrets.oc_token }}
-          # oc create (skip what exists) for the database; oc apply otherwise
-          overwrite: ${{ matrix.overwrite != false }}
+          # Explicit per entry: expressions coerce a missing key (null) and false
+          # alike, so a default here would silently create-only.
+          overwrite: ${{ matrix.overwrite }}
           debug: true
           parameters: -p ZONE="${{ inputs.target }}"
             -p NAME="${{ github.event.repository.name }}"

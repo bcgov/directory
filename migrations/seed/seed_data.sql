@@ -1,7 +1,5 @@
--- Seed data for local Docker only; nothing deployed loads it. Generated: regenerate, don't edit by hand.
--- Real rows come from public gov.bc.ca, studentaidbc.ca and healthlinkbc.ca pages (fetched 2026-12-12). Ministry names, descriptions and contact values are scraped;
--- program names, summaries and the urgent and 24-hour flags come from a curated list. No people.
--- Rows named "ZZ Test ..." are synthetic (555-01xx phones, .example emails) and exercise the visibility and date filters.
+-- Generated: regenerate, don't edit by hand. Seed data for local Docker only; nothing deployed loads it. Holds no people.
+-- Rows named "ZZ Test ..." are synthetic (555-01xx phones, .example emails); the rest come from public gov.bc.ca, studentaidbc.ca and healthlinkbc.ca pages (fetched 2026-12-12).
 -- Runs once: the guard checks one marker row (Ministry of Agriculture). If a load stops part way, reset with `docker compose down -v`.
 \set ON_ERROR_STOP on
 

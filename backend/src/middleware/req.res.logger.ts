@@ -3,7 +3,8 @@ import type { NestMiddleware } from '@nestjs/common'
 import { Injectable, Logger } from '@nestjs/common'
 
 // Search text is kept out of the logs until the privacy impact assessment decides otherwise (GPD-22).
-const QUERY_STRING_HIDDEN_PREFIXES = ['/api/v1/programs']
+// The retired /programs path stays so a stale link's query string is still kept out on its 404.
+const QUERY_STRING_HIDDEN_PREFIXES = ['/api/v1/search', '/api/v1/programs']
 
 const loggedUrl = (originalUrl: string) => {
   const path = originalUrl.split('?')[0] ?? originalUrl

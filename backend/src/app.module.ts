@@ -1,6 +1,6 @@
 import type { MiddlewareConsumer } from '@nestjs/common'
 import { Module, RequestMethod } from '@nestjs/common'
-import { APP_INTERCEPTOR } from '@nestjs/core'
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
 import { ConfigModule } from '@nestjs/config'
 import { TerminusModule } from '@nestjs/terminus'
 import { HTTPLoggerMiddleware } from './middleware/req.res.logger'
@@ -11,7 +11,8 @@ import { MetricsController } from './metrics.controller'
 import { HealthController } from './health.controller'
 import { AuthModule } from './auth/auth.module'
 import { MeModule } from './me/me.module'
-import { ProgramsModule } from './programs/programs.module'
+import { SearchModule } from './search/search.module'
+import { NotFoundFilter } from './common/not-found.filter'
 import { ZodResponseInterceptor } from './common/zod/zod-response.interceptor'
 
 @Module({
@@ -21,10 +22,14 @@ import { ZodResponseInterceptor } from './common/zod/zod-response.interceptor'
     PrismaModule,
     AuthModule,
     MeModule,
-    ProgramsModule,
+    SearchModule,
   ],
   controllers: [AppController, MetricsController, HealthController],
-  providers: [AppService, { provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor }],
+  providers: [
+    AppService,
+    { provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor },
+    { provide: APP_FILTER, useClass: NotFoundFilter },
+  ],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {

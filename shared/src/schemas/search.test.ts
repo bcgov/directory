@@ -1,0 +1,109 @@
+import { ApiContractError, parseWithSchema } from '../parse.js'
+import {
+  SEARCH_MAX_PAGE,
+  SEARCH_MAX_QUERY_LENGTH,
+  SEARCH_PAGE_SIZE,
+  searchQuerySchema,
+  searchResultSchema,
+  searchResultsSchema,
+  searchResultTypeSchema,
+} from './search.js'
+
+const program = {
+  type: 'program' as const,
+  publicId: '3f2b8c1e-6a4d-4c1a-9d0e-5b7a1c2d3e4f',
+  name: 'Wellness crisis line',
+  description: 'Support for mental health crises.',
+  organizationName: 'Ministry of Wellness and Recreation',
+  urgent: true,
+  available24h: false,
+  contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
+}
+
+describe('searchQuerySchema', () => {
+  it('defaults to an empty query on page 1 and searches every type', () => {
+    expect(searchQuerySchema.parse({})).toEqual({ q: '', page: 1 })
+  })
+
+  it('trims q and coerces page from a string', () => {
+    expect(searchQuerySchema.parse({ q: '  fire ', page: '2' })).toEqual({
+      q: 'fire',
+      page: 2,
+    })
+  })
+
+  it('keeps a known type', () => {
+    expect(searchQuerySchema.parse({ type: 'program' })).toEqual({
+      q: '',
+      type: 'program',
+      page: 1,
+    })
+  })
+
+  it('accepts the longest query and the last page', () => {
+    const q = 'a'.repeat(SEARCH_MAX_QUERY_LENGTH)
+    expect(searchQuerySchema.parse({ q, page: String(SEARCH_MAX_PAGE) })).toEqual({
+      q,
+      page: SEARCH_MAX_PAGE,
+    })
+  })
+
+  it.each([
+    ['a query over the limit', { q: 'a'.repeat(SEARCH_MAX_QUERY_LENGTH + 1) }],
+    ['page 0', { page: '0' }],
+    ['a negative page', { page: '-1' }],
+    ['a fractional page', { page: '1.5' }],
+    ['a non-numeric page', { page: 'abc' }],
+    ['a page past the limit', { page: String(SEARCH_MAX_PAGE + 1) }],
+    ['an unknown type', { type: 'person' }],
+    ['an empty type', { type: '' }],
+    ['a repeated type', { type: ['program', 'program'] }],
+  ])('rejects %s', (_name, input) => {
+    expect(searchQuerySchema.safeParse(input).success).toBe(false)
+  })
+
+  it('does not echo a rejected type in the issue message', () => {
+    const result = searchQuerySchema.safeParse({ type: 'zzcanaryzz' })
+    expect(JSON.stringify(result.error?.issues)).not.toContain('zzcanaryzz')
+  })
+})
+
+describe('searchResultSchema', () => {
+  it('has a member for every result type', () => {
+    for (const type of searchResultTypeSchema.options) {
+      expect(searchResultSchema.options.map((member) => member.shape.type.value)).toContain(type)
+    }
+  })
+
+  it('rejects an item with no type', () => {
+    const { type: _type, ...untyped } = program
+    expect(searchResultSchema.safeParse(untyped).success).toBe(false)
+  })
+
+  it('rejects an item with an unknown type', () => {
+    expect(searchResultSchema.safeParse({ ...program, type: 'person' }).success).toBe(false)
+  })
+
+  it('strips fields it does not declare', () => {
+    expect(searchResultSchema.parse({ ...program, id: 7 })).not.toHaveProperty('id')
+  })
+})
+
+describe('searchResultsSchema', () => {
+  const page = (count: number) => ({
+    items: Array.from({ length: count }, () => program),
+    page: 1,
+    pageSize: SEARCH_PAGE_SIZE,
+    total: count,
+  })
+
+  it('accepts a full page', () => {
+    expect(searchResultsSchema.parse(page(SEARCH_PAGE_SIZE)).items).toHaveLength(SEARCH_PAGE_SIZE)
+  })
+
+  it('rejects more items than a page holds', () => {
+    expect(() => parseWithSchema(searchResultsSchema, page(SEARCH_PAGE_SIZE + 1))).toThrow(
+      ApiContractError,
+    )
+  })
+})

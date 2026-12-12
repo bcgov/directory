@@ -1,20 +1,24 @@
 import { VersioningType, type INestApplication } from '@nestjs/common'
-import { APP_INTERCEPTOR } from '@nestjs/core'
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
 import request from 'supertest'
+import { NotFoundFilter } from '../common/not-found.filter'
 import { ZodResponseInterceptor } from '../common/zod/zod-response.interceptor'
 import { PrismaService } from '../prisma.service'
-import { ProgramsModule } from './programs.module'
-import { ProgramsRepository } from './programs.repository'
+import { ProgramsRepository } from '../programs/programs.repository'
+import { SearchModule } from './search.module'
 
-describe('GET /api/v1/programs', () => {
+describe('GET /api/v1/search', () => {
   let app: INestApplication
   const findActivePublic = vi.fn<ProgramsRepository['findActivePublic']>()
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [ProgramsModule],
-      providers: [{ provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor }],
+      imports: [SearchModule],
+      providers: [
+        { provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor },
+        { provide: APP_FILTER, useClass: NotFoundFilter },
+      ],
     })
       .overrideProvider(ProgramsRepository)
       .useValue({ findActivePublic })
@@ -48,10 +52,11 @@ describe('GET /api/v1/programs', () => {
   })
 
   it('answers without a sign-in', async () => {
-    const response = await request(app.getHttpServer()).get('/api/v1/programs?q=fire').expect(200)
+    const response = await request(app.getHttpServer()).get('/api/v1/search?q=fire').expect(200)
     expect(response.body).toEqual({
       items: [
         {
+          type: 'program',
           publicId: '3f2b8c1e-6a4d-4c1a-9d0e-5b7a1c2d3e4f',
           name: 'Fire information line',
           description: 'Wildfire updates.',
@@ -68,14 +73,32 @@ describe('GET /api/v1/programs', () => {
     expect(findActivePublic).toHaveBeenCalledWith(expect.objectContaining({ text: 'fire' }))
   })
 
+  it('searches programs when the type is program', async () => {
+    const all = await request(app.getHttpServer()).get('/api/v1/search?q=fire').expect(200)
+    const programs = await request(app.getHttpServer())
+      .get('/api/v1/search?q=fire&type=program')
+      .expect(200)
+    expect(programs.body).toEqual(all.body)
+    expect(findActivePublic).toHaveBeenCalledTimes(2)
+    expect(findActivePublic).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'fire' }))
+  })
+
+  it('no longer serves the retired programs path', async () => {
+    await request(app.getHttpServer()).get('/api/v1/programs?q=fire').expect(404)
+    expect(findActivePublic).not.toHaveBeenCalled()
+  })
+
   const longQuery = 'zzcanaryzz'.padEnd(101, 'z')
   it.each([
     ['a page below 1', 'page=-424242', '424242'],
     ['a non-numeric page', 'page=abc', 'abc'],
     ['a 101-character q', `q=${longQuery}`, 'zzcanaryzz'],
     ['a repeated q', 'q=repeatcanary1&q=repeatcanary2', 'repeatcanary'],
+    ['an unknown type', 'type=zzcanaryzz', 'zzcanaryzz'],
+    ['a repeated type', 'type=program&type=zzcanaryzz', 'zzcanaryzz'],
+    ['an empty type', 'type=', 'type='],
   ])('rejects %s with a 400 that does not echo it', async (_name, query, canary) => {
-    const response = await request(app.getHttpServer()).get(`/api/v1/programs?${query}`).expect(400)
+    const response = await request(app.getHttpServer()).get(`/api/v1/search?${query}`).expect(400)
     expect(findActivePublic).not.toHaveBeenCalled()
     expect(JSON.stringify(response.body)).not.toContain(canary)
   })

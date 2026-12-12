@@ -1,5 +1,5 @@
 import { ApiContractError, parseWithSchema } from './parse.js'
-import { programSearchQuerySchema, sessionUserSchema } from './index.js'
+import { searchQuerySchema, sessionUserSchema } from './index.js'
 
 describe('parseWithSchema', () => {
   it('returns the parsed value and strips unknown keys', () => {
@@ -19,7 +19,7 @@ describe('parseWithSchema', () => {
   })
 
   it('applies defaults', () => {
-    expect(parseWithSchema(programSearchQuerySchema, {})).toEqual({ q: '', page: 1 })
+    expect(parseWithSchema(searchQuerySchema, {})).toEqual({ q: '', page: 1 })
   })
 
   it('throws ApiContractError naming the failing path', () => {

@@ -1,6 +1,6 @@
-import { PROGRAM_SEARCH_PAGE_SIZE } from '@directory/shared'
-import type { ProgramRow, ProgramsRepository } from './programs.repository'
-import { ProgramsService } from './programs.service'
+import { SEARCH_PAGE_SIZE } from '@directory/shared'
+import type { ProgramRow, ProgramsRepository } from '../programs/programs.repository'
+import { SearchService } from './search.service'
 
 const row: ProgramRow & { id: number; organizationId: number } = {
   id: 7,
@@ -14,9 +14,9 @@ const row: ProgramRow & { id: number; organizationId: number } = {
   contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
 }
 
-describe('ProgramsService', () => {
+describe('SearchService', () => {
   const findActivePublic = vi.fn<ProgramsRepository['findActivePublic']>()
-  const service = new ProgramsService({ findActivePublic } as unknown as ProgramsRepository)
+  const service = new SearchService({ findActivePublic } as unknown as ProgramsRepository)
 
   beforeEach(() => {
     findActivePublic.mockReset()
@@ -33,9 +33,11 @@ describe('ProgramsService', () => {
       'name',
       'organizationName',
       'publicId',
+      'type',
       'urgent',
     ])
     expect(items[0]).toEqual({
+      type: 'program',
       publicId: row.publicId,
       name: row.name,
       description: row.description,
@@ -50,10 +52,10 @@ describe('ProgramsService', () => {
     const results = await service.search({ q: 'fire', page: 3 })
     expect(findActivePublic).toHaveBeenCalledWith({
       text: 'fire',
-      skip: 2 * PROGRAM_SEARCH_PAGE_SIZE,
-      take: PROGRAM_SEARCH_PAGE_SIZE,
+      skip: 2 * SEARCH_PAGE_SIZE,
+      take: SEARCH_PAGE_SIZE,
     })
-    expect(results).toMatchObject({ page: 3, pageSize: PROGRAM_SEARCH_PAGE_SIZE, total: 23 })
+    expect(results).toMatchObject({ page: 3, pageSize: SEARCH_PAGE_SIZE, total: 23 })
   })
 
   it('asks for every program when there is no search text', async () => {
@@ -61,7 +63,7 @@ describe('ProgramsService', () => {
     expect(findActivePublic).toHaveBeenCalledWith({
       text: undefined,
       skip: 0,
-      take: PROGRAM_SEARCH_PAGE_SIZE,
+      take: SEARCH_PAGE_SIZE,
     })
   })
 })

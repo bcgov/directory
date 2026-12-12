@@ -6,12 +6,12 @@ import {
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { lastValueFrom, of } from 'rxjs'
-import { programSearchQuerySchema, sessionUserSchema } from '@directory/shared'
+import { searchQuerySchema, sessionUserSchema } from '@directory/shared'
 import { ZodValidationPipe } from './zod-validation.pipe'
 import { ZodResponse, ZodResponseInterceptor } from './zod-response.interceptor'
 
 describe('ZodValidationPipe', () => {
-  const pipe = new ZodValidationPipe(programSearchQuerySchema)
+  const pipe = new ZodValidationPipe(searchQuerySchema)
 
   it('returns the parsed value', () => {
     expect(pipe.transform({ q: '  tenancy ' })).toEqual({ q: 'tenancy', page: 1 })

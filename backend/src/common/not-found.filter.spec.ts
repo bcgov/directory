@@ -20,7 +20,7 @@ describe('NotFoundFilter', () => {
   afterAll(() => app.close())
 
   it.each([
-    '/api/v1/programs?q=zzcanaryzz',
+    '/api/v1/zzcanaryzz?q=zzcanaryzz',
     '/api/zzcanaryzz/unknown?q=zzcanaryzz',
     '/api/v2/zzcanaryzz?q=zzcanaryzz',
   ])('answers %s without echoing the URL', async (url) => {

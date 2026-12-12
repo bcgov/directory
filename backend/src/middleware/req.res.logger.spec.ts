@@ -39,6 +39,9 @@ describe('HTTPLoggerMiddleware', () => {
 
   it.each([
     ['an absolute-form target', 'http://x/api/v1/search?q=zzcanaryzz'],
+    ['an absolute-form target with no host', 'http:///api/v1/search?q=zzcanaryzz'],
+    ['an https target with no host', 'https:///api/v1/search?q=zzcanaryzz'],
+    ['a no-host target for an unknown route', 'http:///api/v1/zz?q=zzcanaryzz'],
     ['a doubled slash', '/api/v1//search?q=zzcanaryzz'],
     ['a leading doubled slash', '//api/v1/search?q=zzcanaryzz'],
     ['a dot segment', '/api/v1/./search?q=zzcanaryzz'],
@@ -64,6 +67,10 @@ describe('HTTPLoggerMiddleware', () => {
 
   it('does not treat /apix as an api path', () => {
     expect(logLine('/apix?x=1')).toBe(`GET /apix?x=1 200 100 - Test User Agent`)
+  })
+
+  it('logs an absolute-form target without its query string', () => {
+    expect(logLine('http://x/healthz?x=1')).toBe(`GET http://x/healthz 200 100 - Test User Agent`)
   })
 
   it('keeps the query string outside /api', () => {

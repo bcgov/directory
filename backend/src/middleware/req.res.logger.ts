@@ -4,10 +4,11 @@ import { Injectable, Logger } from '@nestjs/common'
 
 const isApiPath = (path: string) => /^\/api(\/|$)/.test(path.replace(/\/{2,}/g, '/').toLowerCase())
 
-// ADR 0009 fails closed: no /api query string is logged, whatever the path variant, so search
-// text stays out of the logs until the privacy impact assessment decides (GPD-22).
+// ADR 0009 fails closed: search text stays out of the logs until the privacy impact assessment
+// decides (GPD-22). Drop the query of any /api path, of any target not in origin form, and of any URL that won't parse.
 const loggedUrl = (originalUrl: string) => {
   const beforeQuery = originalUrl.split('?')[0] ?? originalUrl
+  if (!originalUrl.startsWith('/')) return beforeQuery
   try {
     const parsedPath = new URL(originalUrl, 'http://localhost').pathname
     const underApi = [parsedPath, beforeQuery].some((path) => isApiPath(decodeURIComponent(path)))

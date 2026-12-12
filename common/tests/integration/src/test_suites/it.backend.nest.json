@@ -44,6 +44,20 @@
       "assertions": [{ "method": "GET", "status_code": 200 }]
     },
     {
+      "name": "An unknown API path answers 404 without echoing the URL",
+      "methods": ["GET"],
+      "path": "/api/v1/zzcanaryzz?q=zzcanaryzz",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 404,
+          "body": { "statusCode": 404, "message": "Not Found" }
+        }
+      ]
+    },
+    {
       "name": "Search rejects an unknown type without echoing it",
       "methods": ["GET"],
       "path": "/api/v1/search?type=zzcanaryzz",

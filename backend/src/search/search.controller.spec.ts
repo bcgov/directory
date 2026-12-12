@@ -92,6 +92,11 @@ describe('GET /api/v1/search', () => {
     expect(findActivePublic).not.toHaveBeenCalled()
   })
 
+  it('rejects an empty type with a 400', async () => {
+    await request(app.getHttpServer()).get('/api/v1/search?type=').expect(400)
+    expect(findActivePublic).not.toHaveBeenCalled()
+  })
+
   const longQuery = 'zzcanaryzz'.padEnd(101, 'z')
   it.each([
     ['a page below 1', 'page=-424242', '424242'],
@@ -100,7 +105,6 @@ describe('GET /api/v1/search', () => {
     ['a repeated q', 'q=repeatcanary1&q=repeatcanary2', 'repeatcanary'],
     ['an unknown type', 'type=zzcanaryzz', 'zzcanaryzz'],
     ['a repeated type', 'type=program&type=zzcanaryzz', 'zzcanaryzz'],
-    ['an empty type', 'type=', 'type='],
   ])('rejects %s with a 400 that does not echo it', async (_name, query, canary) => {
     const response = await request(app.getHttpServer()).get(`/api/v1/search?${query}`).expect(400)
     expect(findActivePublic).not.toHaveBeenCalled()

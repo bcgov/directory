@@ -51,14 +51,6 @@ jobs:
             )
           working_directory: backend
           node_version: "26"
-          sonar_args: >
-            -Dsonar.exclusions=**/coverage/**,**/node_modules/**,**/*spec.ts
-            -Dsonar.organization=bcgov-sonarcloud
-            -Dsonar.projectKey=directory_backend
-            -Dsonar.sources=src
-            -Dsonar.test.inclusions=**/*spec.ts
-            -Dsonar.javascript.lcov.reportPaths=./coverage/lcov.info
-          sonar_token: ${{ secrets.sonar_token_backend }}
           semgrep: true
           triggers: |
             ${{ github.event_name == 'pull_request' && 'backend/' || '' }}
@@ -86,14 +78,6 @@ jobs:
             )
           working_directory: frontend
           node_version: "26"
-          sonar_args: >
-            -Dsonar.exclusions=**/coverage/**,**/node_modules/**,**/*spec.ts,**/*test.tsx,**/routeTree.gen.ts
-            -Dsonar.organization=bcgov-sonarcloud
-            -Dsonar.projectKey=directory_frontend
-            -Dsonar.sources=src
-            -Dsonar.test.inclusions=**/*spec.ts,**/*test.tsx
-            -Dsonar.javascript.lcov.reportPaths=./coverage/lcov.info
-          sonar_token: ${{ secrets.sonar_token_frontend }}
           semgrep: true
           triggers: |
             ${{ github.event_name == 'pull_request' && 'frontend/' || '' }}

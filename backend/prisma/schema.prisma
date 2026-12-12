@@ -58,6 +58,7 @@ model Organization {
 
   organizationType    OrganizationType     @relation(fields: [organizationTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
   organizationalUnits OrganizationalUnit[]
+  programs            Program[]
 
   @@index([endDate])
   @@map("organization")
@@ -105,6 +106,7 @@ model OrganizationalUnit {
   // and parent: null matches no rows.
   parent       OrganizationalUnit?  @relation("OrganizationalUnitTree", fields: [parentId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
   children     OrganizationalUnit[] @relation("OrganizationalUnitTree")
+  programs     Program[]
 
   @@unique([id, organizationId])
   @@index([organizationId])
@@ -112,5 +114,108 @@ model OrganizationalUnit {
   @@index([organizationalUnitCode])
   @@index([endDate])
   @@map("organizational_unit")
+  @@schema("directory")
+}
+
+model Topic {
+  id            Int       @id @default(autoincrement())
+  publicId      String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  name          String
+  effectiveDate DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate       DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  searchTerms TopicSearchTerm[]
+  programs    ProgramTopic[]
+
+  @@index([endDate])
+  @@map("topic")
+  @@schema("directory")
+}
+
+model TopicSearchTerm {
+  topicId   Int      @map("topic_id")
+  term      String
+  createdAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([topicId, term])
+  @@map("topic_search_term")
+  @@schema("directory")
+}
+
+model Program {
+  id                   Int       @id @default(autoincrement())
+  publicId             String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationId       Int       @map("organization_id")
+  organizationalUnitId Int?      @map("organizational_unit_id")
+  name                 String
+  description          String
+  isUrgent             Boolean   @default(false) @map("is_urgent")
+  isAvailable24h       Boolean   @default(false) @map("is_available_24h")
+  entryIsPublic        Boolean   @default(false) @map("entry_is_public")
+  effectiveDate        DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate              DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization       Organization           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Shares organizationId, so connect/disconnect has the side effects noted on OrganizationalUnit.parent.
+  organizationalUnit OrganizationalUnit?    @relation(fields: [organizationalUnitId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  topics             ProgramTopic[]
+  contactMethods     ProgramContactMethod[]
+  searchTerms        ProgramSearchTerm[]
+
+  @@index([organizationId])
+  @@index([organizationalUnitId])
+  @@index([endDate])
+  @@map("program")
+  @@schema("directory")
+}
+
+model ProgramTopic {
+  programId Int      @map("program_id")
+  topicId   Int      @map("topic_id")
+  createdAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  program Program @relation(fields: [programId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  topic   Topic   @relation(fields: [topicId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([programId, topicId])
+  @@index([topicId])
+  @@map("program_topic")
+  @@schema("directory")
+}
+
+model ProgramContactMethod {
+  id           Int      @id @default(autoincrement())
+  programId    Int      @map("program_id")
+  label        String
+  value        String
+  displayOrder Int      @map("display_order")
+  createdAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  program Program @relation(fields: [programId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([programId, displayOrder])
+  @@map("program_contact_method")
+  @@schema("directory")
+}
+
+model ProgramSearchTerm {
+  programId Int      @map("program_id")
+  term      String
+  createdAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  program Program @relation(fields: [programId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([programId, term])
+  @@map("program_search_term")
   @@schema("directory")
 }

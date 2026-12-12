@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional starter tables (`organization`, `organizational_unit` and the `organization_type` lookup) exist; the rest of the data model is being designed separately. The API has not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local Docker development. People and the API have not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables: `organization`, `organizational_unit` and the `organization_type` lookup. |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and a fake data script for local Docker only (`seed/`). |
 | `common/` | OpenShift templates for the Patroni database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -52,7 +52,7 @@ docker compose up
 
 - Frontend: http://localhost:3000
 - Backend: http://localhost:3001/api (Swagger at `/api/docs`)
-- PostgreSQL on port 5432, migrated by Flyway on start-up
+- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with fake ministries, programs and contact lines (see [Seed data](#seed-data)).
 
 Add `--profile caddy` to also serve the production frontend image at http://localhost:3005, or `--profile schemaspy` to document the schema into `./output`.
 
@@ -125,6 +125,10 @@ The only difference it should report is the removed `flyway_schema_history` tabl
 How public records are identified in the API is set by [ADR 0018](docs/adr/0018-public-identifiers.md); how they are ended instead of deleted, by [ADR 0019](docs/adr/0019-effective-dating-no-deletes.md).
 
 How organizations, units and programs fit together is drawn in [docs/data-model.md](docs/data-model.md); for the table layout, run the SchemaSpy profile.
+
+### Seed data
+
+`docker compose up` loads invented ministries, units, topics and programs from `migrations/seed/fake_data.sql` once, through the `seed` service (made-up names, phone numbers 555-0100 to 555-0199, `.example` emails). Nothing deployed runs it. To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
 
 ## Sign-in and sessions
 

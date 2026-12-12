@@ -37,6 +37,17 @@ services:
       database:
         condition: service_healthy
 
+  seed:
+    image: postgis/postgis:17-3.4
+    container_name: seed
+    command: psql -h database -U postgres -d postgres -f /seed/fake_data.sql
+    volumes: ["./migrations/seed:/seed:ro"]
+    environment:
+      PGPASSWORD: *POSTGRES_PASSWORD
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
   schemaspy:
     image: schemaspy/schemaspy:7.0.2
     profiles: ["schemaspy"]
@@ -50,8 +61,8 @@ services:
   backend:
     container_name: backend
     depends_on:
-      migrations:
-        condition: service_started
+      seed:
+        condition: service_completed_successfully
     # npm i also builds ../shared (postinstall)
     entrypoint: sh -c "npm i && npm run start:dev"
     environment:

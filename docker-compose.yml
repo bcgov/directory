@@ -14,7 +14,7 @@ x-postgres-vars: &postgres-vars
 
 services:
   database:
-    image: postgis/postgis:17-3.4 # if using crunchy , make sure to align with crunchy version, currently it is at 16 and postgis 3.3
+    image: postgres:17 # matches the PostgreSQL major version of the OpenShift Spilo image (ghcr.io/bcgov/sso-spilo-17)
     container_name: database
     environment:
       <<: *postgres-vars
@@ -38,7 +38,7 @@ services:
         condition: service_healthy
 
   seed:
-    image: postgis/postgis:17-3.4
+    image: postgres:17
     container_name: seed
     command: psql -h database -U postgres -d postgres -f /seed/seed_data.sql
     volumes: ["./migrations/seed:/seed:ro"]

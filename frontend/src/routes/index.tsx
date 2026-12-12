@@ -37,7 +37,6 @@ function Index() {
 
   return (
     <FindContactPage
-      key={q ?? ''}
       query={q}
       results={results}
       onSearch={(query) => void navigate({ search: { q: query } })}

@@ -6,12 +6,8 @@ import ProgramCard from './ProgramCard'
 
 export const SERVICE_BC_PHONE = '1-800-663-7867'
 
-/**
- * Render with `key={query}` so the search box resets when the URL changes
- * underneath it (Back, the logo).
- */
 type Props = Readonly<{
-  /** The current search, if any. */
+  /** The committed search, if any. The box follows it when the URL changes (Back, the logo). */
   query?: string
   /** Present whenever `query` is. */
   results?: SearchResults
@@ -52,19 +48,40 @@ export default function FindContactPage({
   onPageChange,
 }: Props) {
   const [draft, setDraft] = useState(query)
+  // A search submitted from here whose results have not arrived, so `query` has not changed yet.
+  const [pending, setPending] = useState<string>()
+  const [seenQuery, setSeenQuery] = useState(query)
   const sessionExpired = useSessionExpiredNotice()
 
-  // Clearing the box leaves the search; typing is submit-only, so nothing searches as you type.
+  // The box stays mounted, so it follows `query` itself, except when `query` is the search just
+  // submitted: the user may have typed on since.
+  if (query !== seenQuery) {
+    setSeenQuery(query)
+    setPending(undefined)
+    if (query !== pending) setDraft(query)
+  }
+
+  // Clearing the box leaves the search, committed or pending; typing is submit-only, so nothing
+  // searches as you type.
   const onDraftChange = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.target.value
     setDraft(next)
-    if (query && draft && !next) onReset()
+    if ((query || pending) && draft && !next) {
+      setPending(undefined)
+      onReset()
+    }
   }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (draft.trim()) onSearch(draft.trim())
-    else onReset()
+    const text = draft.trim()
+    if (text) {
+      setPending(text)
+      onSearch(text)
+    } else {
+      setPending(undefined)
+      onReset()
+    }
   }
 
   return (

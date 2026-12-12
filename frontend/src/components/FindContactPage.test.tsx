@@ -79,17 +79,47 @@ describe('FindContactPage', () => {
     expect(h.onPageChange).toHaveBeenCalledWith(2)
   })
 
-  it('submits a trimmed search, and resets on an empty one', async () => {
+  it('submits a trimmed search', async () => {
+    const h = handlers()
+    render(<FindContactPage {...h} />)
+
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Search the directory' }),
+      '  tenancy  {Enter}',
+    )
+    expect(h.onSearch).toHaveBeenCalledWith('tenancy')
+  })
+
+  it('resets when an empty search is submitted', async () => {
+    const h = handlers()
+    render(<FindContactPage {...h} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(h.onReset).toHaveBeenCalledOnce()
+  })
+
+  it('resets when a search is cleared before its results arrive', async () => {
     const h = handlers()
     render(<FindContactPage {...h} />)
     const box = screen.getByRole('searchbox', { name: 'Search the directory' })
 
-    await userEvent.type(box, '  tenancy  {Enter}')
-    expect(h.onSearch).toHaveBeenCalledWith('tenancy')
-
+    await userEvent.type(box, 'tenancy{Enter}')
+    expect(h.onReset).not.toHaveBeenCalled()
     await userEvent.clear(box)
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(h.onReset).toHaveBeenCalledOnce()
+  })
+
+  it('keeps what the user typed after submitting when the results arrive', async () => {
+    const h = handlers()
+    const { rerender } = render(<FindContactPage {...h} />)
+    const box = screen.getByRole('searchbox', { name: 'Search the directory' })
+
+    await userEvent.type(box, 'fire{Enter}')
+    await userEvent.type(box, ' ban')
+    rerender(<FindContactPage query="fire" results={resultsPage()} {...h} />)
+    expect(box).toHaveValue('fire ban')
+
+    rerender(<FindContactPage query="flood" results={resultsPage()} {...h} />)
+    expect(box).toHaveValue('flood')
   })
 
   it('returns to the default view when the search box is cleared', async () => {

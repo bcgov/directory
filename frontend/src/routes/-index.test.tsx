@@ -110,6 +110,52 @@ describe('the Find a Contact route', () => {
     expect(searchDirectory).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps focus in the search box when it is cleared', async () => {
+    await renderAt('/?q=fire')
+    const box = screen.getByRole('searchbox')
+    await userEvent.clear(box)
+    expect(await screen.findByText('Not sure who to contact?')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toBe(box)
+    expect(box).toHaveFocus()
+    await userEvent.keyboard('flood')
+    expect(box).toHaveValue('flood')
+  })
+
+  it('follows the URL when Back changes the search', async () => {
+    const { history } = await renderAt('/?q=fire')
+    const box = screen.getByRole('searchbox')
+    await userEvent.click(box)
+    await userEvent.keyboard('{Control>}a{/Control}flood{Enter}')
+    await waitFor(() => expect(searchDirectory).toHaveBeenLastCalledWith({ q: 'flood', page: 1 }))
+    expect(box).toHaveValue('flood')
+
+    history.back()
+    await waitFor(() => expect(box).toHaveValue('fire'))
+  })
+
+  it('does not bring back a search that was cleared while its results were loading', async () => {
+    const { router } = await renderAt('/')
+    let finish!: () => void
+    vi.mocked(searchDirectory).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(resultsPage({ count: 3, total: 3 }))
+        }),
+    )
+    const box = screen.getByRole('searchbox')
+    await userEvent.type(box, 'fire{Enter}')
+    await waitFor(() => expect(searchDirectory).toHaveBeenCalledTimes(1))
+
+    await userEvent.clear(box)
+    finish()
+
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    await waitFor(() => expect(router.state.status).toBe('idle'))
+    expect(box).toHaveValue('')
+    expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+
   it('shows the error inside the layout when the search fails', async () => {
     vi.mocked(searchDirectory).mockRejectedValue(new Error('boom'))
     vi.spyOn(console, 'error').mockImplementation(() => {})

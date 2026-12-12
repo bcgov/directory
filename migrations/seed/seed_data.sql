@@ -430,7 +430,7 @@ FROM (VALUES
     ('12b31719-f9e9-5b2d-999c-67c073f9dacd', 1, 'Lower Mainland', '604-683-7151'),
     ('12b31719-f9e9-5b2d-999c-67c073f9dacd', 2, 'Elsewhere in B.C.', '1-800-663-7100'),
     ('12b31719-f9e9-5b2d-999c-67c073f9dacd', 3, 'Telephone for the Deaf', '711'),
-    ('12b31719-f9e9-5b2d-999c-67c073f9dacd', 4, 'Email', 'mspenquiries@hibc.gov.bc.ca'),
+    ('12b31719-f9e9-5b2d-999c-67c073f9dacd', 4, 'Email (general questions only)', 'mspenquiries@hibc.gov.bc.ca'),
     ('12b31719-f9e9-5b2d-999c-67c073f9dacd', 5, 'Mail (Health Insurance BC)', 'PO Box 9035 Stn Prov Govt, Victoria BC V8W 9E3'),
     ('12b31719-f9e9-5b2d-999c-67c073f9dacd', 6, 'Mail (Fair PharmaCare Administration)', 'PO Box 9655 Stn Prov Govt, Victoria BC V8W 9P2'),
     ('8aab340c-ffde-54e0-b72d-94bee8382214', 1, 'Victoria', '250-952-1891'),

@@ -5,7 +5,6 @@ import {
   type ProgramSearchResults,
 } from '@directory/shared'
 import { SESSION_EXPIRED_FLAG } from '@/auth/SessionTimeout'
-import { topicCardsPlaceholder } from '@/content/programSearch'
 import Pagination from './Pagination'
 import ProgramCard from './ProgramCard'
 
@@ -154,8 +153,7 @@ function DefaultView() {
           Vancouver.
         </p>
       </div>
-      <h2 className="mt-8 mb-3 text-2xl font-bold">Program contacts</h2>
-      <p>{topicCardsPlaceholder}</p>
+      {/* TODO(GPD-27): topic cards under a "Program contacts" heading. */}
     </>
   )
 }

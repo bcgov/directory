@@ -13,7 +13,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 
 | Area | State |
 |---|---|
-| Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/programs`, 10 per page, with the search and page number in the URL. With no search it shows a placeholder until topic cards arrive (GPD-27). There is no rate limit yet; it must land before real directory data is exposed. |
+| Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/programs`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). There is no rate limit yet; it must land before real directory data is exposed. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
 | Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with fake seed data for local Docker development. The API serves program contacts only (`GET /api/v1/programs`); people, ministries and the other endpoints have not started. |

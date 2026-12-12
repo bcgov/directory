@@ -22,10 +22,10 @@ beforeEach(() => {
 })
 
 describe('the Find a Contact route', () => {
-  it('shows the placeholder and makes no request when the URL has no search', async () => {
+  it('shows the default view and makes no request when the URL has no search', async () => {
     await renderAt('/')
     expect(searchPrograms).not.toHaveBeenCalled()
-    expect(screen.getByText('Topic cards coming in GPD-27')).toBeInTheDocument()
+    expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
@@ -47,7 +47,7 @@ describe('the Find a Contact route', () => {
     async (url) => {
       await renderAt(url)
       expect(searchPrograms).not.toHaveBeenCalled()
-      expect(screen.getByText('Topic cards coming in GPD-27')).toBeInTheDocument()
+      expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
     },
   )
 
@@ -105,7 +105,7 @@ describe('the Find a Contact route', () => {
   it('drops q from the URL when the search box is cleared', async () => {
     const { router } = await renderAt('/?q=fire&page=2')
     await userEvent.clear(screen.getByRole('searchbox'))
-    expect(await screen.findByText('Topic cards coming in GPD-27')).toBeInTheDocument()
+    expect(await screen.findByText('Not sure who to contact?')).toBeInTheDocument()
     expect(router.state.location.search).toEqual({})
     expect(searchPrograms).toHaveBeenCalledTimes(1)
   })

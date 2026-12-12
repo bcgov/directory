@@ -13,8 +13,7 @@ describe('FindContactPage', () => {
       screen.getByRole('heading', { level: 1, name: 'Find the right government contact' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Not sure who to contact?')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Program contacts' })).toBeInTheDocument()
-    expect(screen.getByText('Topic cards coming in GPD-27')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Program contacts' })).not.toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
   })

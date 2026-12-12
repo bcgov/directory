@@ -21,6 +21,7 @@ export const Route = createFileRoute('/')({
   // Blocking, so Back never shows a cached card for a program withdrawn since (ADR 0019).
   // The default view needs no data until topic cards arrive (GPD-27), so it makes no request.
   loader: {
+    // TODO(GPD-30): search ministries and offices too.
     handler: ({ deps }) => (deps.q ? searchPrograms(deps) : undefined),
     staleReloadMode: 'blocking',
   },

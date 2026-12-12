@@ -21,7 +21,6 @@ test.describe('Splash page', () => {
       await expect(sections.getByRole('link', { name })).toBeVisible()
     }
     await expect(page.getByText('Not sure who to contact?')).toBeVisible()
-    await expect(page.getByText('Topic cards coming in GPD-27')).toBeVisible()
   })
 
   test('makes no program request on the default view', async ({ page }) => {
@@ -30,7 +29,7 @@ test.describe('Splash page', () => {
       if (request.url().includes('/api/v1/programs')) requests.push(request.url())
     })
     await page.reload()
-    await expect(page.getByText('Topic cards coming in GPD-27')).toBeVisible()
+    await expect(page.getByText('Not sure who to contact?')).toBeVisible()
     expect(requests).toEqual([])
   })
 
@@ -97,7 +96,7 @@ test.describe('Splash page with the fake seed', () => {
     await page.goto(`${baseURL}?q=fire`)
     await expect(page.getByText('5 results')).toBeVisible()
     await page.getByRole('searchbox', { name: 'Search the directory' }).clear()
-    await expect(page.getByText('Topic cards coming in GPD-27')).toBeVisible()
+    await expect(page.getByText('Not sure who to contact?')).toBeVisible()
     await expect(page).not.toHaveURL(/q=/)
   })
 })

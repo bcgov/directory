@@ -12,7 +12,13 @@ export type SearchResultType = z.infer<typeof searchResultTypeSchema>
 
 /** `GET /api/v1/search` query. No `type` searches every type. */
 export const searchQuerySchema = z.object({
-  q: z.string().trim().max(SEARCH_MAX_QUERY_LENGTH).default(''),
+  // Postgres rejects NUL in text, so it would be a 500 rather than a 400.
+  q: z
+    .string()
+    .trim()
+    .max(SEARCH_MAX_QUERY_LENGTH)
+    .refine((q) => !q.includes('\u0000'), { message: 'Contains an invalid character' })
+    .default(''),
   type: searchResultTypeSchema.optional(),
   page: z.coerce.number().int().min(1).max(SEARCH_MAX_PAGE).default(1),
 })

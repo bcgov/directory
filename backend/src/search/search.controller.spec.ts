@@ -92,6 +92,14 @@ describe('GET /api/v1/search', () => {
     expect(findActivePublic).not.toHaveBeenCalled()
   })
 
+  it('rejects a NUL character in q with a 400 that does not echo it', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/search?q=zzcanaryzz%00test')
+      .expect(400)
+    expect(findActivePublic).not.toHaveBeenCalled()
+    expect(JSON.stringify(response.body)).not.toContain('zzcanaryzz')
+  })
+
   it('rejects an empty type with a 400', async () => {
     await request(app.getHttpServer()).get('/api/v1/search?type=').expect(400)
     expect(findActivePublic).not.toHaveBeenCalled()

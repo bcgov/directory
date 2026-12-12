@@ -62,6 +62,12 @@ describe('searchQuerySchema', () => {
     expect(searchQuerySchema.safeParse(input).success).toBe(false)
   })
 
+  it('rejects a NUL character in q with a fixed message', () => {
+    const result = searchQuerySchema.safeParse({ q: 'zzcanaryzz\u0000x' })
+    expect(result.success).toBe(false)
+    expect(JSON.stringify(result.error?.issues)).not.toContain('zzcanaryzz')
+  })
+
   it('does not echo a rejected type in the issue message', () => {
     const result = searchQuerySchema.safeParse({ type: 'zzcanaryzz' })
     expect(JSON.stringify(result.error?.issues)).not.toContain('zzcanaryzz')

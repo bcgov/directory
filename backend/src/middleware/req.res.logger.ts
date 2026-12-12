@@ -2,17 +2,19 @@ import type { Request, Response, NextFunction } from 'express'
 import type { NestMiddleware } from '@nestjs/common'
 import { Injectable, Logger } from '@nestjs/common'
 
-// Search text is kept out of the logs until the privacy impact assessment decides otherwise (GPD-22).
-// The retired /programs path stays so a stale link's query string is still kept out on its 404.
-const QUERY_STRING_HIDDEN_PREFIXES = ['/api/v1/search', '/api/v1/programs']
+const isApiPath = (path: string) => /^\/api(\/|$)/.test(path.replace(/\/{2,}/g, '/').toLowerCase())
 
+// ADR 0009 fails closed: no /api query string is logged, whatever the path variant, so search
+// text stays out of the logs until the privacy impact assessment decides (GPD-22).
 const loggedUrl = (originalUrl: string) => {
-  const path = originalUrl.split('?')[0] ?? originalUrl
-  // Express matches routes case-insensitively, so the prefix check must too.
-  const lowerPath = path.toLowerCase()
-  return QUERY_STRING_HIDDEN_PREFIXES.some((prefix) => lowerPath.startsWith(prefix))
-    ? path
-    : originalUrl
+  const beforeQuery = originalUrl.split('?')[0] ?? originalUrl
+  try {
+    const parsedPath = new URL(originalUrl, 'http://localhost').pathname
+    const underApi = [parsedPath, beforeQuery].some((path) => isApiPath(decodeURIComponent(path)))
+    return underApi ? beforeQuery : originalUrl
+  } catch {
+    return beforeQuery
+  }
 }
 
 @Injectable()

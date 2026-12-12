@@ -37,19 +37,36 @@ describe('HTTPLoggerMiddleware', () => {
     expect(logLine('/test?x=1')).toBe(`GET /test?x=1 200 100 - Test User Agent`)
   })
 
-  it('drops the query string for search', () => {
-    const line = logLine('/api/v1/search?q=fire&type=program&page=2')
-    expect(line).toBe(`GET /api/v1/search 200 100 - Test User Agent`)
+  it.each([
+    ['an absolute-form target', 'http://x/api/v1/search?q=zzcanaryzz'],
+    ['a doubled slash', '/api/v1//search?q=zzcanaryzz'],
+    ['a leading doubled slash', '//api/v1/search?q=zzcanaryzz'],
+    ['a dot segment', '/api/v1/./search?q=zzcanaryzz'],
+    ['an encoded segment', '/api/v1/%73earch?q=zzcanaryzz'],
+    ['an encoded api segment', '/%61pi/v1/search?q=zzcanaryzz'],
+    ['an unversioned path', '/api/search?q=zzcanaryzz'],
+    ['another version', '/api/v2/search?q=zzcanaryzz'],
+    ['mixed case', '/API/V1/Search?q=zzcanaryzz'],
+    ['the retired programs path', '/api/v1/programs?q=zzcanaryzz'],
+    ['the search path with other parameters', '/api/v1/search?q=zzcanaryzz&type=program&page=2'],
+    ['a malformed escape', '/api/v1/%zz/search?q=zzcanaryzz'],
+  ])('drops the query string for %s', (_name, url) => {
+    const line = logLine(url) as string
+    expect(line).not.toContain('zzcanaryzz')
     expect(line).not.toContain('q=')
   })
 
-  it('drops it for the retired programs path', () => {
-    expect(logLine('/api/v1/programs?q=fire')).toBe(
-      `GET /api/v1/programs 200 100 - Test User Agent`,
+  it('logs the path of a search request', () => {
+    expect(logLine('/api/v1/search?q=fire&type=program&page=2')).toBe(
+      `GET /api/v1/search 200 100 - Test User Agent`,
     )
   })
 
-  it('drops it however the path is cased', () => {
-    expect(logLine('/API/V1/Search?q=fire')).toBe(`GET /API/V1/Search 200 100 - Test User Agent`)
+  it('does not treat /apix as an api path', () => {
+    expect(logLine('/apix?x=1')).toBe(`GET /apix?x=1 200 100 - Test User Agent`)
+  })
+
+  it('keeps the query string outside /api', () => {
+    expect(logLine('/healthz?x=1')).toBe(`GET /healthz?x=1 200 100 - Test User Agent`)
   })
 })

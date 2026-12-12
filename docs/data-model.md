@@ -60,14 +60,13 @@ flowchart TD
 
 ## Seed data
 
-`migrations/seed/seed_data.sql` is generated from public pages on gov.bc.ca, studentaidbc.ca and healthlinkbc.ca fetched on 2026-12-12. Program names, summaries and the urgent and 24-hour flags come from a curated list; contact values are scraped. It holds:
+`migrations/seed/seed_data.sql` is generated from public pages on gov.bc.ca, studentaidbc.ca and healthlinkbc.ca (fetched 2026-12-12) by tooling kept outside the repository. Program names, summaries and the urgent and 24-hour flags come from a curated list; contact values are scraped. It holds:
 
-- all 18 ministries, each with its name, description, URL and, where the ministry lists a single general line, a main phone number and email. A ministry that lists several general phones keeps the first one, labelled "Telephone"; the rest wait for ministry offices (GPD-31). Shared Service BC lines and lines listed under a named group (such as a patient relations or TDD line) are left out. A value that is also an office line is left out, except the telephones of Post-Secondary Education and Labour and of Transportation and Infrastructure, each the ministry's single published general line.
+- all 18 ministries with name, description and URL; a main phone and email only where the ministry lists one general line (two of these are also a deputy minister's office line).
 - 10 topics and 21 programs, each owned by its responsible ministry, with labelled contact methods and plain-language search terms. One real unit, the BC Wildfire Service, owns the three wildfire lines.
-- no people. Ministers, deputies and their offices are out of scope until GPD-31.
-- rows named `ZZ Test ...`, which are synthetic: phone numbers 555-0100 to 555-0199 and `.example` emails. They hang only off synthetic organizations and topics, and cover a public organization of another type, non-public, ended and future-dated rows, a three-level unit tree, and a public program under a non-public unit.
+- rows named `ZZ Test ...` (555-01xx phones, `.example` emails), which exist to exercise the non-public, ended, future-dated and nested-unit cases.
 
-The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does. The file is generated from the public scrape by tooling kept outside the repository; a hand edit must keep the rules: no people, only the reviewed shared emails, and `ZZ Test ...` rows stay synthetic.
+A hand edit must keep the rules: no people (ministers, deputies and their offices wait for GPD-31), only the reviewed shared emails, and `ZZ Test ...` rows stay synthetic. The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does.
 
 ## Tables
 

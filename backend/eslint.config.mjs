@@ -52,9 +52,34 @@ export default tseslint.config(
     plugins: {
       prettier,
     },
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
       ...baseRules,
-      // Additional backend-specific rules can be added here
+      // A promise whose result is not needed is marked `void`; any other must be awaited or handled.
+      '@typescript-eslint/no-floating-promises': 'error',
+    },
+  },
+  // ADR 0007: only repositories (and the Prisma client wrapper) touch Prisma.
+  {
+    files: ['src/**/*.controller.ts', 'src/**/*.service.ts'],
+    ignores: ['src/prisma.service.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/*', '**/generated/prisma/**'],
+              message: 'ADR 0007: only repositories import Prisma. Call a repository instead.',
+            },
+          ],
+        },
+      ],
     },
   },
 );

@@ -57,40 +57,58 @@ test.describe('Splash page', () => {
   })
 })
 
-// The fake seed (migrations/seed/fake_data.sql) is loaded in local Docker only;
+// The seed (migrations/seed/seed_data.sql) is loaded in local Docker only;
 // PR previews and TEST have the tables but no rows.
-test.describe('Splash page with the fake seed', () => {
-  test.skip(process.env.E2E_SEEDED !== 'true', 'needs the fake seed (local Docker)')
+test.describe('Splash page with the seed', () => {
+  test.skip(process.env.E2E_SEEDED !== 'true', 'needs the seed (local Docker)')
 
   // Everything that depends on the seed's rows lives here; nothing below hard-codes them.
+  // "Burn registration line" matches "fire" only through a topic search term.
   const FIRE = {
     query: 'fire',
-    total: 5,
-    names: [
-      'Fire ban and restrictions line',
-      'Fire information line',
-      'Flood hazard reporting line',
-      'Power outage and downed line reporting',
-      'Report a forest fire',
-    ],
-    urgent: ['Flood hazard reporting line', 'Report a forest fire'],
-    available24h: ['Power outage and downed line reporting', 'Report a forest fire'],
+    total: 3,
+    names: ['Burn registration line', 'Report a wildfire', 'Wildfire information line'],
+    urgent: ['Report a wildfire'],
   }
-  const PAGING = { query: 'e', total: 13 }
+  // Every combination of the two flags, in name order. "Transcripts and certificates"
+  // matches "report" only through a search term.
+  const FLAGS = {
+    query: 'report',
+    programs: [
+      { name: 'Report All Poachers and Polluters (RAPP)', urgent: true, available24h: true },
+      { name: 'Report a wildfire', urgent: true, available24h: false },
+      { name: 'Report child abuse or neglect', urgent: true, available24h: true },
+      { name: 'Report tax non-compliance', urgent: false, available24h: true },
+      { name: 'Transcripts and certificates', urgent: false, available24h: false },
+    ],
+  }
+  const PAGING = { query: 'e', total: 23 }
   const totalPages = Math.ceil(PAGING.total / PAGE_SIZE)
   const lastPageCards = PAGING.total - (totalPages - 1) * PAGE_SIZE
   const firstPageCards = Math.min(PAGING.total, PAGE_SIZE)
 
-  test('finds the fire programs, marking the urgent and 24-hour ones', async ({ page }) => {
+  test('finds the fire programs, marking the urgent one', async ({ page }) => {
     await page.goto(`${baseURL}?q=${FIRE.query}`)
     await expect(page.getByText(`${FIRE.total} results`)).toBeVisible()
     await expect(page.getByRole('article').getByRole('heading')).toContainText(FIRE.names)
     await expect(page.locator('article.border-l-danger').getByRole('heading')).toContainText(
       FIRE.urgent,
     )
-    await expect(
-      page.getByRole('article').filter({ hasText: '24 hours' }).getByRole('heading'),
-    ).toContainText(FIRE.available24h)
+  })
+
+  test('shows the urgent edge and the 24-hour badge independently', async ({ page }) => {
+    await page.goto(`${baseURL}?q=${FLAGS.query}`)
+    await expect(page.getByText(`${FLAGS.programs.length} results`)).toBeVisible()
+    await expect(page.getByRole('article').getByRole('heading')).toContainText(
+      FLAGS.programs.map(({ name }) => name),
+    )
+    for (const { name, urgent, available24h } of FLAGS.programs) {
+      const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
+      if (urgent) await expect(card).toHaveClass(/border-l-danger/)
+      else await expect(card).not.toHaveClass(/border-l-danger/)
+      if (available24h) await expect(card).toContainText('24 hours')
+      else await expect(card).not.toContainText('24 hours')
+    }
   })
 
   test('pages through the results, with the page in the URL', async ({ page }) => {

@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { ProgramTopic, SearchResults } from '@directory/shared'
-import { SESSION_EXPIRED_FLAG } from '@/auth/SessionTimeout'
+import { useSessionExpiredNotice } from '@/auth/useSessionExpiredNotice'
 import ProgramCard from './ProgramCard'
 
 export const SERVICE_BC_PHONE = '1-800-663-7867'
@@ -25,28 +25,6 @@ type Props = Readonly<{
 /** "Mary, Sam and Lee" from ["Mary", "Sam", "Lee"]. */
 const listOf = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-
-/**
- * Reads, and clears, the flag SessionTimeout leaves before an inactivity
- * logout, so the notice shows once after the Keycloak round trip.
- */
-const useSessionExpiredNotice = () => {
-  const [expired] = useState(() => {
-    try {
-      return sessionStorage.getItem(SESSION_EXPIRED_FLAG) === '1'
-    } catch {
-      return false
-    }
-  })
-  useEffect(() => {
-    try {
-      sessionStorage.removeItem(SESSION_EXPIRED_FLAG)
-    } catch {
-      /* storage disabled */
-    }
-  }, [])
-  return expired
-}
 
 /** The splash page: search, the Service BC callout, and program contacts by topic. */
 export default function FindContactPage({

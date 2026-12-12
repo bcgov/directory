@@ -1,6 +1,6 @@
 # ADR 0009: Fail Closed and Keep Personal Data Out of Logs
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Deciders:** Directory team
 - **Product team:** B.C. government directory

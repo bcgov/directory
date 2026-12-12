@@ -7,7 +7,10 @@ import SessionTimeout, {
   WARNING_BEFORE_MS,
 } from './SessionTimeout'
 
-const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+const advance = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
 
 describe('formatRemaining', () => {
   it.each([

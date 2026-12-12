@@ -211,6 +211,8 @@ objects:
                           parameters:
                             max_wal_size: 64MB
                             min_wal_size: 32MB
+                            # Spilo's 128MB would let idle WAL fill a small volume
+                            wal_keep_size: 16MB
                     postgresql:
                       parameters:
                         # Keeps bound values (search text) out of the slow-statement log's DETAIL line.

@@ -2,6 +2,7 @@ name: PR
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: ${{ github.event.number }}
@@ -74,6 +75,8 @@ jobs:
 
   deploys:
     name: Deploys (${{ github.event.number }})
+    # Drafts skip the preview; marking one ready for review deploys it
+    if: ${{ !github.event.pull_request.draft }}
     needs: [builds, vars]
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:

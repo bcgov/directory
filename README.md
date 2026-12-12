@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Not started. The data model is being designed separately; the API follows it. |
+| Directory data model and API | Provisional starter tables (`organization`, `organizational_unit` and the `organization_type` lookup) exist; the rest of the data model is being designed separately. The API has not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL. Only a baseline that creates the `directory` schema so far. |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables: `organization`, `organizational_unit` and the `organization_type` lookup. |
 | `common/` | OpenShift templates for the Patroni database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -108,6 +108,23 @@ To add an endpoint:
 1. Add or extend a schema in `shared/src/schemas/` and export it from `shared/src/index.ts`.
 2. In the backend, return it from a handler decorated with `@ZodResponse(schema)`.
 3. In the frontend, fetch it with `apiGet('/v1/...', schema)`.
+
+## Database schema
+
+The Flyway SQL in `migrations/sql/` is the source of truth. A schema change is a new `V<next>__*.sql` file, never an edit to one that has run, plus the matching model in `backend/prisma/schema.prisma`. Nothing runs `prisma migrate` or `db push`; Prisma only generates the client.
+
+Nothing in CI compares the models with the SQL, so check it yourself. Migrate a scratch database with Flyway, then run this in `backend/`:
+
+```bash
+DATABASE_URL='postgresql://postgres:default@localhost:5432/postgres?schema=directory' \
+  npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma
+```
+
+The only difference it should report is the removed `flyway_schema_history` table, which is deliberately not modelled. It does not see check constraints; the migration is the only source for those. The database only defaults `created_at` and `updated_at`: Prisma sets `updated_at` on update, so raw SQL updates must set it themselves.
+
+How public records are identified in the API is set by [ADR 0018](docs/adr/0018-public-identifiers.md); how they are ended instead of deleted, by [ADR 0019](docs/adr/0019-effective-dating-no-deletes.md).
+
+How organizations, units and programs fit together is drawn in [docs/data-model.md](docs/data-model.md); for the table layout, run the SchemaSpy profile.
 
 ## Sign-in and sessions
 

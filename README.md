@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup) and for program contacts (`topic`, `program` and their contact methods and search terms), with seed data from public gov.bc.ca pages for local Docker development. People and the API have not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup), for program contacts (`topic`, `program` and their contact methods and search terms) and for ministry leadership (`position`, `person`, `appointment`, `office`), with seed data from public gov.bc.ca pages for local Docker development. The API has not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units and program contacts (`sql/`), and a seed script of public ministry and program contacts for local Docker only (`seed/`). |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units, program contacts and ministry leadership (`sql/`), and a seed script of public ministry and program contacts for local Docker only (`seed/`). |
 | `common/` | OpenShift templates for the Patroni database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -128,7 +128,7 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 ### Seed data
 
-`docker compose up` loads `migrations/seed/seed_data.sql` once, through the `seed` service: the 18 ministries, 10 topics and 21 real program contact lines, for local Docker only and with no people (details in [docs/data-model.md](docs/data-model.md#seed-data)). To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
+`docker compose up` loads `migrations/seed/seed_data.sql` once, through the `seed` service: the 18 ministries, 10 topics, 21 real program contact lines and the 68 ministry positions with generated people, for local Docker only (details in [docs/data-model.md](docs/data-model.md#seed-data)). To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
 
 ## Sign-in and sessions
 

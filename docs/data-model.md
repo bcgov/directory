@@ -2,7 +2,7 @@
 
 The goal is to help people find contact information for government programs without needing to understand any internal organizational structure. Visitors reach a program by searching its name, description, topics and plain-language terms; the organization hierarchy below records who owns and maintains each program, so a reorganization moves one link and leaves search results unchanged.
 
-How the directory organizes government, from the top down to a program contact. The organization, unit and program tables exist now; all are provisional (GPD-13, GPD-14).
+How the directory organizes government, from the top down to a program contact, and who leads each ministry. The organization, unit, program and leadership tables exist now; all are provisional (GPD-13, GPD-14, GPD-31).
 
 ## Hierarchy
 
@@ -27,6 +27,19 @@ flowchart TD
     program1 --> contact["Contact methods<br/>labelled phone, email, mail …"]
     topic{{"Topic<br/>groups programs across ministries"}} -.-> program1
     topic -.-> program2
+```
+
+Leadership hangs off the same organizations. A position (such as "Minister of Agriculture") belongs to one organization; an appointment links a person to a position for a period, so a change of holder adds a row and leaves the person and the position alone. A position has at most one office at a time, with a mailing address and contact methods; an organization can also have named offices such as General enquiries.
+
+```mermaid
+flowchart TD
+    org["Organization"] --> position["Position<br/>title, type, display order"]
+    position --> appointment["Appointment<br/>effective date, end date, acting flag"]
+    appointment --> person["Person<br/>names only"]
+    position --> office["Office<br/>mailing address"]
+    org -.-> named["Named office<br/>e.g. General enquiries"]
+    office --> methods["Office contact methods<br/>phone, email"]
+    named --> methods
 ```
 
 ## Example
@@ -65,8 +78,11 @@ flowchart TD
 - all 18 ministries with name, description and URL; a main phone and email only where the ministry lists one general line (two of these are also a deputy minister's office line).
 - 10 topics and 21 programs, each owned by its responsible ministry, with labelled contact methods and plain-language search terms. One real unit, the BC Wildfire Service, owns the three wildfire lines.
 - rows named `ZZ Test ...` (555-01xx phones, `.example` emails), which exist to exercise the non-public, ended, future-dated and nested-unit cases.
+- 68 positions across the 18 ministries (18 ministers, 6 ministers of state, 32 deputy ministers, 12 parliamentary secretaries), in the order gov.bc.ca lists them, each held by a generated person from 2026-11-20 with no end date. 34 of them have an office with a mailing address and phone and email contact methods; fax numbers are not seeded. The premier type exists but no premier is seeded. The two titles that start with "Acting" on gov.bc.ca are stored without the word and marked as acting appointments.
 
-A hand edit must keep the rules: no people (ministers, deputies and their offices wait for GPD-31), only the reviewed shared emails, and `ZZ Test ...` rows stay synthetic. The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does.
+The people are generated and never real: names are drawn from fixed pools by a hash of the position, and a name shares no word with any name on the source pages. Office phones, role mailboxes and addresses are the public ones from gov.bc.ca. An email whose local part holds a source-page name is left out (one deputy minister's). The effective date is stored as `2026-11-20 00:00:00-08`, so it is 20 November in UTC and in Victoria whichever clock rules the database knows (the bare date would be 19 November in Victoria).
+
+A hand edit must keep the rules: no real person's name or personal email (only the reviewed shared and role emails), `ZZ Test ...` rows stay synthetic, and the words minister, deputy and parliamentary appear only in position titles and the reviewed office mailboxes. The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does. A database seeded before the ministry positions existed keeps its old seed; `docker compose down -v` reloads it and deletes all local database data.
 
 ## Tables
 
@@ -76,6 +92,12 @@ A hand edit must keep the rules: no people (ministers, deputies and their office
 | `program` | One contact line: name, description, urgent and 24-hour flags, one owning organization and optionally one unit | yes | `effective_date`, `end_date` | never; ended |
 | `topic` | A way in for the public, such as "Housing and tenancy" | yes | `effective_date`, `end_date` | never; ended |
 | `program_topic` | Which topics a program is in | no | no | yes; replaced when the program is edited |
+| `position_type` | The kinds of position: premier, minister, minister of state, deputy minister, parliamentary secretary | no | no | never; a lookup |
+| `position` | A seat in an organization, such as "Minister of Agriculture", with a type, an optional unit and a display order | yes | `effective_date`, `end_date` | never; ended |
+| `person` | A name; GPD-16 adds the employee fields | yes | `effective_date`, `end_date` | never; ended |
+| `appointment` | A person holding a position for a period, with an acting flag; no `end_date` means current | yes | `effective_date`, `end_date` | never; ended |
+| `office` | A position's office, or a named office of an organization, with a mailing address | yes | `effective_date`, `end_date` | never; ended |
+| `office_contact_method` | A labelled phone number or email for an office, in display order | no | no | yes; replaced when the office is edited |
 | `program_contact_method` | A labelled phone number, email or address, in display order | no | no | yes; replaced when the program is edited |
 | `program_search_term`, `topic_search_term` | Plain-language words people search with, such as "birth certificate" | no | no | yes; replaced when the program or topic is edited |
 
@@ -92,4 +114,9 @@ For the columns and keys, generate the SchemaSpy report from the migrations: `do
 - Search terms are stored one per row, lower-case with no leading or trailing whitespace (a check constraint enforces it). The API matches on them but does not return them. How the search runs (matching, ranking, indexes) is left to the program contacts search (GPD-15).
 - Contact methods are a label and a value in display order, as the Find a Contact page shows them. There is no type column yet, so a page tells an email from a phone number by its `@`. `(program_id, display_order)` is unique and not deferrable: replace a program's methods in one transaction rather than swapping positions.
 - `program.description` is required, and `entry_is_public` defaults to false, as on the other tables.
-- Contact methods, search terms and topic links have no dates of their own. They are replaced when their program or topic is edited, and only `program` and `topic` are ended.
+- A position has one holder at a time, acting or not. A database exclusion constraint on `appointment` rejects an overlapping `[effective_date, end_date)` range for the same position, so a successor can start at the instant the predecessor ends. To change holders, end the current appointment and add a new one; the person and the position are untouched. Prisma can't express the constraint, so it exists only in the migration.
+- A position has one current office, and an organization has one current office per name, enforced the same way. An office is either a position's (its name, the position's title plus "'s office", and its organization come from the position and are not stored) or a named office of an organization, never both; a check constraint enforces it. A changed office is ended and a new row added.
+- These constraints need the `btree_gist` extension, created by the V1.3.0 migration in the `public` schema. The local `postgres:17` image has it; on the OpenShift Spilo 17 image it is allowed by the image's extension whitelist, which the first deploy of this migration confirms.
+- The first deputy on a ministry card is the position with the lowest `display_order` among a ministry's current deputy ministers (ties broken by `id`). `display_order` covers every position type in the ministry, in the order gov.bc.ca lists them.
+- Ending a position does not end its appointments or its office; whatever ends the position must end them too.
+- Contact methods, search terms and topic links have no dates of their own. They are replaced when their program, topic or office is edited, and only the dated tables are ended.

@@ -30,13 +30,15 @@ COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 
 # Static files, Caddy and Coraza config, runtime-config entrypoint
 COPY --from=static /app/frontend/dist /srv
+# PROD's robots.txt; the Caddyfile serves it instead of /srv/robots.txt when DEPLOY_ZONE is prod
+COPY frontend/robots.prod.txt /srv-prod/robots.txt
 COPY frontend/Caddyfile /etc/caddy/Caddyfile
 COPY frontend/coraza.conf /etc/caddy/coraza.conf
 COPY frontend/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # OpenShift uses random UIDs in the root group (GID 0)
-RUN chown -R 1001:0 /srv && \
-    chmod -R 755 /srv && \
+RUN chown -R 1001:0 /srv /srv-prod && \
+    chmod -R 755 /srv /srv-prod && \
     chmod 755 /usr/local/bin/docker-entrypoint.sh
 
 # Directories for Coraza WAF and runtime config (emptyDirs replace them in OpenShift)

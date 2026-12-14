@@ -57,10 +57,9 @@ test.describe('Splash page', () => {
   })
 })
 
-// The seed (migrations/seed/seed_data.sql) is loaded in local Docker only;
-// PR previews and TEST have the tables but no rows.
+// The seed (migrations/seed/) is loaded in local Docker, PR previews and TEST (ADR 0020).
 test.describe('Splash page with the seed', () => {
-  test.skip(process.env.E2E_SEEDED !== 'true', 'needs the seed (local Docker)')
+  test.skip(process.env.E2E_SEEDED !== 'true', 'needs the seed (E2E_SEEDED=true)')
 
   // Everything that depends on the seed's rows lives here; nothing below hard-codes them.
   // "Burn registration line" matches "fire" only through a topic search term.

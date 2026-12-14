@@ -94,7 +94,18 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
     ],
   }
   // 19 ministries and offices, then 23 programs, so page 2 holds both types.
-  const PAGING = { query: 'e', ministries: 19, total: 42 }
+  // Names are in order, ministries then programs; page 2 ends with the last office and the first program.
+  const PAGING = {
+    query: 'e',
+    ministries: 19,
+    total: 42,
+    firstCard: {
+      1: 'Ministry of Agriculture',
+      2: 'Ministry of Health',
+      3: 'Crime Victim Assistance Program',
+    } as Record<number, string>,
+    boundary: ['ZZ Test Office', 'Burn registration line'],
+  }
   const totalPages = Math.ceil(PAGING.total / PAGE_SIZE)
   const lastPageCards = PAGING.total - (totalPages - 1) * PAGE_SIZE
   const firstPageCards = Math.min(PAGING.total, PAGE_SIZE)
@@ -172,7 +183,13 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
       await expect(page).toHaveURL(pageUrl(n))
       await expect(page.getByRole('article')).toHaveCount(cardsOn(n))
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(sectionsOn(n))
-      return cardNames()
+      const names = await cardNames()
+      expect(names[0]).toBe(PAGING.firstCard[n])
+      if (n === 2) {
+        const last = PAGING.ministries - PAGE_SIZE
+        expect(names.slice(last - 1, last + 1)).toEqual(PAGING.boundary)
+      }
+      return names
     }
 
     await page.goto(`${baseURL}?q=${PAGING.query}`)
@@ -184,15 +201,12 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
       seen.set(n, await readPage(n))
     }
 
-    // Page 2 is the boundary: its last ministry card is followed by the first program.
     const all = [...seen.values()].flat()
     expect(new Set(all).size).toBe(all.length)
 
     for (const n of [2, 1]) {
       await page.getByRole('button', { name: 'Previous' }).click()
-      const names = await readPage(n)
-      expect(names[0]).toBe(seen.get(n)![0])
-      expect(names).toEqual(seen.get(n))
+      expect(await readPage(n)).toEqual(seen.get(n))
     }
     await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled()
   })

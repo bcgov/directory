@@ -20,6 +20,12 @@ const program = {
   contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
 }
 
+const ministry = {
+  type: 'ministry' as const,
+  publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
+  name: 'Ministry of Wellness and Recreation',
+}
+
 describe('searchQuerySchema', () => {
   it('defaults to an empty query on page 1 and searches every type', () => {
     expect(searchQuerySchema.parse({})).toEqual({ q: '', page: 1 })
@@ -32,12 +38,8 @@ describe('searchQuerySchema', () => {
     })
   })
 
-  it('keeps a known type', () => {
-    expect(searchQuerySchema.parse({ type: 'program' })).toEqual({
-      q: '',
-      type: 'program',
-      page: 1,
-    })
+  it.each(['program', 'ministry'] as const)('keeps the %s type', (type) => {
+    expect(searchQuerySchema.parse({ type })).toEqual({ q: '', type, page: 1 })
   })
 
   it('accepts the longest query and the last page', () => {
@@ -93,6 +95,21 @@ describe('searchResultSchema', () => {
   it('strips fields it does not declare', () => {
     expect(searchResultSchema.parse({ ...program, id: 7 })).not.toHaveProperty('id')
   })
+
+  it('accepts a ministry and strips fields it does not declare', () => {
+    expect(searchResultSchema.parse({ ...ministry, id: 7, organizationCode: 'AF' })).toEqual(
+      ministry,
+    )
+  })
+
+  it('rejects a ministry whose publicId is not a UUID', () => {
+    expect(searchResultSchema.safeParse({ ...ministry, publicId: '7' }).success).toBe(false)
+  })
+
+  it('rejects a ministry with no name', () => {
+    const { name: _name, ...nameless } = ministry
+    expect(searchResultSchema.safeParse(nameless).success).toBe(false)
+  })
 })
 
 describe('searchResultsSchema', () => {
@@ -105,6 +122,19 @@ describe('searchResultsSchema', () => {
 
   it('accepts a full page', () => {
     expect(searchResultsSchema.parse(page(SEARCH_PAGE_SIZE)).items).toHaveLength(SEARCH_PAGE_SIZE)
+  })
+
+  it('accepts a page of both result types', () => {
+    const mixed = {
+      items: [ministry, program],
+      page: 1,
+      pageSize: SEARCH_PAGE_SIZE,
+      total: 2,
+    }
+    expect(searchResultsSchema.parse(mixed).items.map((item) => item.type)).toEqual([
+      'ministry',
+      'program',
+    ])
   })
 
   it('rejects more items than a page holds', () => {

@@ -6,7 +6,7 @@ export const SEARCH_MAX_QUERY_LENGTH = 100
 // Bounds how far a caller can page, and so how much of the directory one client can walk.
 export const SEARCH_MAX_PAGE = 1000
 
-export const searchResultTypeSchema = z.enum(['program'])
+export const searchResultTypeSchema = z.enum(['program', 'ministry'])
 
 export type SearchResultType = z.infer<typeof searchResultTypeSchema>
 
@@ -31,7 +31,19 @@ export const programResultSchema = programContactSchema.extend({
 
 export type ProgramResult = z.infer<typeof programResultSchema>
 
-export const searchResultSchema = z.discriminatedUnion('type', [programResultSchema])
+/** A ministry or office, identified by public id and name only. */
+export const ministryResultSchema = z.object({
+  type: z.literal('ministry'),
+  publicId: z.uuid(),
+  name: z.string(),
+})
+
+export type MinistryResult = z.infer<typeof ministryResultSchema>
+
+export const searchResultSchema = z.discriminatedUnion('type', [
+  programResultSchema,
+  ministryResultSchema,
+])
 
 export type SearchResult = z.infer<typeof searchResultSchema>
 

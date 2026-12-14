@@ -15,6 +15,8 @@ x-postgres-vars: &postgres-vars
 services:
   database:
     image: postgres:17 # matches the PostgreSQL major version of the OpenShift Spilo image (ghcr.io/bcgov/sso-spilo-17)
+    # Bound values (search text) stay out of slow-statement logs, as in common/openshift.database.yml
+    command: postgres -c log_parameter_max_length=0
     container_name: database
     environment:
       <<: *postgres-vars

@@ -13,10 +13,10 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 
 | Area | State |
 |---|---|
-| Splash page ("Find a contact") | Built from the design mock-up. Program contacts come from interim content in `frontend/src/content/programTopics.ts` until the API exists. |
+| Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/search`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). There is no rate limit yet; it must land before real directory data is exposed. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup), for program contacts (`topic`, `program` and their contact methods and search terms) and for ministry leadership (`position`, `person`, `appointment`, `office`), with seed data from public gov.bc.ca pages for local Docker development. The API has not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup), for program contacts (`topic`, `program` and their contact methods and search terms) and for ministry leadership (`position`, `person`, `appointment`, `office`), with seed data from public gov.bc.ca pages for local Docker development. The API serves program contacts only (`GET /api/v1/search`); people, ministries and the other endpoints have not started. |
 
 ## Architecture
 
@@ -101,7 +101,7 @@ Every API request and response is described once, as a Zod schema in `shared/src
 
 `@directory/shared` re-exports `z`, so the apps build schemas with the same Zod instance. Import `z` from `@directory/shared`, not from `zod`.
 
-The program-contact and search schemas are **provisional**. They follow the mock-up so the splash page could be built, and are to be replaced by schemas derived from the agreed data model. The frontend reads directory data only through `src/services/directory.ts`, so the change stays in one place.
+The program-contact schemas (`searchQuerySchema`, `searchResultsSchema`) define `GET /api/v1/search`. The frontend reads program contacts only through `src/services/search.ts`.
 
 To add an endpoint:
 
@@ -209,14 +209,14 @@ The same two values go to the backend (token verification) and the frontend (sig
 | Workflow | Does |
 |---|---|
 | `pr-open.yml` | Builds images, deploys a preview to `<plate>-dev`, runs integration and e2e tests, and comments the preview links. |
-| `analysis.yml` | Lint, format, unit tests with coverage, Sonar and Semgrep for `shared/`, `backend/` and `frontend/`; Trivy. |
+| `analysis.yml` | Lint, format, unit tests with coverage and Semgrep for `shared/`, `backend/` and `frontend/`; Trivy. |
 | `pr-close.yml` | Removes the preview (including its database's PodDisruptionBudget) and promotes images. |
 | `merge.yml` | Deploys TEST and runs the tests there. |
 | `release.yml` | On a published release: tags the release's images, deploys them to PROD, syncs Sysdig alerts, moves `:prod`. |
 | `scheduled.yml` | Purges stale previews, SchemaSpy, ZAP and load tests against TEST. |
 | `cert-keeper.yml` | Keeps the PROD vanity host's certificate valid once `vars.ROUTE_HOST` is set. |
 
-SonarCloud project keys are `directory_backend` and `directory_frontend`. Create those projects (or change the keys) before adding the Sonar tokens.
+SonarCloud analyses every pull request and `main` through its GitHub app (automatic analysis, project `bcgov_directory`), with the default Sonar way rules and quality gate. It needs no workflow step or token.
 
 ## Contributing
 

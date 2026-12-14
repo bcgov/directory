@@ -14,17 +14,17 @@ describe('ZodValidationPipe', () => {
   const pipe = new ZodValidationPipe(searchQuerySchema)
 
   it('returns the parsed value', () => {
-    expect(pipe.transform({ q: '  tenancy ' })).toEqual({ q: 'tenancy' })
+    expect(pipe.transform({ q: '  tenancy ' })).toEqual({ q: 'tenancy', page: 1 })
   })
 
   it('throws a 400 listing each issue', () => {
     try {
-      pipe.transform({ q: '' })
+      pipe.transform({ page: '0' })
       expect.unreachable()
     } catch (error) {
       expect(error).toBeInstanceOf(BadRequestException)
       expect((error as BadRequestException).getResponse()).toMatchObject({
-        message: [expect.stringMatching(/^q: /)],
+        message: [expect.stringMatching(/^page: /)],
       })
     }
   })

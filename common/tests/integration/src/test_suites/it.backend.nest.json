@@ -26,6 +26,86 @@
       "headers": { "Accept": "application/json", "Authorization": "Bearer not.a.token" },
       "data": { "id_field": "id" },
       "assertions": [{ "method": "GET", "status_code": 401 }]
+    },
+    {
+      "name": "Program search needs no sign-in",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=fire",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{ "method": "GET", "status_code": 200 }]
+    },
+    {
+      "name": "Program search by type needs no sign-in",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=fire&type=program",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{ "method": "GET", "status_code": 200 }]
+    },
+    {
+      "name": "An unknown API path answers 404 without echoing the URL",
+      "methods": ["GET"],
+      "path": "/api/v1/zzcanaryzz?q=zzcanaryzz",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 404,
+          "body": { "statusCode": 404, "message": "Not Found" }
+        }
+      ]
+    },
+    {
+      "name": "Search rejects an unknown type without echoing it",
+      "methods": ["GET"],
+      "path": "/api/v1/search?type=zzcanaryzz",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 400,
+          "body": {
+            "message": ["type: Invalid input: expected \"program\""],
+            "error": "Bad Request",
+            "statusCode": 400
+          }
+        }
+      ]
+    },
+    {
+      "name": "Program search returns the paging envelope",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=zz-no-such-program-zz",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 200,
+          "body": { "items": [], "page": 1, "pageSize": 10, "total": 0 }
+        }
+      ]
+    },
+    {
+      "name": "Program search rejects page 0 and names the field",
+      "methods": ["GET"],
+      "path": "/api/v1/search?page=0",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 400,
+          "body": {
+            "message": ["page: Too small: expected number to be >=1"],
+            "error": "Bad Request",
+            "statusCode": 400
+          }
+        }
+      ]
     }
   ]
 }

@@ -32,6 +32,59 @@ describe('FindContactPage', () => {
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
   })
 
+  it('shows ministries and offices before program contacts, each under its heading', () => {
+    render(
+      <FindContactPage
+        query="fire"
+        results={resultsPage({ ministries: 2, count: 3 })}
+        {...handlers()}
+      />,
+    )
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(headings).toEqual(['Ministries and offices', 'Program contacts'])
+    const cards = screen
+      .getAllByRole('article')
+      .map((card) => card.querySelector('h3')?.textContent)
+    expect(cards).toEqual(['Ministry 1', 'Ministry 2', 'Program 1', 'Program 2', 'Program 3'])
+    expect(screen.getByText('5 results')).toBeInTheDocument()
+  })
+
+  it('shows only the heading whose cards are on the page', () => {
+    const { rerender } = render(
+      <FindContactPage
+        query="fire"
+        results={resultsPage({ ministries: 2, count: 0 })}
+        {...handlers()}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Ministries and offices' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Program contacts' })).not.toBeInTheDocument()
+
+    rerender(
+      <FindContactPage
+        query="fire"
+        results={resultsPage({ ministries: 0, count: 2 })}
+        {...handlers()}
+      />,
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Ministries and offices' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Program contacts' })).toBeInTheDocument()
+  })
+
+  it('counts both result types in the total and the pages', () => {
+    render(
+      <FindContactPage
+        query="e"
+        results={resultsPage({ ministries: 9, count: 1, total: 42, page: 2 })}
+        {...handlers()}
+      />,
+    )
+    expect(screen.getByText('42 results')).toBeInTheDocument()
+    expect(screen.getByText('Page 2 of 5')).toBeInTheDocument()
+  })
+
   it('says "1 result" for a single match, with no pager', () => {
     render(<FindContactPage query="fire" results={resultsPage()} {...handlers()} />)
     expect(screen.getByText('1 result')).toBeInTheDocument()
@@ -56,6 +109,7 @@ describe('FindContactPage', () => {
     )
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
     expect(screen.queryByText('No matches')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
     expect(h.onPageChange).toHaveBeenCalledWith(2)
   })

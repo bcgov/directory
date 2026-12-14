@@ -33,11 +33,11 @@ jobs:
       # Get PR number for squash merges to main
       - id: pr
         uses: bcgov/action-get-pr@28b0adf8e4d40720d41f9c87356ce24b0a4bd6af # v0.3.1
-      # Each build is of main's tip, so a run with a newer Merge run behind it
-      # (or a re-run of an old one) skips instead of building under its own label.
-      # Cancelled runs don't count: the concurrency group cancels a queued run
-      # only when a newer one replaces it.
+      # Builds are of main's tip, so a run with a newer Merge run (or a re-run of an
+      # old one) skips rather than label the tip's images with its own commit.
+      # Cancelled runs don't count: they were replaced by a newer run anyway.
       - id: newer
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

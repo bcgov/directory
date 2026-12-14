@@ -56,11 +56,12 @@ model Organization {
   createdAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organizationType    OrganizationType     @relation(fields: [organizationTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
+  organizationType    OrganizationType         @relation(fields: [organizationTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
   organizationalUnits OrganizationalUnit[]
   programs            Program[]
   positions           Position[]
   offices             Office[]
+  searchTerms         OrganizationSearchTerm[]
 
   @@index([endDate])
   @@map("organization")
@@ -222,6 +223,19 @@ model ProgramSearchTerm {
 
   @@id([programId, term])
   @@map("program_search_term")
+  @@schema("directory")
+}
+
+model OrganizationSearchTerm {
+  organizationId Int      @map("organization_id")
+  term           String
+  createdAt      DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([organizationId, term])
+  @@map("organization_search_term")
   @@schema("directory")
 }
 

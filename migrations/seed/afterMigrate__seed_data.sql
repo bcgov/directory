@@ -14,7 +14,7 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM directory.position) THEN
             RAISE WARNING 'Seed data from before the ministry positions is present, so they are missing. Reset the database to reload the seed.';
         ELSIF NOT EXISTS (SELECT 1 FROM directory.organization_search_term) THEN
-            RAISE WARNING 'Seed data from before the ministry search terms is present, so ministry search finds names only. Reset the database to reload the seed.';
+            RAISE WARNING 'Seed data from before the ministry search terms is present, so ministry search finds names and groups only. Reset the database to reload the seed.';
         ELSE
             RAISE NOTICE 'Seed data already present; nothing to do.';
         END IF;

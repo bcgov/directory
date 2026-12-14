@@ -31,9 +31,21 @@
 
 	root * /srv
 	encode zstd gzip
+	# Only PROD is indexable; every other zone, and an unset one, is not.
+	@not_prod expression `"{$DEPLOY_ZONE}" != "prod"`
+	header @not_prod X-Robots-Tag "noindex"
 	# Runtime config written by docker-entrypoint.sh (see src/env.ts)
 	handle /config.js {
 		root * {$RUNTIME_CONFIG_DIR:/tmp/caddy}
+		file_server
+	}
+	# /srv/robots.txt disallows everything; PROD swaps in its own file.
+	@robots_prod {
+		path /robots.txt
+		expression `"{$DEPLOY_ZONE}" == "prod"`
+	}
+	handle @robots_prod {
+		root * /srv-prod
 		file_server
 	}
 	file_server

@@ -1,6 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 import { baseURL } from './e2e/utils'
 
+// Tagged tests need the seed or Caddy outside PROD, so they run only when their flag is exactly 'true'.
+const excludedTags = [
+  process.env.E2E_SEEDED !== 'true' ? '@seeded' : '',
+  process.env.E2E_NOINDEX !== 'true' ? '@noindex' : '',
+].filter(Boolean)
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -17,6 +23,7 @@ export default defineConfig({
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
+  grepInvert: excludedTags.length ? new RegExp(excludedTags.join('|')) : undefined,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */

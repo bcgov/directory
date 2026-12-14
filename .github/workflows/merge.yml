@@ -42,6 +42,7 @@ jobs:
       target: test
       tag: ${{ needs.init.outputs.pr }}
       db_replicas: "3"
+      seed: true
       # Small while the namespace is short of storage; raise when quota allows
       db_pvc_size: 200Mi
 
@@ -51,6 +52,7 @@ jobs:
     uses: ./.github/workflows/reusable-tests.yml
     with:
       target: test
+      seeded: true
 
   # PROD deploys, the Sysdig alert sync and the :prod image tag run from
   # release.yml when a GitHub release is published.

@@ -32,6 +32,10 @@ on:
         description: Database volume per Patroni member (resize up only)
         default: 256Mi
         type: string
+      seed:
+        description: Load the seed data (PR previews and TEST only; never PROD, see ADR 0020)
+        default: false
+        type: boolean
 
     secrets:
       db_password:
@@ -68,9 +72,16 @@ jobs:
       - name: Check required variables
         env:
           KEYCLOAK_CLIENT_ID: ${{ vars.KEYCLOAK_CLIENT_ID }}
+          SEED: ${{ inputs.seed }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          TARGET: ${{ inputs.target }}
         run: |
           if [ -z "${KEYCLOAK_CLIENT_ID}" ]; then
             echo "::error::Set the KEYCLOAK_CLIENT_ID repository variable (gh variable set KEYCLOAK_CLIENT_ID --body <client id>)."
+            exit 1
+          fi
+          if [ "${SEED}" = "true" ] && { [ "${ENVIRONMENT,,}" = "prod" ] || [ "${TARGET,,}" = "prod" ]; }; then
+            echo "::error::The seed data never loads in PROD (ADR 0020)."
             exit 1
           fi
       - uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3
@@ -125,6 +136,7 @@ jobs:
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"
               -p KEYCLOAK_ISSUER_URI="${{ vars.KEYCLOAK_ISSUER_URI || 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard' }}"
               -p KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
+              ${{ inputs.seed && '-p FLYWAY_LOCATIONS="filesystem:/flyway/sql,filesystem:/flyway/seed"' || '' }}
           - name: frontend
             file: frontend/openshift.deploy.yml
             overwrite: true

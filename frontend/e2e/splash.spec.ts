@@ -58,9 +58,7 @@ test.describe('Splash page', () => {
 })
 
 // Needs the seed (ADR 0020).
-test.describe('Splash page with the seed', () => {
-  test.skip(process.env.E2E_SEEDED !== 'true', 'needs the seed (E2E_SEEDED=true)')
-
+test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
   // Everything that depends on the seed's rows lives here; nothing below hard-codes them.
   // "Burn registration line" matches "fire" only through a topic search term.
   const FIRE = {

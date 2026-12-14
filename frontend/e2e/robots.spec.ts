@@ -10,8 +10,7 @@ test.describe('Search engines', () => {
   })
 
   // The Vite dev server does not go through Caddy, so it sends no header.
-  test('pages carry X-Robots-Tag noindex', async ({ request }) => {
-    test.skip(process.env.E2E_NOINDEX !== 'true', 'needs Caddy outside PROD (E2E_NOINDEX=true)')
+  test('pages carry X-Robots-Tag noindex', { tag: '@noindex' }, async ({ request }) => {
     const response = await request.get('/')
     expect(response.status()).toBe(200)
     expect(response.headers()['x-robots-tag']).toContain('noindex')

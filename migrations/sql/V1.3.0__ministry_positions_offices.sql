@@ -42,7 +42,7 @@ INSERT INTO directory.contact_method_type (code, description) VALUES
 ALTER TABLE directory.program_contact_method
     ADD COLUMN contact_method_type_code text REFERENCES directory.contact_method_type (code);
 
-UPDATE directory.program_contact_method SET contact_method_type_code = CASE
+UPDATE directory.program_contact_method SET updated_at = CURRENT_TIMESTAMP(3), contact_method_type_code = CASE
     WHEN value LIKE '%@%' THEN 'email'
     WHEN value ~* '^https?://' THEN 'web'
     WHEN label ~ '^Mail( |$)' OR value ~* '^PO Box ' OR value ~ '[A-Z][0-9][A-Z] [0-9][A-Z][0-9]$' THEN 'mail'

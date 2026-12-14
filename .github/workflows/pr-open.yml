@@ -122,16 +122,12 @@ jobs:
     name: Indexing
     needs: [builds]
     permissions:
-      contents: read
       packages: read
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
       IMAGE: ghcr.io/${{ github.repository }}/frontend:${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Log in to GHCR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -144,7 +140,7 @@ jobs:
           failures=0
           fail() { echo "::error::$1"; failures=$((failures + 1)); }
 
-          # zone: DEPLOY_ZONE value ("" leaves it unset); indexable: yes|no; expected: robots.txt file
+          # zone: DEPLOY_ZONE value ("" leaves it unset); indexable: yes|no; expected: the exact robots.txt body, as a printf format
           check_zone() {
             local zone="$1" indexable="$2" expected="$3" port ready=""
             local args=(-d -p 127.0.0.1::3000 -e BACKEND_URL=http://127.0.0.1:9 -e LOG_LEVEL=info)
@@ -171,15 +167,20 @@ jobs:
               fi
             done
             headers=$(curl -s -D - -o /dev/null "http://127.0.0.1:${port}/robots.txt" | tr -d '\r')
-            grep -qi '^content-type: text/plain' <<< "${headers}"               || fail "zone '${zone:-unset}' /robots.txt is not text/plain"
+            grep -qi '^content-type: text/plain' <<< "${headers}" \
+              || fail "zone '${zone:-unset}' /robots.txt is not text/plain"
             body=$(curl -s "http://127.0.0.1:${port}/robots.txt"; echo x)
-            [ "${body}" = "$(cat "${expected}"; echo x)" ]               || fail "zone '${zone:-unset}' /robots.txt differs from ${expected}"
+            # shellcheck disable=SC2059
+            [ "${body}" = "$(printf "${expected}"; echo x)" ] \
+              || fail "zone '${zone:-unset}' /robots.txt is not the expected policy"
             stop
           }
 
-          printf 'User-agent: *\nDisallow: /\n' > "${RUNNER_TEMP:-/tmp}/robots.nonprod.txt"
-          check_zone prod yes frontend/robots.prod.txt
-          check_zone "" no "${RUNNER_TEMP:-/tmp}/robots.nonprod.txt"
+          # This job is the crawl-policy check: a change to frontend/robots.prod.txt must change this copy too, deliberately.
+          prod_robots='User-agent: *\nDisallow: /api/\nDisallow: /*?q=\nDisallow: /*&q=\n'
+          nonprod_robots='User-agent: *\nDisallow: /\n'
+          check_zone prod yes "${prod_robots}"
+          check_zone "" no "${nonprod_robots}"
           [ "${failures}" -eq 0 ]
 
   # ==========================================================================

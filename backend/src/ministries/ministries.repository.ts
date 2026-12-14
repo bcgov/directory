@@ -26,15 +26,12 @@ const whereActivePublic = (text: string | undefined, now: Date) => ({
   AND: text ? [active(now), textMatch(text)] : [active(now)],
 })
 
-/** The only code that reads ministries and offices for search. */
 @Injectable()
 export class MinistriesRepository {
-  /** Takes the transaction client so the count and the page read one snapshot. */
   countActivePublic(db: Prisma.TransactionClient, { text, now = new Date() }: CountArgs) {
     return db.organization.count({ where: whereActivePublic(text, now) })
   }
 
-  /** Public, active ministries and offices by name. */
   findActivePublic(
     db: Prisma.TransactionClient,
     { text, skip, take, now = new Date() }: FindArgs,

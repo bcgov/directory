@@ -21,10 +21,7 @@ export const ministry = (overrides: Partial<MinistryResult> = {}): MinistryResul
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
-/**
- * A page of `count` programs and `ministries` ministries as the API returns it, ministries first.
- * `total` defaults to the two counts together.
- */
+/** A page of results as the API returns it, ministries first. */
 export const resultsPage = ({
   count = 1,
   ministries = 0,

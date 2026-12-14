@@ -50,7 +50,6 @@ const whereActivePublic = (text: string | undefined, now: Date) => ({
 /** The only code that reads program tables. */
 @Injectable()
 export class ProgramsRepository {
-  /** Takes the transaction client so the count and the page read one snapshot. */
   countActivePublic(db: Prisma.TransactionClient, { text, now = new Date() }: CountArgs) {
     return db.program.count({ where: whereActivePublic(text, now) })
   }

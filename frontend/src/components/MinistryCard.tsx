@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { MinistryResult } from '@directory/shared'
 
-/** A ministry or office. It has no link until there is a ministry page to go to. */
+/** Has no link until there is a ministry page to go to. */
 export default function MinistryCard({ ministry }: Readonly<{ ministry: MinistryResult }>) {
   const headingId = useId()
   return (

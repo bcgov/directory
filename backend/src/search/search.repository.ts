@@ -30,7 +30,6 @@ export class SearchRepository {
   findPage({ text, types, skip, take, now = new Date() }: FindPageArgs): Promise<Page> {
     return this.prisma.$transaction(
       async (db) => {
-        // A type that was not asked for is neither counted nor read.
         const ministryTotal = types.includes('ministry')
           ? await this.ministries.countActivePublic(db, { text, now })
           : 0

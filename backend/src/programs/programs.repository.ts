@@ -12,7 +12,7 @@ export type ProgramRow = {
   contactMethods: { label: string; value: string }[]
 }
 
-type CountArgs = { text?: string; now?: Date }
+type CountArgs = { text?: string; now: Date }
 type FindArgs = CountArgs & { skip: number; take: number }
 
 const isActive = (row: { effectiveDate: Date; endDate: Date | null }, now: Date) =>
@@ -50,7 +50,7 @@ const whereActivePublic = (text: string | undefined, now: Date) => ({
 /** The only code that reads program tables. */
 @Injectable()
 export class ProgramsRepository {
-  countActivePublic(db: Prisma.TransactionClient, { text, now = new Date() }: CountArgs) {
+  countActivePublic(db: Prisma.TransactionClient, { text, now }: CountArgs) {
     return db.program.count({ where: whereActivePublic(text, now) })
   }
 
@@ -60,7 +60,7 @@ export class ProgramsRepository {
    */
   async findActivePublic(
     db: Prisma.TransactionClient,
-    { text, skip, take, now = new Date() }: FindArgs,
+    { text, skip, take, now }: FindArgs,
   ): Promise<ProgramRow[]> {
     const programs = await db.program.findMany({
       where: whereActivePublic(text, now),

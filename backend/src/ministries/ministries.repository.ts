@@ -4,7 +4,7 @@ import { active, contains } from '../common/repository-filters'
 
 export type MinistryRow = { publicId: string; name: string }
 
-type CountArgs = { text?: string; now?: Date }
+type CountArgs = { text?: string; now: Date }
 type FindArgs = CountArgs & { skip: number; take: number }
 
 // M is Ministry and P is the Office of the Premier and Cabinet Office.
@@ -28,13 +28,13 @@ const whereActivePublic = (text: string | undefined, now: Date) => ({
 
 @Injectable()
 export class MinistriesRepository {
-  countActivePublic(db: Prisma.TransactionClient, { text, now = new Date() }: CountArgs) {
+  countActivePublic(db: Prisma.TransactionClient, { text, now }: CountArgs) {
     return db.organization.count({ where: whereActivePublic(text, now) })
   }
 
   findActivePublic(
     db: Prisma.TransactionClient,
-    { text, skip, take, now = new Date() }: FindArgs,
+    { text, skip, take, now }: FindArgs,
   ): Promise<MinistryRow[]> {
     return db.organization.findMany({
       where: whereActivePublic(text, now),

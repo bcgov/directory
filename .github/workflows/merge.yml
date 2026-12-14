@@ -38,9 +38,7 @@ jobs:
     name: Builds
     needs: [init]
     permissions:
-      actions: read
       attestations: write
-      contents: read
       id-token: write
       packages: write
     runs-on: ubuntu-26.04
@@ -58,61 +56,18 @@ jobs:
             build_file: frontend/Dockerfile
     timeout-minutes: 10
     steps:
-      # Builds are of main's tip, so a run with a newer Merge run must not publish its
-      # images. Each leg checks itself: "Re-run failed jobs" reuses init's result.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: .merge-guard
-          persist-credentials: false
-          sparse-checkout: .github/scripts
-      - id: newer
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: .merge-guard/.github/scripts/newer-merge-run.sh
-      - if: steps.newer.outputs.skip != 'true'
-        uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
+      - uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
         with:
           package: ${{ matrix.package }}
           build_context: ${{ matrix.build_context }}
           build_file: ${{ matrix.build_file }}
           # No triggers or tag_fallback: a PR's images can predate other merges, so
-          # every run rebuilds all three from main. The builder's default tag rules
-          # add latest, on the default branch only.
+          # every run rebuilds all three. The builder's default tag rules add latest.
           tags: ${{ needs.init.outputs.pr }}
-
-  # A skipped leg still succeeds, so check again before deploying: init's result is
-  # stale when only failed jobs were re-run.
-  current:
-    name: Newer Run Check
-    needs: [init, builds]
-    permissions:
-      actions: read
-      contents: read
-    runs-on: ubuntu-26.04
-    timeout-minutes: 2
-    outputs:
-      skip: ${{ steps.newer.outputs.skip }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/scripts
-      - id: newer
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: .github/scripts/newer-merge-run.sh
 
   deploy-test:
     name: TEST Deploys (${{ needs.init.outputs.pr }})
-    needs: [init, current]
-    if: needs.current.outputs.skip != 'true'
-    permissions:
-      actions: read
-      contents: read
+    needs: [init, builds]
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -124,7 +79,6 @@ jobs:
       tag: ${{ needs.init.outputs.pr }}
       db_replicas: "3"
       seed: true
-      superseded_check: true
       # Small while the namespace is short of storage; raise when quota allows
       db_pvc_size: 200Mi
 
@@ -141,7 +95,7 @@ jobs:
 
   results:
     name: Merge Results
-    needs: [init, builds, current, deploy-test, tests]
+    needs: [init, builds, deploy-test, tests]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

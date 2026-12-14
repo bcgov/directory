@@ -60,9 +60,6 @@ jobs:
   deploy:
     name: Deploy (PROD)
     needs: [promote-release]
-    permissions:
-      actions: read
-      contents: read
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}

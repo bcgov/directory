@@ -36,10 +36,6 @@ on:
         description: Load the seed data (PR previews and TEST only; never PROD, see ADR 0020)
         default: false
         type: boolean
-      superseded_check:
-        description: Fail when a newer Merge run exists (merge.yml only), so re-running an old run can't deploy its stale tag
-        default: false
-        type: boolean
 
     secrets:
       db_password:
@@ -71,22 +67,7 @@ jobs:
     outputs:
       triggered: ${{ steps.deploy.outputs.triggered }}
     runs-on: ubuntu-26.04
-    permissions:
-      actions: read
-      contents: read
     steps:
-      - if: inputs.superseded_check
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/scripts
-      - if: inputs.superseded_check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_NUMBER: ${{ github.run_number }}
-          FAIL_IF_NEWER: "true"
-        run: .github/scripts/newer-merge-run.sh
       # The client id has no fallback: stop before anything is deployed
       - name: Check required variables
         env:

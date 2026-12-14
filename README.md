@@ -13,10 +13,10 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 
 | Area | State |
 |---|---|
-| Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/search`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). There is no rate limit yet; it must land before real directory data is exposed. |
+| Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/search`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). There is no rate limit yet; it must land before non-public data or real people's details are exposed. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup), for program contacts (`topic`, `program` and their contact methods and search terms) and for ministry leadership (`position`, `person`, `appointment`, `office`), with seed data from public gov.bc.ca pages for local Docker development. The API serves program contacts only (`GET /api/v1/search`); people, ministries and the other endpoints have not started. |
+| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup), for program contacts (`topic`, `program` and their contact methods and search terms) and for ministry leadership (`position`, `person`, `appointment`, `office`), with seed data from public gov.bc.ca pages for local Docker, PR previews and TEST. The API serves program contacts only (`GET /api/v1/search`); people, ministries and the other endpoints have not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units, program contacts and ministry leadership (`sql/`), and a seed script of public ministry and program contacts for local Docker only (`seed/`). |
+| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units, program contacts and ministry leadership (`sql/`), and a seed of public ministry and program contacts, loaded by Flyway in local Docker, PR previews and TEST only (`seed/`). |
 | `common/` | OpenShift templates for the Patroni database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -52,7 +52,7 @@ docker compose up
 
 - Frontend: http://localhost:3000
 - Backend: http://localhost:3001/api (Swagger at `/api/docs`)
-- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with the 18 ministries and 21 real program contact lines (see [Seed data](#seed-data)).
+- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with the 18 ministries, 21 real program contact lines and 68 ministry positions held by generated people (see [Seed data](#seed-data)).
 
 Add `--profile caddy` to also serve the production frontend image at http://localhost:3005, or `--profile schemaspy` to document the schema into `./output`.
 
@@ -88,7 +88,7 @@ Local sign-in goes to the **dev** BC Gov SSO realm. The CSS integration must hav
 | `shared/` | `npm run lint` (type check), `npm test` |
 | `backend/` | `npm run lint`, `npm run format:check`, `npm test`, `npm run test:cov`, `npm run build` |
 | `frontend/` | `npm run lint`, `npm run format:check`, `npm run test:unit`, `npm run build` |
-| `frontend/` e2e | `npx playwright install --with-deps chromium`, then `E2E_BASE_URL=http://localhost:3000/ npx playwright test --project=chromium` |
+| `frontend/` e2e | `npx playwright install --with-deps chromium`, then `E2E_BASE_URL=http://localhost:3000/ E2E_SEEDED=true npx playwright test --project=chromium` (`E2E_SEEDED=true` runs the tests that need the seed, which `docker compose up` loads) |
 | `common/tests/integration` | `API_NAME=nest BASE_URL=http://localhost:3001 node src/main.js` |
 
 ## Shared schemas
@@ -128,7 +128,16 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 ### Seed data
 
-`docker compose up` loads `migrations/seed/seed_data.sql` once, through the `seed` service: the 18 ministries, 10 topics, 21 real program contact lines and the 68 ministry positions with generated people, for local Docker only (details in [docs/data-model.md](docs/data-model.md#seed-data)). To load it again, run `docker compose down -v` first; to skip it, run `docker compose up --scale seed=0`.
+The seed is the 18 ministries, 10 topics, 21 real program contact lines and the 68 ministry positions with generated people. Every generated person has an obviously fake surname (Sample, Example, Testperson and similar). It is a Flyway `afterMigrate` callback, `migrations/seed/afterMigrate__seed_data.sql`, that loads in local Docker, PR previews and TEST, and never in PROD ([ADR 0020](docs/adr/0020-seed-data-in-previews-and-test.md); details in [docs/data-model.md](docs/data-model.md#seed-data)).
+
+- **Local Docker.** `docker compose up` (or `docker compose up database migrations`) loads it through the `migrations` service, once, into an empty database. To reload it, run `docker compose down -v` first. To skip it on a fresh database, run `FLYWAY_LOCATIONS=filesystem:/flyway/sql docker compose up`; that does not remove rows already loaded.
+- **OpenShift.** `pr-open.yml` and `merge.yml` pass `seed: true` to `reusable-deploy.yml`, which adds the seed location to the `migrations` initContainer. `release.yml` never does, and the workflow refuses to deploy PROD with the seed on. A redeploy changes nothing, so a change to the seed rows reaches an environment only when its database is reset.
+- **Refreshing TEST.** A person with namespace access resets TEST's database. These steps have not been run on OpenShift, and they delete all TEST data.
+  1. Confirm with `oc project` that you are in the TEST namespace.
+  2. Scale the `directory-test-backend` deployment to 0 replicas.
+  3. On the Patroni leader pod, as the application user from the `directory-test-database` secret, run `DROP SCHEMA directory CASCADE`.
+  4. Scale the backend back up. Flyway rebuilds the schema and loads the seed.
+- **If the database already has other data.** The seed does not load and logs a warning in the `migrations` log (`Other organization, topic or person rows found; not seeding`). A failed load leaves no rows, and the rollout fails. Turning the seed off later does not remove rows that were loaded.
 
 ## Sign-in and sessions
 
@@ -208,10 +217,10 @@ The same two values go to the backend (token verification) and the frontend (sig
 
 | Workflow | Does |
 |---|---|
-| `pr-open.yml` | Builds images, deploys a preview to `<plate>-dev`, runs integration and e2e tests, and comments the preview links. |
+| `pr-open.yml` | Builds images, deploys a preview to `<plate>-dev` with the seed data, runs integration and e2e tests, and comments the preview links. |
 | `analysis.yml` | Lint, format, unit tests with coverage and Semgrep for `shared/`, `backend/` and `frontend/`; Trivy. |
 | `pr-close.yml` | Removes the preview (including its database's PodDisruptionBudget) and promotes images. |
-| `merge.yml` | Deploys TEST and runs the tests there. |
+| `merge.yml` | Deploys TEST with the seed data and runs the tests there. |
 | `release.yml` | On a published release: tags the release's images, deploys them to PROD, syncs Sysdig alerts, moves `:prod`. |
 | `scheduled.yml` | Purges stale previews, SchemaSpy, ZAP and load tests against TEST. |
 | `cert-keeper.yml` | Keeps the PROD vanity host's certificate valid once `vars.ROUTE_HOST` is set. |

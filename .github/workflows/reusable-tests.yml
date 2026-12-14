@@ -14,7 +14,7 @@ on:
         type: string
       seeded:
         description: The target has the seed data (PR previews and TEST), so the seeded end-to-end tests run
-        default: false
+        default: true
         type: boolean
 
 env:
@@ -95,7 +95,7 @@ jobs:
         env:
           E2E_BASE_URL: https://${{ env.PREFIX }}.${{ env.DOMAIN }}/
           E2E_SEEDED: ${{ inputs.seeded }}
-          E2E_NOINDEX: ${{ inputs.target != 'prod' }}
+          E2E_NOINDEX: "true"
           CI: "true"
         run: |
           ./node_modules/.bin/playwright test --project="chromium" --reporter=list,html

@@ -1,7 +1,8 @@
 import { Controller, Get } from '@nestjs/common'
 import { HealthCheck, HealthCheckService, PrismaHealthIndicator } from '@nestjs/terminus'
 import { PrismaService } from './prisma.service'
-import type { PrismaClient } from '../generated/prisma/client.js'
+type PingablePrisma = Parameters<PrismaHealthIndicator['pingCheck']>[1]
+
 @Controller('health')
 export class HealthController {
   constructor(
@@ -14,7 +15,7 @@ export class HealthController {
   @HealthCheck()
   check() {
     return this.health.check([
-      () => this.prisma.pingCheck('prisma', this.prismaService as unknown as PrismaClient),
+      () => this.prisma.pingCheck('prisma', this.prismaService as unknown as PingablePrisma),
     ])
   }
 }

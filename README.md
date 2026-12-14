@@ -205,14 +205,14 @@ The same two values go to the backend (token verification) and the frontend (sig
 | Workflow | Does |
 |---|---|
 | `pr-open.yml` | Builds images, deploys a preview to `<plate>-dev`, runs integration and e2e tests, and comments the preview links. |
-| `analysis.yml` | Lint, format, unit tests with coverage, Sonar and Semgrep for `shared/`, `backend/` and `frontend/`; Trivy. |
+| `analysis.yml` | Lint, format, unit tests with coverage and Semgrep for `shared/`, `backend/` and `frontend/`; Trivy. |
 | `pr-close.yml` | Removes the preview (including its database's PodDisruptionBudget) and promotes images. |
 | `merge.yml` | Deploys TEST and runs the tests there. |
 | `release.yml` | On a published release: tags the release's images, deploys them to PROD, syncs Sysdig alerts, moves `:prod`. |
 | `scheduled.yml` | Purges stale previews, SchemaSpy, ZAP and load tests against TEST. |
 | `cert-keeper.yml` | Keeps the PROD vanity host's certificate valid once `vars.ROUTE_HOST` is set. |
 
-SonarCloud project keys are `directory_backend` and `directory_frontend`. Create those projects (or change the keys) before adding the Sonar tokens.
+SonarCloud analyses every pull request and `main` through its GitHub app (automatic analysis, project `bcgov_directory`), with the default Sonar way rules and quality gate. It needs no workflow step or token.
 
 ## Contributing
 

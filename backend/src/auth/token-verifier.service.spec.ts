@@ -8,7 +8,7 @@ const config: AuthConfig = {
   idpAliases: { idir: 'bcgovidir', bcsc: 'test-client-id' },
 }
 
-const keys = vi.hoisted(() => ({ jwks: undefined as unknown }))
+const keys = vi.hoisted((): { jwks: unknown } => ({ jwks: undefined }))
 
 vi.mock('jose', async (importOriginal) => {
   const actual = await importOriginal<typeof import('jose')>()

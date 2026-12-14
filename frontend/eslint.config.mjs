@@ -4,6 +4,8 @@ import eslintReact from '@eslint-react/eslint-plugin';
 import prettierPlugin from 'eslint-plugin-prettier';
 import prettierConfig from 'eslint-config-prettier';
 
+const REQUESTS = 'ADR 0012: requests go through a module in src/services/.';
+
 const baseIgnores = [
   '**/vite.config.*',
   '**/vitest.config.*',
@@ -22,14 +24,23 @@ export default defineConfig([
       'src/routeTree.gen.ts',
     ],
   },
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
   eslintReact.configs['recommended-typescript'],
   {
     files: ['**/*.ts', '**/*.tsx'],
     plugins: {
       prettier: prettierPlugin,
     },
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
+      // A promise whose result is not needed is marked `void`; any other must be awaited or handled.
+      '@typescript-eslint/no-floating-promises': 'error',
+
       'prettier/prettier': 'error',
 
       'no-console': 'off',
@@ -52,6 +63,66 @@ export default defineConfig([
 
       'react/prop-types': 'off',
     },
+  },
+  // ADR 0011: components render props; routes fetch, and auth comes through useAuth().
+  {
+    files: ['src/components/**/*.{ts,tsx}'],
+    ignores: ['src/components/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'oidc-client-ts', message: 'ADR 0011: use useAuth() in components.' }],
+          patterns: [
+            {
+              group: ['@/services', '@/services/*', '**/services/*'],
+              message: 'ADR 0011: routes load data and pass it to components as props.',
+            },
+            {
+              group: ['@/auth/keycloak', '**/auth/keycloak'],
+              message: 'ADR 0011: use useAuth() in components.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'sessionStorage', message: 'ADR 0011: components do not use browser storage.' },
+        { name: 'localStorage', message: 'ADR 0011: components do not use browser storage.' },
+        { name: 'fetch', message: REQUESTS },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'sessionStorage', message: 'ADR 0011: components do not use browser storage.' },
+        { object: 'window', property: 'localStorage', message: 'ADR 0011: components do not use browser storage.' },
+        ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: REQUESTS })),
+      ],
+    },
+  },
+  // ADR 0012: requests go through src/services/. A global fetch needs no import, so the import rules miss it.
+  // Components get the same ban in their own block, since a later block's options replace an earlier one's.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/services/**',
+      'src/components/**',
+      '**/*.test.{ts,tsx}',
+      'src/test/**',
+      'src/test-setup.ts',
+      'src/test-utils.tsx',
+    ],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', message: REQUESTS }],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: REQUESTS })),
+      ],
+    },
+  },
+  // Test doubles keep the async signature of what they replace, and act(async) flushes pending work.
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/require-await': 'off' },
   },
   prettierConfig,
 ]);

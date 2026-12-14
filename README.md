@@ -16,7 +16,7 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 | Splash page ("Find a contact") | Searches program contacts through the public `GET /api/v1/search`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). There is no rate limit yet; it must land before non-public data or real people's details are exposed. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units (`organization`, `organizational_unit`, the `organization_type` lookup), for program contacts (`topic`, `program` and their contact methods and search terms) and for ministry leadership (`position`, `person`, `appointment`, `office`), with seed data from public gov.bc.ca pages for local Docker, PR previews and TEST. The API serves program contacts only (`GET /api/v1/search`); people, ministries and the other endpoints have not started. |
+| Directory data model and API | Provisional tables exist for organizations and units, program contacts and ministry leadership (see [docs/data-model.md](docs/data-model.md)), seeded in local Docker, PR previews and TEST. The API serves program contacts only (`GET /api/v1/search`); people, ministries and the other endpoints have not started. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ browser ── Caddy (frontend pod: SPA + /api reverse proxy + Coraza WAF) ─�
 | `frontend/` | React 19, Vite, TanStack Router, **Tailwind CSS v4**. Served by Caddy with the Coraza WAF. |
 | `backend/` | NestJS 12 on **Node.js 26 LTS**, TypeScript, Prisma 7. Stateless: no server sessions; every request carries its own token. |
 | `shared/` | `@directory/shared`: the **Zod schemas** for every API payload, used by both the backend and the frontend. See [Shared schemas](#shared-schemas). |
-| `migrations/` | Flyway SQL: the `directory` schema and **provisional** tables for organizations, units, program contacts and ministry leadership (`sql/`), and a seed of public ministry and program contacts, loaded by Flyway in local Docker, PR previews and TEST only (`seed/`). |
+| `migrations/` | Flyway SQL for the `directory` schema (`sql/`) and the generated seed (`seed/`). |
 | `common/` | OpenShift templates for the Patroni database, network policies and backups; integration and load tests. |
 | `.github/workflows/` | Build, deploy and test on pull requests, merges and releases. |
 
@@ -52,7 +52,7 @@ docker compose up
 
 - Frontend: http://localhost:3000
 - Backend: http://localhost:3001/api (Swagger at `/api/docs`)
-- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with the 18 ministries, 21 real program contact lines and 68 ministry positions held by generated people (see [Seed data](#seed-data)).
+- PostgreSQL on port 5432, migrated by Flyway on start-up. The local database also comes with the seed data (see [Seed data](#seed-data)).
 
 Add `--profile caddy` to also serve the production frontend image at http://localhost:3005, or `--profile schemaspy` to document the schema into `./output`.
 
@@ -128,7 +128,7 @@ How organizations, units and programs fit together is drawn in [docs/data-model.
 
 ### Seed data
 
-The seed is the 18 ministries, 10 topics, 21 real program contact lines and the 68 ministry positions with generated people. Every generated person has an obviously fake surname (Sample, Example, Testperson and similar). It is a Flyway `afterMigrate` callback, `migrations/seed/afterMigrate__seed_data.sql`, that loads in local Docker, PR previews and TEST, and never in PROD ([ADR 0020](docs/adr/0020-seed-data-in-previews-and-test.md); details in [docs/data-model.md](docs/data-model.md#seed-data)).
+How the seed loads and is reloaded; what it holds is in [docs/data-model.md](docs/data-model.md#seed-data), and the decision is [ADR 0020](docs/adr/0020-seed-data-in-previews-and-test.md).
 
 - **Local Docker.** `docker compose up` (or `docker compose up database migrations`) loads it through the `migrations` service, once, into an empty database. To reload it, run `docker compose down -v` first. To skip it on a fresh database, run `FLYWAY_LOCATIONS=filesystem:/flyway/sql docker compose up`; that does not remove rows already loaded.
 - **OpenShift.** `pr-open.yml` and `merge.yml` pass `seed: true` to `reusable-deploy.yml`, which adds the seed location to the `migrations` initContainer. `release.yml` never does, and the workflow refuses to deploy PROD with the seed on. A redeploy changes nothing, so a change to the seed rows reaches an environment only when its database is reset.

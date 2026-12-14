@@ -44,7 +44,7 @@ flowchart TD
 
 ## Example
 
-Real names from the seed data (`migrations/seed/afterMigrate__seed_data.sql`, loaded by `docker compose up`, in PR previews and in TEST).
+Real names from the seed data (see [Seed data](#seed-data) below).
 
 ```mermaid
 flowchart TD
@@ -84,7 +84,7 @@ The people are generated and never real: given names are drawn from a fixed pool
 
 The file is generated: change the generator, not the SQL. Its rules are no real person's name or personal email (only the reviewed shared and role emails), `ZZ Test ...` rows stay synthetic, and the words minister, deputy and parliamentary appear only in position titles and the reviewed office mailboxes.
 
-It is a Flyway `afterMigrate` callback in its own location, `migrations/seed/`, which the migrations image holds at `/flyway/seed`. It loads in local Docker, PR previews and TEST, and never in PROD; the deploy switches it on through `FLYWAY_LOCATIONS`, and the SQL refuses any zone that is not `local`, `test` or a pull request number ([ADR 0020](adr/0020-seed-data-in-previews-and-test.md)). It loads in one transaction under an advisory lock, so two pods starting together load it once, and a failed row-count check leaves nothing behind. It loads only into a database with no organization, topic or person rows. When it finds the seed already there it does nothing, and when it finds other rows it logs a warning and does nothing. Turning the switch off later does not remove loaded rows. A database seeded before the ministry positions existed, or before the fake surnames, keeps its old seed until it is reset: `docker compose down -v` locally, and a reset of the database in TEST (see the README).
+How it loads, how to reload it and how TEST is refreshed are in the [README](../README.md#seed-data) and [ADR 0020](adr/0020-seed-data-in-previews-and-test.md).
 
 ## Tables
 

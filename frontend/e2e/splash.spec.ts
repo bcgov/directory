@@ -57,7 +57,7 @@ test.describe('Splash page', () => {
   })
 })
 
-// The seed (migrations/seed/) is loaded in local Docker, PR previews and TEST (ADR 0020).
+// Needs the seed (ADR 0020).
 test.describe('Splash page with the seed', () => {
   test.skip(process.env.E2E_SEEDED !== 'true', 'needs the seed (E2E_SEEDED=true)')
 

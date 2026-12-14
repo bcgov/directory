@@ -29,7 +29,8 @@ export class HTTPLoggerMiddleware implements NestMiddleware {
       const { statusCode } = response
       const contentLength = response.get('content-length') || '-'
       const userAgent = request.get('user-agent') ?? '-'
-      this.logger.log(`${method} ${loggedUrl(originalUrl)} ${statusCode} ${contentLength} - ${userAgent}`)
+      const url = loggedUrl(originalUrl)
+      this.logger.log(`${method} ${url} ${statusCode} ${contentLength} - ${userAgent}`)
     })
     next()
   }

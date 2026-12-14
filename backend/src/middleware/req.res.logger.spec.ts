@@ -30,7 +30,7 @@ describe('HTTPLoggerMiddleware', () => {
     } as unknown as Response
     const loggerSpy = vi.spyOn(middleware['logger'], 'log')
     middleware.use(request, response, () => {})
-    return loggerSpy.mock.calls[0]![0]
+    return loggerSpy.mock.calls[0]![0] as string
   }
 
   it('should log the correct information', () => {
@@ -54,7 +54,7 @@ describe('HTTPLoggerMiddleware', () => {
     ['the search path with other parameters', '/api/v1/search?q=zzcanaryzz&type=program&page=2'],
     ['a malformed escape', '/api/v1/%zz/search?q=zzcanaryzz'],
   ])('drops the query string for %s', (_name, url) => {
-    const line = logLine(url) as string
+    const line = logLine(url)
     expect(line).not.toContain('zzcanaryzz')
     expect(line).not.toContain('q=')
   })

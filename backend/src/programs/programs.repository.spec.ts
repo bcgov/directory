@@ -37,8 +37,10 @@ const containsValues = (node: unknown): string[] => {
 
 const $transaction = vi.fn((operations: Promise<unknown>[]) => Promise.all(operations))
 
+type FindManyArgs = { where: unknown; select: Record<string, unknown> }
+
 const setup = (programs: ReturnType<typeof program>[] = [], total = programs.length) => {
-  const findMany = vi.fn().mockResolvedValue(programs)
+  const findMany = vi.fn<(args: FindManyArgs) => Promise<unknown>>().mockResolvedValue(programs)
   const count = vi.fn().mockResolvedValue(total)
   const prisma = {
     program: { findMany, count },

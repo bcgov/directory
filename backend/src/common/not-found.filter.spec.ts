@@ -2,10 +2,11 @@ import { VersioningType, type INestApplication } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
 import request from 'supertest'
+import type { App } from 'supertest/types'
 import { NotFoundFilter } from './not-found.filter'
 
 describe('NotFoundFilter', () => {
-  let app: INestApplication
+  let app: INestApplication<App>
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({

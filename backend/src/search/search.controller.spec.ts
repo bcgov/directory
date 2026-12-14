@@ -2,6 +2,7 @@ import { VersioningType, type INestApplication } from '@nestjs/common'
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
 import request from 'supertest'
+import type { App } from 'supertest/types'
 import { NotFoundFilter } from '../common/not-found.filter'
 import { ZodResponseInterceptor } from '../common/zod/zod-response.interceptor'
 import { PrismaService } from '../prisma.service'
@@ -9,7 +10,7 @@ import { ProgramsRepository } from '../programs/programs.repository'
 import { SearchModule } from './search.module'
 
 describe('GET /api/v1/search', () => {
-  let app: INestApplication
+  let app: INestApplication<App>
   const findActivePublic = vi.fn<ProgramsRepository['findActivePublic']>()
 
   beforeAll(async () => {

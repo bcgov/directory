@@ -110,6 +110,9 @@ jobs:
     name: TEST Deploys (${{ needs.init.outputs.pr }})
     needs: [init, current]
     if: needs.current.outputs.skip != 'true'
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -121,6 +124,7 @@ jobs:
       tag: ${{ needs.init.outputs.pr }}
       db_replicas: "3"
       seed: true
+      superseded_check: true
       # Small while the namespace is short of storage; raise when quota allows
       db_pvc_size: 200Mi
 

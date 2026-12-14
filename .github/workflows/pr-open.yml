@@ -78,6 +78,9 @@ jobs:
     # Drafts skip the preview; marking one ready for review deploys it
     if: ${{ !github.event.pull_request.draft }}
     needs: [builds, vars]
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}

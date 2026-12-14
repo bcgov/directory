@@ -280,7 +280,7 @@ model Person {
   @@schema("directory")
 }
 
-// The database allows one holder per position at a time (an exclusion constraint in V1.3.0 that Prisma can't express).
+// The database allows one substantive and one acting holder per position at a time (an exclusion constraint in V1.3.0 that Prisma can't express).
 model Appointment {
   id            Int       @id @default(autoincrement())
   publicId      String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid

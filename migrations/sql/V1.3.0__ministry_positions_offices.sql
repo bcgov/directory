@@ -72,10 +72,11 @@ CREATE TABLE directory.appointment (
     created_at     timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     updated_at     timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     CONSTRAINT appointment_end_after_effective CHECK (end_date IS NULL OR end_date > effective_date),
-    -- One holder at a time, acting or not. The range is [effective_date, end_date), so a successor can start at the
-    -- instant the predecessor ends. Prisma can't express this; it exists only here.
-    CONSTRAINT appointment_one_holder_per_position
-        EXCLUDE USING gist (position_id WITH =, tstzrange(effective_date, end_date) WITH &&)
+    -- One substantive holder and one acting holder at a time, so an acting appointment may cover a substantive one.
+    -- The range is [effective_date, end_date), so a successor can start at the instant the predecessor ends.
+    -- Prisma can't express this; it exists only here.
+    CONSTRAINT appointment_one_holder_per_position_and_kind
+        EXCLUDE USING gist (position_id WITH =, is_acting WITH =, tstzrange(effective_date, end_date) WITH &&)
 );
 
 CREATE INDEX appointment_person_id_idx ON directory.appointment (person_id);

@@ -2,7 +2,7 @@
 -- Frozen once merged: change it with a new migration, never by editing this file.
 -- created_at and updated_at only have defaults: Prisma sets updated_at (@updatedAt); raw SQL updates must set it themselves.
 
--- The exclusion constraints below compare integers and text with &&, which needs btree_gist. Kept in public so the directory schema holds only tables.
+-- The exclusion constraints below compare integers, booleans and text with =, which needs btree_gist. Kept in public so the directory schema holds only tables.
 CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 
 CREATE TABLE directory.position_type (

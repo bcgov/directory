@@ -64,9 +64,9 @@ jobs:
           package: ${{ matrix.package }}
           build_context: ${{ matrix.build_context }}
           build_file: ${{ matrix.build_file }}
-          # The PR tag is mutable (reused every push) and is what merge.yml
-          # deploys/promotes; the head SHA tag is immutable and is what PR
-          # deploys use, so each push changes the pod spec and forces a rollout.
+          # The head SHA tag is immutable and is what PR deploys use, so each push
+          # changes the pod spec and forces a rollout. The PR tag is mutable;
+          # merge.yml rebuilds it from main before deploying TEST.
           tags: |
             ${{ github.event.number }}
             ${{ github.event.pull_request.head.sha }}

@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}
+  # Per ref, so a dispatch from another branch can't replace a pending main run
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 permissions: {}
@@ -22,46 +23,24 @@ jobs:
     # A dispatch from another branch or a tag would otherwise build that code and deploy it to TEST
     if: github.ref == 'refs/heads/main'
     permissions:
-      actions: read
       contents: read
       pull-requests: read
     outputs:
       pr: ${{ steps.pr.outputs.pr }}
-      skip: ${{ steps.newer.outputs.skip }}
     runs-on: ubuntu-26.04
     steps:
       # Get PR number for squash merges to main
       - id: pr
         uses: bcgov/action-get-pr@28b0adf8e4d40720d41f9c87356ce24b0a4bd6af # v0.3.1
-      # Builds are of main's tip, so a run with a newer Merge run (or a re-run of an
-      # old one) skips rather than label the tip's images with its own commit.
-      # Cancelled runs don't count: they build nothing, so they can't supersede this one.
-      - id: newer
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: |
-          newer=$(gh api "repos/${REPO}/actions/workflows/merge.yml/runs?branch=main&per_page=100" |
-            jq -r --argjson n "${RUN_NUMBER}" '
-              [.workflow_runs[] | select(.run_number > $n and .conclusion != "cancelled")]
-              | sort_by(.run_number) | first | if . then "\(.run_number) \(.html_url)" else empty end')
-          if [ -n "${newer}" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping build and deploy: a newer Merge run exists (${newer}) and builds main's tip."
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "No newer Merge run; building main's tip."
-          fi
 
   # https://github.com/bcgov/action-builder-ghcr
   builds:
     name: Builds
     needs: [init]
-    if: needs.init.outputs.skip != 'true'
     permissions:
+      actions: read
       attestations: write
+      contents: read
       id-token: write
       packages: write
     runs-on: ubuntu-26.04
@@ -79,7 +58,21 @@ jobs:
             build_file: frontend/Dockerfile
     timeout-minutes: 10
     steps:
-      - uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
+      # Builds are of main's tip, so a run with a newer Merge run must not publish its
+      # images. Each leg checks itself: "Re-run failed jobs" reuses init's result.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .merge-guard
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: newer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: .merge-guard/.github/scripts/newer-merge-run.sh
+      - if: steps.newer.outputs.skip != 'true'
+        uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
         with:
           package: ${{ matrix.package }}
           build_context: ${{ matrix.build_context }}
@@ -89,10 +82,34 @@ jobs:
           # add latest, on the default branch only.
           tags: ${{ needs.init.outputs.pr }}
 
+  # A skipped leg still succeeds, so check again before deploying: init's result is
+  # stale when only failed jobs were re-run.
+  current:
+    name: Newer Run Check
+    needs: [init, builds]
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    outputs:
+      skip: ${{ steps.newer.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: newer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: .github/scripts/newer-merge-run.sh
+
   deploy-test:
     name: TEST Deploys (${{ needs.init.outputs.pr }})
-    needs: [init, builds]
-    if: needs.init.outputs.skip != 'true'
+    needs: [init, current]
+    if: needs.current.outputs.skip != 'true'
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -120,7 +137,7 @@ jobs:
 
   results:
     name: Merge Results
-    needs: [init, builds, deploy-test, tests]
+    needs: [init, builds, current, deploy-test, tests]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

@@ -87,6 +87,7 @@ jobs:
       target: ${{ github.event.number }}
       tag: ${{ github.event.pull_request.head.sha }}
       slot: ${{ needs.vars.outputs.slot }}
+      seed: true
       triggers: ('backend/', 'frontend/', 'shared/', 'migrations/', 'common/', '.github/workflows/pr-open.yml')
 
   tests:
@@ -96,6 +97,7 @@ jobs:
     uses: ./.github/workflows/reusable-tests.yml
     with:
       slot: ${{ needs.vars.outputs.slot }}
+      seeded: true
 
   comment:
     name: Deployment Links
@@ -114,6 +116,73 @@ jobs:
             - [Frontend](https://${{ github.event.repository.name }}-${{ needs.vars.outputs.slot }}.apps.gold.devops.gov.bc.ca)
             - [Backend](https://${{ github.event.repository.name }}-${{ needs.vars.outputs.slot }}.apps.gold.devops.gov.bc.ca/api)
 
+  # Runs the PR's frontend image locally (no OpenShift) so a change that makes PROD
+  # unindexable, or a preview indexable, fails here; drafts run it too, like the builds.
+  indexing:
+    name: Indexing
+    needs: [builds]
+    permissions:
+      packages: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/frontend:${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GITHUB_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+      - name: Check robots.txt and X-Robots-Tag per zone
+        run: |
+          cid=""
+          stop() { if [ -n "${cid}" ]; then docker rm -f "${cid}" > /dev/null 2>&1 || true; cid=""; fi; }
+          trap stop EXIT
+          failures=0
+          fail() { echo "::error::$1"; failures=$((failures + 1)); }
+
+          # zone: DEPLOY_ZONE value ("" leaves it unset); indexable: yes|no; expected: the exact robots.txt body, as a printf format
+          check_zone() {
+            local zone="$1" indexable="$2" expected="$3" port ready=""
+            local args=(-d -p 127.0.0.1::3000 -e BACKEND_URL=http://127.0.0.1:9 -e LOG_LEVEL=info)
+            if [ -n "${zone}" ]; then args+=(-e "DEPLOY_ZONE=${zone}"); fi
+            cid=$(docker run "${args[@]}" "${IMAGE}")
+            port=$(docker port "${cid}" 3000/tcp | head -n 1 | sed 's/.*://')
+            for _ in $(seq 1 30); do
+              if curl -sf -o /dev/null "http://127.0.0.1:${port}/"; then ready=yes; break; fi
+              sleep 1
+            done
+            if [ -z "${ready}" ]; then
+              docker logs "${cid}" 2>&1 | tail -n 20
+              fail "zone '${zone:-unset}': the frontend did not become ready"
+              stop
+              return
+            fi
+            for path in / /robots.txt; do
+              headers=$(curl -s -D - -o /dev/null "http://127.0.0.1:${port}${path}" | tr -d '\r')
+              tag=$(grep -i '^x-robots-tag:' <<< "${headers}" | cut -d: -f2- | xargs || true)
+              if [ "${indexable}" = yes ] && [ -n "${tag}" ]; then
+                fail "zone '${zone:-unset}' ${path}: unexpected X-Robots-Tag '${tag}'"
+              elif [ "${indexable}" = no ] && [ "${tag}" != "noindex" ]; then
+                fail "zone '${zone:-unset}' ${path}: X-Robots-Tag is '${tag}', want 'noindex'"
+              fi
+            done
+            headers=$(curl -s -D - -o /dev/null "http://127.0.0.1:${port}/robots.txt" | tr -d '\r')
+            grep -qi '^content-type: text/plain' <<< "${headers}" \
+              || fail "zone '${zone:-unset}' /robots.txt is not text/plain"
+            body=$(curl -s "http://127.0.0.1:${port}/robots.txt"; echo x)
+            # shellcheck disable=SC2059 # the format string is a literal written in this job
+            [ "${body}" = "$(printf "${expected}"; echo x)" ] \
+              || fail "zone '${zone:-unset}' /robots.txt is not the expected policy"
+            stop
+          }
+
+          # This job is the crawl-policy check: a change to frontend/robots.prod.txt must change this copy too, deliberately.
+          prod_robots='User-agent: *\nDisallow: /api/\nDisallow: /*?q=\nDisallow: /*&q=\n'
+          nonprod_robots='User-agent: *\nDisallow: /\n'
+          check_zone prod yes "${prod_robots}"
+          check_zone "" no "${nonprod_robots}"
+          [ "${failures}" -eq 0 ]
+
   # ==========================================================================
   # WARNING: This job acts as the required merge gate for this workflow.
   # If you add a new job to this workflow, you MUST add its ID to the 'needs'
@@ -121,7 +190,7 @@ jobs:
   # ==========================================================================
   results:
     name: PR Results
-    needs: [vars, builds, deploys, tests, comment]
+    needs: [vars, builds, deploys, tests, comment, indexing]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

@@ -44,7 +44,7 @@ flowchart TD
 
 ## Example
 
-Real names from the local seed data (`migrations/seed/seed_data.sql`, loaded by `docker compose up`).
+Real names from the seed data (see [Seed data](#seed-data) below).
 
 ```mermaid
 flowchart TD
@@ -73,16 +73,18 @@ flowchart TD
 
 ## Seed data
 
-`migrations/seed/seed_data.sql` is generated from public pages on gov.bc.ca, studentaidbc.ca and healthlinkbc.ca (fetched 2026-12-12) by tooling kept outside the repository. Program names, summaries and the urgent and 24-hour flags come from a curated list; contact values are scraped. It holds:
+`migrations/seed/afterMigrate__seed_data.sql` is generated from public pages on gov.bc.ca, studentaidbc.ca and healthlinkbc.ca (fetched 2026-12-12) by tooling kept outside the repository. Program names, summaries and the urgent and 24-hour flags come from a curated list; contact values are scraped. It holds:
 
 - all 18 ministries with name, description and URL; a main phone and email only where the ministry lists one general line (two of these are also a deputy minister's office line).
 - 10 topics and 21 programs, each owned by its responsible ministry, with labelled contact methods and plain-language search terms. One real unit, the BC Wildfire Service, owns the three wildfire lines.
 - rows named `ZZ Test ...` (555-01xx phones, `.example` emails), which exist to exercise the non-public, ended, future-dated and nested-unit cases.
 - 68 positions across the 18 ministries (18 ministers, 6 ministers of state, 32 deputy ministers, 12 parliamentary secretaries), in the order gov.bc.ca lists them, each held by a generated person from 2026-11-20 with no end date. 34 of them have an office: 29 with a mailing address, and 58 phone and email contact methods across them (fax numbers are not seeded). The premier type exists but no premier is seeded. The two titles that start with "Acting" on gov.bc.ca are stored without the word and marked as acting appointments.
 
-The people are generated and never real: names are drawn from fixed pools by a hash of the position, and a name shares no word with any name on the source pages. Office phones, role mailboxes and addresses are the public ones from gov.bc.ca. An email whose local part holds a source-page name is left out (one deputy minister's). The effective date is written as `2026-11-20 00:00:00 America/Vancouver`: midnight in Victoria, with the offset resolved by the loading database's own time zone data (B.C. is UTC-7 in current data and was UTC-8 in winter before). A fixed offset or the bare date would land on another day.
+The people are generated and never real: given names are drawn from a fixed pool and surnames from a short list of obviously fake words (Sample, Example, Testperson and similar), by a hash of the position, and a name shares no word with any name on the source pages. Office phones, role mailboxes and addresses are the public ones from gov.bc.ca. An email whose local part holds a source-page name is left out (one deputy minister's). The effective date is written as `2026-11-20 00:00:00 America/Vancouver`: midnight in Victoria, with the offset resolved by the loading database's own time zone data (B.C. is UTC-7 in current data and was UTC-8 in winter before). A fixed offset or the bare date would land on another day.
 
-A hand edit must keep the rules: no real person's name or personal email (only the reviewed shared and role emails), `ZZ Test ...` rows stay synthetic, and the words minister, deputy and parliamentary appear only in position titles and the reviewed office mailboxes. The file is for local Docker only: `docker compose up` loads it once, and no deployed environment does. A database seeded before the ministry positions existed keeps its old seed; `docker compose down -v` reloads it and deletes all local database data.
+The file is generated: change the generator, not the SQL. Its rules are no real person's name or personal email (only the reviewed shared and role emails), `ZZ Test ...` rows stay synthetic, and the words minister, deputy and parliamentary appear only in position titles and the reviewed office mailboxes.
+
+How it loads, how to reload it and how TEST is refreshed are in the [README](../README.md#seed-data) and [ADR 0020](adr/0020-seed-data-in-previews-and-test.md).
 
 ## Tables
 

@@ -28,27 +28,20 @@ services:
     image: flyway/flyway:13-alpine
     container_name: migrations
     command: info migrate info
-    volumes: ["./migrations/sql:/flyway/sql:ro"]
+    volumes: ["./migrations/sql:/flyway/sql:ro", "./migrations/seed:/flyway/seed:ro"]
     environment:
       FLYWAY_URL: jdbc:postgresql://database:5432/postgres
       FLYWAY_USER: *POSTGRES_USER
       FLYWAY_PASSWORD: *POSTGRES_PASSWORD
       FLYWAY_BASELINE_ON_MIGRATE: true
       FLYWAY_DEFAULT_SCHEMA: directory
+      # The seed loads here as on OpenShift; FLYWAY_LOCATIONS=filesystem:/flyway/sql skips it (ADR 0020)
+      FLYWAY_LOCATIONS: ${FLYWAY_LOCATIONS:-filesystem:/flyway/sql,filesystem:/flyway/seed}
+      FLYWAY_FAIL_ON_MISSING_LOCATIONS: true
+      FLYWAY_PLACEHOLDERS_ZONE: local
     depends_on:
       database:
         condition: service_healthy
-
-  seed:
-    image: postgres:17
-    container_name: seed
-    command: psql -h database -U postgres -d postgres -f /seed/seed_data.sql
-    volumes: ["./migrations/seed:/seed:ro"]
-    environment:
-      PGPASSWORD: *POSTGRES_PASSWORD
-    depends_on:
-      migrations:
-        condition: service_completed_successfully
 
   schemaspy:
     image: schemaspy/schemaspy:7.0.2
@@ -63,7 +56,7 @@ services:
   backend:
     container_name: backend
     depends_on:
-      seed:
+      migrations:
         condition: service_completed_successfully
     # npm i also builds ../shared (postinstall)
     entrypoint: sh -c "npm i && npm run start:dev"
@@ -122,6 +115,8 @@ services:
       PORT: 3000
       BACKEND_URL: http://backend:3000
       LOG_LEVEL: info
+      # Set DEPLOY_ZONE=prod to check the PROD robots.txt
+      DEPLOY_ZONE: ${DEPLOY_ZONE:-}
     ports: ["3005:3000"]
     volumes: ["./frontend/Caddyfile:/etc/caddy/Caddyfile"]
     healthcheck:

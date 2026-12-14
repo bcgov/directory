@@ -132,6 +132,8 @@ objects:
                   value: ${LOG_LEVEL}
                 - name: BACKEND_URL
                   value: http://${NAME}-${ZONE}-backend
+                - name: DEPLOY_ZONE
+                  value: ${ZONE}
                 # readOnlyRootFilesystem: true → redirect every writable path
                 # onto an emptyDir. Caddy stores config/data under the XDG dirs
                 # (mounted at /tmp/caddy); Coraza writes SecTmpDir/SecDataDir

@@ -12,6 +12,10 @@ on:
         description: Frontend Route host slot (PR number mod 50); defaults to target
         default: ""
         type: string
+      seeded:
+        description: The target has the seed data (PR previews and TEST), so the seeded end-to-end tests run
+        default: true
+        type: boolean
 
 env:
   DOMAIN: apps.gold.devops.gov.bc.ca
@@ -46,7 +50,7 @@ jobs:
         run: |
           echo "Waiting for backend health check at ${BASE_URL}/api/health..."
           for i in {1..30}; do
-            status=$(curl -k --connect-timeout 5 --max-time 10 -s -o /dev/null -w "%{http_code}" "${BASE_URL}/api/health" || true)
+            status=$(curl --connect-timeout 5 --max-time 10 -s -o /dev/null -w "%{http_code}" "${BASE_URL}/api/health" || true)
             if [ "$status" -eq 200 ]; then
               echo "Backend is healthy!"
               exit 0
@@ -85,14 +89,16 @@ jobs:
       - name: Install dependencies
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Run Tests
         env:
           E2E_BASE_URL: https://${{ env.PREFIX }}.${{ env.DOMAIN }}/
+          E2E_SEEDED: ${{ inputs.seeded }}
+          E2E_NOINDEX: "true"
           CI: "true"
         run: |
-          npx playwright test --project="chromium" --reporter=html
+          ./node_modules/.bin/playwright test --project="chromium" --reporter=list,html
 
       - uses: actions/upload-artifact@v7
         if: (! cancelled())

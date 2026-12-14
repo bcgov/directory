@@ -225,7 +225,7 @@ The same two values go to the backend (token verification) and the frontend (sig
 | `scheduled.yml` | Purges stale previews, SchemaSpy, ZAP and load tests against TEST. |
 | `cert-keeper.yml` | Keeps the PROD vanity host's certificate valid once `vars.ROUTE_HOST` is set. |
 
-SonarCloud analyses every pull request and `main` through its GitHub app (automatic analysis, project `bcgov_directory`), with the default Sonar way rules and quality gate. It needs no workflow step or token.
+SonarCloud (project `bcgov_directory`, default Sonar way rules and quality gate) analyses every non-draft pull request and `main` from the `SonarCloud` job in `analysis.yml`, with the unit-test coverage from the backend, frontend and shared tests. It needs the `SONAR_TOKEN` secret, and automatic analysis turned off in the SonarCloud project; `sonar-project.properties` sets what it scans.
 
 ## Contributing
 

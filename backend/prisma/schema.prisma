@@ -195,15 +195,17 @@ model ProgramTopic {
 }
 
 model ProgramContactMethod {
-  id           Int      @id @default(autoincrement())
-  programId    Int      @map("program_id")
-  label        String
-  value        String
-  displayOrder Int      @map("display_order")
-  createdAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    Int      @id @default(autoincrement())
+  programId             Int      @map("program_id")
+  contactMethodTypeCode String   @map("contact_method_type_code")
+  label                 String
+  value                 String
+  displayOrder          Int      @map("display_order")
+  createdAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  program Program @relation(fields: [programId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  program           Program           @relation(fields: [programId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  contactMethodType ContactMethodType @relation(fields: [contactMethodTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([programId, displayOrder])
   @@map("program_contact_method")
@@ -220,6 +222,19 @@ model ProgramSearchTerm {
 
   @@id([programId, term])
   @@map("program_search_term")
+  @@schema("directory")
+}
+
+model ContactMethodType {
+  code        String   @id
+  description String
+  createdAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  programContactMethods ProgramContactMethod[]
+  officeContactMethods  OfficeContactMethod[]
+
+  @@map("contact_method_type")
   @@schema("directory")
 }
 
@@ -332,15 +347,17 @@ model Office {
 }
 
 model OfficeContactMethod {
-  id           Int      @id @default(autoincrement())
-  officeId     Int      @map("office_id")
-  label        String
-  value        String
-  displayOrder Int      @map("display_order")
-  createdAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    Int      @id @default(autoincrement())
+  officeId              Int      @map("office_id")
+  contactMethodTypeCode String   @map("contact_method_type_code")
+  label                 String
+  value                 String
+  displayOrder          Int      @map("display_order")
+  createdAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  office Office @relation(fields: [officeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  office            Office            @relation(fields: [officeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  contactMethodType ContactMethodType @relation(fields: [contactMethodTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([officeId, displayOrder])
   @@map("office_contact_method")

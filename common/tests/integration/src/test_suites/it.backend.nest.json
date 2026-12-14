@@ -64,6 +64,20 @@
         }]
     },
     {
+      "name": "Program search by type leaves out ministries",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=farming&type=program",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 200,
+          "body": { "items": [], "page": 1, "pageSize": 10, "total": 0 }
+        }
+      ]
+    },
+    {
       "name": "Program search by type returns the paging envelope",
       "methods": ["GET"],
       "path": "/api/v1/search?q=zz-no-such-program-zz&type=program",

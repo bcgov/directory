@@ -73,7 +73,7 @@ describe('FindContactPage', () => {
     expect(screen.getByRole('heading', { name: 'Program contacts' })).toBeInTheDocument()
   })
 
-  it('counts both result types in the total and the pages', () => {
+  it('shows the total and page count the API gives for a mixed page', () => {
     render(
       <FindContactPage
         query="e"

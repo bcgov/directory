@@ -14,9 +14,9 @@ flowchart TD
 
     gov --> ministry["Organization<br/>type M: Ministry"]
     gov --> crown["Organization<br/>type C: Crown corporation"]
-    gov --> agency["Organization<br/>type A: Public agency"]
+    gov --> agency["Organization<br/>type A: Agency"]
     gov --> premier["Organization<br/>type P: Office of the Premier and Cabinet Office"]
-    gov --> leg["Organization<br/>type L: Legislative Assembly and independent offices"]
+    gov --> leg["Organization<br/>type L: Law enforcement"]
     gov --> other["Organization<br/>type O: Other"]
 
     ministry --> division["Organizational unit<br/>e.g. a division"]
@@ -109,7 +109,7 @@ For the columns and keys, generate the SchemaSpy report from the migrations: `do
 - The API identifies records only by `public_id`; integer ids never leave the server ([ADR 0018](adr/0018-public-identifiers.md)).
 - Nothing is deleted. A record applies from `effective_date` until `end_date`, and public reads return only active rows ([ADR 0019](adr/0019-effective-dating-no-deletes.md)).
 - A unit's parent must belong to the same organization, and a unit can't be its own parent. Longer cycles are prevented by whatever writes units.
-- Organization type descriptions follow the categories on dir.gov.bc.ca's Browse by Organization page; `O` is assumed to cover the Lieutenant-Governor, the Judiciary and the Executive Council.
+- Organization type descriptions follow the categories on dir.gov.bc.ca's Browse by Organization page. `A` (Agency) and `L` (Law enforcement) are confirmed, and V1.3.0 updates the provisional wording from V1.1.0; `O` is assumed to cover the Lieutenant-Governor, the Judiciary and the Executive Council.
 - A program's owner is a link, not a part of the program. Its organization is required; its unit is optional and must belong to that same organization (a composite foreign key enforces it). To reorganize, write `organization_id` and `organizational_unit_id` together in one update; contact methods, topics and search terms stay as they are.
 - Topics are how the public finds programs, so a topic is not a minor grouping. A program can be in several topics, and a topic can hold programs from several ministries. A topic shows when it is active and has at least one visible program.
 - Search terms are stored one per row, lower-case with no leading or trailing whitespace (a check constraint enforces it). The API matches on them but does not return them. How the search runs (matching, ranking, indexes) is left to the program contacts search (GPD-15).

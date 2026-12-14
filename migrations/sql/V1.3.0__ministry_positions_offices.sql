@@ -5,6 +5,10 @@
 -- The exclusion constraints below compare integers, booleans and text with =, which needs btree_gist. Kept in public so the directory schema holds only tables.
 CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 
+-- Two organization type descriptions in V1.1.0 were best guesses; these are now confirmed.
+UPDATE directory.organization_type SET description = 'Agency', updated_at = CURRENT_TIMESTAMP(3) WHERE code = 'A';
+UPDATE directory.organization_type SET description = 'Law enforcement', updated_at = CURRENT_TIMESTAMP(3) WHERE code = 'L';
+
 CREATE TABLE directory.position_type (
     code        text PRIMARY KEY,
     description text NOT NULL,

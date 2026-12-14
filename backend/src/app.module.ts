@@ -1,25 +1,34 @@
 import type { MiddlewareConsumer } from '@nestjs/common'
 import { Module, RequestMethod } from '@nestjs/common'
-import { APP_INTERCEPTOR } from '@nestjs/core'
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
 import { ConfigModule } from '@nestjs/config'
 import { TerminusModule } from '@nestjs/terminus'
 import { HTTPLoggerMiddleware } from './middleware/req.res.logger'
-import { PrismaService } from './prisma.service'
+import { PrismaModule } from './prisma.module'
 import { AppService } from './app.service'
 import { AppController } from './app.controller'
 import { MetricsController } from './metrics.controller'
 import { HealthController } from './health.controller'
 import { AuthModule } from './auth/auth.module'
 import { MeModule } from './me/me.module'
+import { SearchModule } from './search/search.module'
+import { NotFoundFilter } from './common/not-found.filter'
 import { ZodResponseInterceptor } from './common/zod/zod-response.interceptor'
 
 @Module({
-  imports: [ConfigModule.forRoot({ ignoreEnvFile: true }), TerminusModule, AuthModule, MeModule],
+  imports: [
+    ConfigModule.forRoot({ ignoreEnvFile: true }),
+    TerminusModule,
+    PrismaModule,
+    AuthModule,
+    MeModule,
+    SearchModule,
+  ],
   controllers: [AppController, MetricsController, HealthController],
   providers: [
     AppService,
-    PrismaService,
     { provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor },
+    { provide: APP_FILTER, useClass: NotFoundFilter },
   ],
 })
 export class AppModule {

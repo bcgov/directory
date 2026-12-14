@@ -1,20 +1,45 @@
 import { z } from 'zod'
 import { programContactSchema } from './program-contact.js'
 
-/** `GET /api/v1/search?q=` query. Trimmed, 1 to 200 characters. */
+export const SEARCH_PAGE_SIZE = 10
+export const SEARCH_MAX_QUERY_LENGTH = 100
+// Bounds how far a caller can page, and so how much of the directory one client can walk.
+export const SEARCH_MAX_PAGE = 1000
+
+export const searchResultTypeSchema = z.enum(['program'])
+
+export type SearchResultType = z.infer<typeof searchResultTypeSchema>
+
+/** `GET /api/v1/search` query. No `type` searches every type. */
 export const searchQuerySchema = z.object({
-  q: z.string().trim().min(1).max(200),
+  // Postgres rejects NUL in text, so it would be a 500 rather than a 400.
+  q: z
+    .string()
+    .trim()
+    .max(SEARCH_MAX_QUERY_LENGTH)
+    .refine((q) => !q.includes('\u0000'), { message: 'Contains an invalid character' })
+    .default(''),
+  type: searchResultTypeSchema.optional(),
+  page: z.coerce.number().int().min(1).max(SEARCH_MAX_PAGE).default(1),
 })
 
 export type SearchQuery = z.infer<typeof searchQuerySchema>
 
-/**
- * PROVISIONAL, like the program-contact schemas. Ministries and people are
- * added here once the data model defines them.
- */
+export const programResultSchema = programContactSchema.extend({
+  type: z.literal('program'),
+})
+
+export type ProgramResult = z.infer<typeof programResultSchema>
+
+export const searchResultSchema = z.discriminatedUnion('type', [programResultSchema])
+
+export type SearchResult = z.infer<typeof searchResultSchema>
+
 export const searchResultsSchema = z.object({
-  query: z.string(),
-  programs: z.array(programContactSchema),
+  items: z.array(searchResultSchema).max(SEARCH_PAGE_SIZE),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  total: z.number().int().min(0),
 })
 
 export type SearchResults = z.infer<typeof searchResultsSchema>

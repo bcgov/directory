@@ -6,9 +6,19 @@
 	order coraza_waf first
 }
 :3000 {
+	# Search text stays out of the access log until the privacy impact assessment
+	# decides otherwise (GPD-22), and so does the Referer, which carries the page's ?q=.
 	log {
 		output stdout
-		format console
+		format filter {
+			wrap console
+			fields {
+				request>uri query {
+					delete q
+				}
+				request>headers>Referer delete
+			}
+		}
 		level {$LOG_LEVEL}
 	}
 

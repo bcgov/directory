@@ -15,8 +15,8 @@ export const WARNING_BEFORE_MS = 5 * 60 * 1000
 const DANGER_AT_MS = 30 * 1000
 // Resetting the idle clock is cheap (once a second is plenty). The token
 // keepalive runs at most once a minute and is a no-op unless the access token
-// is within a minute of expiry. It matters because reading the directory makes
-// no API call, and five quiet minutes would otherwise leave a dead token.
+// is within a minute of expiry. It matters because directory searches are sent
+// without the token, and five quiet minutes would otherwise leave a dead token.
 const ACTIVITY_RESET_THROTTLE_MS = 1000
 const KEEPALIVE_THROTTLE_MS = 60 * 1000
 const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = [

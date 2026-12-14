@@ -35,7 +35,7 @@ jobs:
         uses: bcgov/action-get-pr@28b0adf8e4d40720d41f9c87356ce24b0a4bd6af # v0.3.1
       # Builds are of main's tip, so a run with a newer Merge run (or a re-run of an
       # old one) skips rather than label the tip's images with its own commit.
-      # Cancelled runs don't count: they were replaced by a newer run anyway.
+      # Cancelled runs don't count: they build nothing, so they can't supersede this one.
       - id: newer
         shell: bash
         env:

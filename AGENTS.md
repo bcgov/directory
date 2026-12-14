@@ -4,7 +4,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 
 ## Layout
 - B.C. government directory: a public site with optional BC Services Card and IDIR sign-in (BC Gov SSO standard realm; the CSS client id comes only from the `KEYCLOAK_CLIENT_ID` GitHub variable, never hard-code it)
-- `backend/` (NestJS on Node.js 26, Prisma, stateless JWT verification with `jose`), `frontend/` (Vite, React, TanStack Router, Tailwind CSS v4, `oidc-client-ts`, Caddy), `shared/` (`@directory/shared`: Zod schemas and claim mapping used by both apps), `migrations/` (Flyway SQL in `migrations/sql/`, schema `directory`)
+- `backend/` (NestJS on Node.js 26, Prisma, stateless JWT verification with `jose`), `frontend/` (Vite, React, TanStack Router, Tailwind CSS v4, `oidc-client-ts`, Caddy), `shared/` (`@directory/shared`: Zod schemas and claim mapping used by both apps), `migrations/` (Flyway SQL in `migrations/sql/`, schema `directory`; `migrations/seed/` is the generated seed, a Flyway callback location)
 - Every API payload has a Zod schema in `shared/src/schemas/`. Backend handlers declare it with `@ZodResponse(schema)` and validate input with `ZodValidationPipe`; the frontend fetches with `apiGet(path, schema)`. Import `z` from `@directory/shared`, not `zod`. Don't hand-write API types; infer them from the schemas.
 - Styling is Tailwind only (theme tokens in `frontend/src/index.css`); don't add Bootstrap or other CSS frameworks.
 - OpenShift templates (not Helm): `common/openshift.init.yml`, `common/openshift.database.yml` (Patroni on the `ghcr.io/bcgov/sso-spilo-17` image; keep the leader Service named `<name>-<zone>-database`), `common/openshift.backup.yml`, `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`
@@ -22,6 +22,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - Backend and frontend images build from the repository root: `docker build -f backend/Dockerfile .` (ignore files: `*/Dockerfile.dockerignore`)
 - Deploys to OpenShift Gold run from GitHub Actions, not from a workstation: PRs deploy previews, merges deploy TEST, and only a published GitHub release deploys PROD (`release.yml`). Don't add PROD deploys to `merge.yml`.
 - PR preview hosts are `directory-<PR mod 50>.apps.gold.devops.gov.bc.ca`, because Keycloak redirect URIs can't use wildcard hostnames; keep the `SLOT` plumbing in `pr-open.yml`, `reusable-deploy.yml` and `reusable-tests.yml`
+- The seed data (`migrations/seed/`) loads only in local Docker, PR previews and TEST; never set the seed switch (`seed` in `reusable-deploy.yml`, `FLYWAY_LOCATIONS`) in `release.yml` or for PROD (ADR 0020)
 - Keep the session-timeout policy (25-minute idle timeout, warning at 20) under the realm's 30-minute refresh token; see `frontend/src/auth/SessionTimeout.tsx`
 
 ## Secrets in workflow logs

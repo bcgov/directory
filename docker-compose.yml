@@ -115,7 +115,7 @@ services:
       PORT: 3000
       BACKEND_URL: http://backend:3000
       LOG_LEVEL: info
-      # Anything but "prod" is not indexed; set DEPLOY_ZONE=prod to check the PROD robots.txt
+      # Set DEPLOY_ZONE=prod to check the PROD robots.txt
       DEPLOY_ZONE: ${DEPLOY_ZONE:-}
     ports: ["3005:3000"]
     volumes: ["./frontend/Caddyfile:/etc/caddy/Caddyfile"]

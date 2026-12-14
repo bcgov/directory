@@ -30,7 +30,7 @@ COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 
 # Static files, Caddy and Coraza config, runtime-config entrypoint
 COPY --from=static /app/frontend/dist /srv
-# PROD's robots.txt; the Caddyfile serves it instead of /srv/robots.txt when DEPLOY_ZONE is prod
+# PROD's robots.txt, chosen by the Caddyfile
 COPY frontend/robots.prod.txt /srv-prod/robots.txt
 COPY frontend/Caddyfile /etc/caddy/Caddyfile
 COPY frontend/coraza.conf /etc/caddy/coraza.conf

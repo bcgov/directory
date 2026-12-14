@@ -33,6 +33,9 @@ jobs:
       contents: write
       pages: write
     uses: bcgov/quickstart-openshift-helpers/.github/workflows/.schema-spy.yml@a11ad3d1b9288fb40757c4314a62eb86ff227931 # v1.2.1
+    with:
+      # The default location holds the seed callback, which needs a zone placeholder
+      flyway_locations: filesystem:./migrations/sql
 
   # Run weekly DAST (OWASP ZAP by default; Nuclei is opt-in) against TEST and upload SARIF to Security tab
   zap:

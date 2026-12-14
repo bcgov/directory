@@ -19,19 +19,80 @@ permissions: {}
 jobs:
   init:
     name: Initialize
+    # A dispatch from a branch or tag would otherwise build and deploy that code as latest
+    if: github.ref == 'refs/heads/main'
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
       pr: ${{ steps.pr.outputs.pr }}
+      skip: ${{ steps.newer.outputs.skip }}
     runs-on: ubuntu-26.04
     steps:
       # Get PR number for squash merges to main
       - id: pr
         uses: bcgov/action-get-pr@28b0adf8e4d40720d41f9c87356ce24b0a4bd6af # v0.3.1
+      # Each build is of main's tip, so a run with a newer Merge run behind it
+      # (or a re-run of an old one) skips instead of building under its own label.
+      # Cancelled runs don't count: the concurrency group cancels a queued run
+      # only when a newer one replaces it.
+      - id: newer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          newer=$(gh api "repos/${REPO}/actions/workflows/merge.yml/runs?branch=main&per_page=100" |
+            jq -r --argjson n "${RUN_NUMBER}" '
+              [.workflow_runs[] | select(.run_number > $n and .conclusion != "cancelled")]
+              | sort_by(.run_number) | first | if . then "\(.run_number) \(.html_url)" else empty end')
+          if [ -n "${newer}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping build and deploy: a newer Merge run exists (${newer}) and builds main's tip."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "No newer Merge run; building main's tip."
+          fi
+
+  # https://github.com/bcgov/action-builder-ghcr
+  builds:
+    name: Builds
+    needs: [init]
+    if: needs.init.outputs.skip != 'true'
+    permissions:
+      attestations: write
+      id-token: write
+      packages: write
+    runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        package: [backend, frontend, migrations]
+        # backend and frontend build from the repository root so their images
+        # can include shared/ (see backend/Dockerfile, frontend/Dockerfile)
+        include:
+          - package: backend
+            build_context: .
+            build_file: backend/Dockerfile
+          - package: frontend
+            build_context: .
+            build_file: frontend/Dockerfile
+    timeout-minutes: 10
+    steps:
+      - uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
+        with:
+          package: ${{ matrix.package }}
+          build_context: ${{ matrix.build_context }}
+          build_file: ${{ matrix.build_file }}
+          # No triggers or tag_fallback: a PR's images can predate other merges, so
+          # every run rebuilds all three from main. The builder's default tag rules
+          # add latest, on the default branch only.
+          tags: ${{ needs.init.outputs.pr }}
+
   deploy-test:
     name: TEST Deploys (${{ needs.init.outputs.pr }})
-    needs: [init]
+    needs: [init, builds]
+    if: needs.init.outputs.skip != 'true'
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -59,7 +120,7 @@ jobs:
 
   results:
     name: Merge Results
-    needs: [init, deploy-test, tests]
+    needs: [init, builds, deploy-test, tests]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

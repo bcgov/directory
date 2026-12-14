@@ -19,7 +19,7 @@ permissions: {}
 jobs:
   init:
     name: Initialize
-    # A dispatch from a branch or tag would otherwise build and deploy that code as latest
+    # A dispatch from another branch or a tag would otherwise build that code and deploy it to TEST
     if: github.ref == 'refs/heads/main'
     permissions:
       actions: read

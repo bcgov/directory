@@ -170,7 +170,7 @@ jobs:
             grep -qi '^content-type: text/plain' <<< "${headers}" \
               || fail "zone '${zone:-unset}' /robots.txt is not text/plain"
             body=$(curl -s "http://127.0.0.1:${port}/robots.txt"; echo x)
-            # shellcheck disable=SC2059
+            # shellcheck disable=SC2059 # the format string is a literal written in this job
             [ "${body}" = "$(printf "${expected}"; echo x)" ] \
               || fail "zone '${zone:-unset}' /robots.txt is not the expected policy"
             stop

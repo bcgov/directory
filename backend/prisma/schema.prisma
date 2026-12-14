@@ -295,7 +295,7 @@ model Person {
   @@schema("directory")
 }
 
-// The database allows one substantive and one acting holder per position at a time (an exclusion constraint in V1.3.0 that Prisma can't express).
+// Holder limits per position are an exclusion constraint in V1.3.0; Prisma can't express it.
 model Appointment {
   id            Int       @id @default(autoincrement())
   publicId      String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
@@ -317,9 +317,7 @@ model Appointment {
   @@schema("directory")
 }
 
-// A position's office (positionId) or a named office of an organization (organizationId and name); a check
-// constraint in V1.3.0 requires exactly one of the two. One current office per position, and per organization and
-// name, is enforced by exclusion constraints there too.
+// Which kind of office, and the one-current-office limits, are constraints in V1.3.0; Prisma can't express them.
 model Office {
   id             Int       @id @default(autoincrement())
   publicId       String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid

@@ -9,7 +9,7 @@ declare global {
 /**
  * Vite build-time values merged with the runtime `window.config` that
  * docker-entrypoint.sh writes to /config.js. Runtime values win, so one image
- * is promoted unchanged from PR preview to TEST to PROD.
+ * is promoted unchanged from TEST to PROD.
  *
  * Always read VITE_* settings through `env`, never `import.meta.env` directly:
  * direct reads are inlined at build time and are empty in a deployed container.

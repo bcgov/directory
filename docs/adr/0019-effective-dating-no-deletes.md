@@ -14,7 +14,7 @@ The public site must never show a record that has ended or has not started yet. 
 
 ## Decision
 
-Directory records (`organization`, `organizational_unit`, and later `person` in GPD-16) are never physically deleted. Each has an `effective_date` (default now) and a nullable `end_date`, where null means current. A record applies from `effective_date` up to `end_date`. Archiving a record means setting its `end_date`. A future `effective_date` schedules a new record.
+Directory records (`organization`, `organizational_unit` and `person`; GPD-16 adds the employee fields to `person`) are never physically deleted. Each has an `effective_date` (default now) and a nullable `end_date`, where null means current. A record applies from `effective_date` up to `end_date`. Archiving a record means setting its `end_date`. A future `effective_date` schedules a new record.
 
 A row is one organization or unit, and keeps its `public_id` and relationships for as long as it is that entity. A rename edits the name in place. A new row is only for a genuinely new entity, and an ended row is one that closed or was replaced by a different entity, such as a merger. Scheduling a rename ahead of time is not supported yet and waits for a requirement. There is no row per version; audit logging (GPD-7) records who changed what.
 
@@ -46,4 +46,4 @@ Reads of public data return only active rows: `effective_date <= now` and (`end_
 
 - **Positive:** Nothing is lost, new records can be entered ahead of time, and published links keep resolving.
 - **Negative:** Every repository read filters on the dates. Writers must end a unit's subtree with its organization and must not let a child outlive its parent; the database doesn't check that. Codes stay unique across ended rows. The restricted deletes in GPD-13 already fit this rule.
-- **Follow-up work:** GPD-13 adds `effective_date`, `end_date`, a check that `end_date` is after `effective_date`, and an index on `end_date` to `organization` and `organizational_unit`. GPD-15 reads apply the active filter. GPD-16 gives `person` the same columns.
+- **Follow-up work:** GPD-13 adds `effective_date`, `end_date`, a check that `end_date` is after `effective_date`, and an index on `end_date` to `organization` and `organizational_unit`. GPD-15 reads apply the active filter. GPD-31 gives `person` the same columns.

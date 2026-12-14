@@ -1,6 +1,6 @@
 # ADR 0014: Keep Interface Wording in One Place
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Deciders:** Directory team
 - **Product team:** B.C. government directory

@@ -1,6 +1,6 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { SEARCH_MAX_PAGE, SEARCH_MAX_QUERY_LENGTH, type SearchResults } from '@directory/shared'
-import { SESSION_EXPIRED_FLAG } from '@/auth/SessionTimeout'
+import { useSessionExpiredNotice } from '@/auth/useSessionExpiredNotice'
 import Pagination from './Pagination'
 import ProgramCard from './ProgramCard'
 
@@ -16,28 +16,6 @@ type Props = Readonly<{
   onReset: () => void
   onPageChange: (page: number) => void
 }>
-
-/**
- * Reads, and clears, the flag SessionTimeout leaves before an inactivity
- * logout, so the notice shows once after the Keycloak round trip.
- */
-const useSessionExpiredNotice = () => {
-  const [expired] = useState(() => {
-    try {
-      return sessionStorage.getItem(SESSION_EXPIRED_FLAG) === '1'
-    } catch {
-      return false
-    }
-  })
-  useEffect(() => {
-    try {
-      sessionStorage.removeItem(SESSION_EXPIRED_FLAG)
-    } catch {
-      /* storage disabled */
-    }
-  }, [])
-  return expired
-}
 
 /** The splash page: search, the Service BC callout, and a page of search results. */
 export default function FindContactPage({

@@ -29,12 +29,13 @@ export class TokenVerifierService {
         issuer: this.config.issuer,
         clockTolerance: 30,
       })
-      claims = payload as KeycloakClaims
+      claims = payload
     } catch (error) {
       if (error instanceof errors.JOSEError) {
         throw new InvalidTokenError(error.code)
       }
-      this.logger.error('Token verification failed unexpectedly', error as Error)
+      const errorName = error instanceof Error ? error.name : 'unknown'
+      this.logger.error(`Token verification failed unexpectedly: ${errorName}`)
       throw new InvalidTokenError('verification failed')
     }
 

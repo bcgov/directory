@@ -6,9 +6,13 @@ const logger = new Logger('NestApplication')
 bootstrap()
   .then(async (app: NestExpressApplication) => {
     await app.listen(Number(process.env.PORT) || 3000)
-    logger.log(`Listening on ${await app.getUrl()}`)
-    logger.log(`Process start up took ${process.uptime()} seconds`)
+    const url = await app.getUrl()
+    const uptime = process.uptime()
+    logger.log(`Listening on ${url}`)
+    logger.log(`Process start up took ${uptime} seconds`)
   })
-  .catch((err) => {
-    logger.error(err)
+  .catch((err: unknown) => {
+    // Start-up failures happen before any request, so the message holds no request data.
+    const reason = err instanceof Error ? `${err.name}: ${err.message}` : 'unknown error'
+    logger.error(`Start-up failed: ${reason}`)
   })

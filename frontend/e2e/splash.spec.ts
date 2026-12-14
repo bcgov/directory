@@ -48,6 +48,14 @@ test.describe('Splash page', () => {
     await expect(page.getByText(/^\d+ results? for/)).toBeVisible()
   })
 
+  test('says so when nothing matches, with no cards and no pager', async ({ page }) => {
+    await page.goto(`${baseURL}?q=zqxjvkwy`)
+    await expect(page.getByText('0 results')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No matches' })).toBeVisible()
+    await expect(page.getByRole('article')).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0)
+  })
+
   test('offers BC Services Card and IDIR sign-in', async ({ page }) => {
     await page.getByRole('button', { name: 'Log in' }).click()
     await expect(
@@ -60,11 +68,17 @@ test.describe('Splash page', () => {
 // Needs the seed (ADR 0020).
 test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
   // Everything that depends on the seed's rows lives here; nothing below hard-codes them.
-  // "Burn registration line" matches "fire" only through a topic search term.
+  // "Burn registration line" matches "fire" only through a topic search term, and the ministry
+  // through its keyword "wildfire". Ministries come first.
   const FIRE = {
     query: 'fire',
-    total: 3,
-    names: ['Burn registration line', 'Report a wildfire', 'Wildfire information line'],
+    total: 4,
+    names: [
+      'Ministry of Forests',
+      'Burn registration line',
+      'Report a wildfire',
+      'Wildfire information line',
+    ],
     urgent: ['Report a wildfire'],
   }
   // Every combination of the two flags, in name order. "Transcripts and certificates"
@@ -79,7 +93,8 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
       { name: 'Transcripts and certificates', urgent: false, available24h: false },
     ],
   }
-  const PAGING = { query: 'e', total: 23 }
+  // 19 ministries and offices, then 23 programs, so page 2 holds both types.
+  const PAGING = { query: 'e', ministries: 19, total: 42 }
   const totalPages = Math.ceil(PAGING.total / PAGE_SIZE)
   const lastPageCards = PAGING.total - (totalPages - 1) * PAGE_SIZE
   const firstPageCards = Math.min(PAGING.total, PAGE_SIZE)
@@ -134,6 +149,85 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
     await page.reload()
     await expect(page.getByText(`Page ${totalPages} of ${totalPages}`)).toBeVisible()
     await expect(page.getByRole('article')).toHaveCount(lastPageCards)
+  })
+
+  test('goes forward and back with the buttons, repeating and skipping no record', async ({
+    page,
+  }) => {
+    const MINISTRIES = 'Ministries and offices'
+    const PROGRAMS = 'Program contacts'
+    const cardsOn = (n: number) => Math.min(PAGE_SIZE, PAGING.total - (n - 1) * PAGE_SIZE)
+    const ministriesOn = (n: number) =>
+      Math.max(0, Math.min(cardsOn(n), PAGING.ministries - (n - 1) * PAGE_SIZE))
+    const sectionsOn = (n: number) => [
+      ...(ministriesOn(n) > 0 ? [MINISTRIES] : []),
+      ...(ministriesOn(n) < cardsOn(n) ? [PROGRAMS] : []),
+    ]
+    const pageUrl = (n: number) => new RegExp(`\\?q=${PAGING.query}${n === 1 ? '' : `&page=${n}`}$`)
+    const cardNames = () => page.getByRole('article').getByRole('heading').allTextContents()
+
+    // Waits on the pager text, which comes from the results themselves, then reads the page.
+    const readPage = async (n: number) => {
+      await expect(page.getByText(`Page ${n} of ${totalPages}`)).toBeVisible()
+      await expect(page).toHaveURL(pageUrl(n))
+      await expect(page.getByRole('article')).toHaveCount(cardsOn(n))
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText(sectionsOn(n))
+      return cardNames()
+    }
+
+    await page.goto(`${baseURL}?q=${PAGING.query}`)
+    const seen = new Map([[1, await readPage(1)]])
+    await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled()
+
+    for (const n of [2, 3]) {
+      await page.getByRole('button', { name: 'Next' }).click()
+      seen.set(n, await readPage(n))
+    }
+
+    // Page 2 is the boundary: its last ministry card is followed by the first program.
+    const all = [...seen.values()].flat()
+    expect(new Set(all).size).toBe(all.length)
+
+    for (const n of [2, 1]) {
+      await page.getByRole('button', { name: 'Previous' }).click()
+      const names = await readPage(n)
+      expect(names[0]).toBe(seen.get(n)![0])
+      expect(names).toEqual(seen.get(n))
+    }
+    await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled()
+  })
+
+  test('never shows a record that is not public, has ended or is not yet in effect', async ({
+    page,
+  }) => {
+    // Every record here has the search term "zz test", so only its visibility keeps it out.
+    const SHOWN = {
+      query: 'zz test',
+      names: [
+        'ZZ Test Office',
+        'ZZ Test program (public, non-public unit)',
+        'ZZ Test program (three-level unit tree)',
+      ],
+    }
+    const HIDDEN = [
+      'ZZ Test program (not public)',
+      'ZZ Test program (ended)',
+      'ZZ Test program (future)',
+      'ZZ Test program (ended with its ministry)',
+      'ZZ Test Ministry (not public)',
+      'ZZ Test Ministry (ended)',
+      'ZZ Test Ministry (future)',
+      'ZZ Test Organization (not public)',
+      // Only a card heading is checked: this name is legitimately the owner line on two program cards.
+      'ZZ Test Crown Corporation',
+    ]
+    await page.goto(`${baseURL}?q=${encodeURIComponent(SHOWN.query)}`)
+    await expect(page.getByText(`${SHOWN.names.length} results`)).toBeVisible()
+    const cards = page.getByRole('article')
+    await expect(cards.getByRole('heading')).toHaveText(SHOWN.names)
+    for (const name of HIDDEN) {
+      await expect(cards.getByRole('heading', { name, exact: true })).toHaveCount(0)
+    }
   })
 
   test('returns to the default view when the search box is cleared', async ({ page }) => {

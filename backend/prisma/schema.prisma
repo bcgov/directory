@@ -59,6 +59,8 @@ model Organization {
   organizationType    OrganizationType     @relation(fields: [organizationTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
   organizationalUnits OrganizationalUnit[]
   programs            Program[]
+  positions           Position[]
+  offices             Office[]
 
   @@index([endDate])
   @@map("organization")
@@ -107,6 +109,7 @@ model OrganizationalUnit {
   parent       OrganizationalUnit?  @relation("OrganizationalUnitTree", fields: [parentId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
   children     OrganizationalUnit[] @relation("OrganizationalUnitTree")
   programs     Program[]
+  positions    Position[]
 
   @@unique([id, organizationId])
   @@index([organizationId])
@@ -217,5 +220,129 @@ model ProgramSearchTerm {
 
   @@id([programId, term])
   @@map("program_search_term")
+  @@schema("directory")
+}
+
+model PositionType {
+  code        String   @id
+  description String
+  createdAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  positions Position[]
+
+  @@map("position_type")
+  @@schema("directory")
+}
+
+model Position {
+  id                   Int       @id @default(autoincrement())
+  publicId             String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationId       Int       @map("organization_id")
+  organizationalUnitId Int?      @map("organizational_unit_id")
+  positionTypeCode     String    @map("position_type_code")
+  title                String
+  displayOrder         Int       @map("display_order")
+  effectiveDate        DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate              DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Shares organizationId, so connect/disconnect has the side effects noted on OrganizationalUnit.parent.
+  organizationalUnit OrganizationalUnit? @relation(fields: [organizationalUnitId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  positionType       PositionType        @relation(fields: [positionTypeCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
+  appointments       Appointment[]
+  offices            Office[]
+
+  @@index([organizationId])
+  @@index([organizationalUnitId])
+  @@index([positionTypeCode])
+  @@index([endDate])
+  @@map("position")
+  @@schema("directory")
+}
+
+model Person {
+  id            Int       @id @default(autoincrement())
+  publicId      String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  givenName     String    @map("given_name")
+  surname       String
+  effectiveDate DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate       DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  appointments Appointment[]
+
+  @@index([endDate])
+  @@map("person")
+  @@schema("directory")
+}
+
+// The database allows one holder per position at a time (an exclusion constraint in V1.3.0 that Prisma can't express).
+model Appointment {
+  id            Int       @id @default(autoincrement())
+  publicId      String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  personId      Int       @map("person_id")
+  positionId    Int       @map("position_id")
+  isActing      Boolean   @default(false) @map("is_acting")
+  effectiveDate DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate       DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  person   Person   @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  position Position @relation(fields: [positionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([personId])
+  @@index([positionId])
+  @@index([endDate])
+  @@map("appointment")
+  @@schema("directory")
+}
+
+// A position's office (positionId) or a named office of an organization (organizationId and name); a check
+// constraint in V1.3.0 requires exactly one of the two. One current office per position, and per organization and
+// name, is enforced by exclusion constraints there too.
+model Office {
+  id             Int       @id @default(autoincrement())
+  publicId       String    @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  organizationId Int?      @map("organization_id")
+  positionId     Int?      @map("position_id")
+  name           String?
+  mailAddress1   String?   @map("mail_address1")
+  mailAddress2   String?   @map("mail_address2")
+  mailCity       String?   @map("mail_city")
+  mailProvince   String?   @map("mail_province")
+  mailPostalCode String?   @map("mail_postal_code")
+  effectiveDate  DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("effective_date") @db.Timestamptz(6)
+  endDate        DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt      DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization   Organization?         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  position       Position?             @relation(fields: [positionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  contactMethods OfficeContactMethod[]
+
+  @@index([organizationId])
+  @@index([endDate])
+  @@map("office")
+  @@schema("directory")
+}
+
+model OfficeContactMethod {
+  id           Int      @id @default(autoincrement())
+  officeId     Int      @map("office_id")
+  label        String
+  value        String
+  displayOrder Int      @map("display_order")
+  createdAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  office Office @relation(fields: [officeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([officeId, displayOrder])
+  @@map("office_contact_method")
   @@schema("directory")
 }

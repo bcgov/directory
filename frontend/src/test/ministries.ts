@@ -1,6 +1,6 @@
 import type { MinistryList, MinistryPage, MinistrySummary } from '@directory/shared'
 
-export const ministrySummary = (overrides: Partial<MinistrySummary> = {}): MinistrySummary => ({
+const ministrySummary = (overrides: Partial<MinistrySummary> = {}): MinistrySummary => ({
   publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
   name: 'Ministry of Wellness and Recreation',
   leader: { role: 'minister', name: 'Yarrow Imaginary', acting: false },

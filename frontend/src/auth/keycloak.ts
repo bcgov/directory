@@ -163,7 +163,7 @@ export const STORED_TOKEN_MIN_SECONDS = 10
 export const storedAccessToken = (
   user: Pick<User, 'access_token' | 'expired' | 'expires_in'> | null,
 ): string | undefined => {
-  if (!user || user.expired !== false || user.expires_in === undefined) return undefined
+  if (user?.expired !== false || user.expires_in === undefined) return undefined
   return user.expires_in > STORED_TOKEN_MIN_SECONDS ? user.access_token : undefined
 }
 

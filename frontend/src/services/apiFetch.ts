@@ -48,6 +48,15 @@ type ApiOptions = {
   renew?: boolean
 }
 
+/** The token to send: none when anonymous; the stored one when renew is false; else a fresh one. */
+const accessTokenFor = ({
+  anonymous,
+  renew,
+}: Required<ApiOptions>): Promise<string | undefined> => {
+  if (anonymous) return Promise.resolve(undefined)
+  return renew ? getFreshAccessToken() : getStoredAccessToken()
+}
+
 /**
  * fetch() against the API: prefixes the base path, and attaches the access
  * token (renewed first if near expiry) when someone is signed in. Public
@@ -59,11 +68,7 @@ export async function apiFetch(
   { anonymous = false, renew = true }: ApiOptions = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers)
-  const token = anonymous
-    ? undefined
-    : renew
-      ? await getFreshAccessToken()
-      : await getStoredAccessToken()
+  const token = await accessTokenFor({ anonymous, renew })
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
   const relative = path.startsWith('/') ? path : '/' + path

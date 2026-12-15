@@ -2,8 +2,8 @@ import { ApiContractError, sessionUserSchema } from '@directory/shared'
 import { AccessRefusedError, ApiError, apiFetch, apiGet } from './apiFetch'
 
 const token = vi.hoisted(() => ({ value: undefined as string | undefined }))
-const getFreshAccessToken = vi.hoisted(() => vi.fn(async () => token.value))
-const getStoredAccessToken = vi.hoisted(() => vi.fn(async () => 'stored'))
+const getFreshAccessToken = vi.hoisted(() => vi.fn(() => Promise.resolve(token.value)))
+const getStoredAccessToken = vi.hoisted(() => vi.fn(() => Promise.resolve('stored')))
 vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken, getStoredAccessToken }))
 
 const fetchMock = vi.fn<typeof fetch>()

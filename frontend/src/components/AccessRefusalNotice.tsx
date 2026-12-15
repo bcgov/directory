@@ -17,7 +17,7 @@ type Props = { code: AccessRefusalCode; requestId: string }
  *   the count; signing in while the old one lives brings back the same `sid`.
  * - Signed out, at a public limit: sign in (ADR 0022).
  */
-export default function AccessRefusalNotice({ code, requestId }: Props) {
+export default function AccessRefusalNotice({ code, requestId }: Readonly<Props>) {
   const { isLoggedIn, login, logout } = useAuth()
   const { heading, body } = refusalCopy(code, isLoggedIn)
   return (

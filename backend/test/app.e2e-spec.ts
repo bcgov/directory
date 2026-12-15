@@ -13,21 +13,21 @@ describe('App (e2e)', () => {
   const session = { directoryUserId: 1, userSessionId: 1n }
   const audit = {
     // As in audit_action: only a public search counts here.
-    countsAsLookup: vi.fn(
-      async (action: string, audience: string) => action === 'SEARCH' && audience === 'public',
+    countsAsLookup: vi.fn((action: string, audience: string) =>
+      Promise.resolve(action === 'SEARCH' && audience === 'public'),
     ),
-    identify: vi.fn(async () => session),
+    identify: vi.fn(() => Promise.resolve(session)),
     countLookup: vi.fn(),
-    insertAudit: vi.fn(async () => 1n),
+    insertAudit: vi.fn(() => Promise.resolve(1n)),
     lookupCounts: vi.fn(),
     recordThresholdEvent: vi.fn(),
-    touchPublicSession: vi.fn(async (): Promise<bigint | undefined> => undefined),
-    startPublicSession: vi.fn(async () => 9n),
-    countClientRequest: vi.fn(async () => true),
-    countPublicLookup: vi.fn(async () => ({ lookupCount: 1, lookupLimit: 100 })),
+    touchPublicSession: vi.fn((): Promise<bigint | undefined> => Promise.resolve(undefined)),
+    startPublicSession: vi.fn(() => Promise.resolve(9n)),
+    countClientRequest: vi.fn(() => Promise.resolve(true)),
+    countPublicLookup: vi.fn(() => Promise.resolve({ lookupCount: 1, lookupLimit: 20 })),
   }
   const searchService = {
-    search: vi.fn(async () => ({ items: [], page: 1, pageSize: 10, total: 0 })),
+    search: vi.fn(() => Promise.resolve({ items: [], page: 1, pageSize: 10, total: 0 })),
   }
 
   beforeAll(async () => {

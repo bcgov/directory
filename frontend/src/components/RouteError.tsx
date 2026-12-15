@@ -2,7 +2,7 @@ import type { ErrorComponentProps } from '@tanstack/react-router'
 import { accessRefusalSchema } from '@directory/shared'
 import AccessRefusalNotice from './AccessRefusalNotice'
 
-export default function RouteError({ error }: Partial<ErrorComponentProps>) {
+export default function RouteError({ error }: Readonly<Partial<ErrorComponentProps>>) {
   // An AccessRefusedError from apiGet carries the refusal's code and request id.
   // Matched by the shared contract, so this component needn't import services (ADR 0011).
   const refusal = accessRefusalSchema.safeParse(error)

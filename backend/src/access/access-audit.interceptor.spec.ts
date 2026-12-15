@@ -50,18 +50,20 @@ const lookupActions: Record<string, boolean> = { PROFILE_VIEW: true, ME: false, 
 const publicLookupActions: Record<string, boolean> = { PROFILE_VIEW: true, SEARCH: true }
 
 const fakeRepository = (overrides: Partial<Fake> = {}): Fake => ({
-  countsAsLookup: vi.fn(async (code: AuditActionCode, audience) =>
-    audience === 'public' ? (publicLookupActions[code] ?? false) : (lookupActions[code] ?? false),
+  countsAsLookup: vi.fn((code: AuditActionCode, audience) =>
+    Promise.resolve(
+      audience === 'public' ? (publicLookupActions[code] ?? false) : (lookupActions[code] ?? false),
+    ),
   ),
-  touchPublicSession: vi.fn(async () => 31n),
-  startPublicSession: vi.fn(async () => 41n),
-  countClientRequest: vi.fn(async () => true),
-  countPublicLookup: vi.fn(async () => ({ lookupCount: 1, lookupLimit: 20 })),
-  identify: vi.fn(async () => session),
-  countLookup: vi.fn(async () => ({ lookupCount: 1, lookupLimit: 20 })),
-  insertAudit: vi.fn(async (_row: AuditRow) => 101n),
-  lookupCounts: vi.fn(async () => ({ hour: 1, day: 1, week: 1 })),
-  recordThresholdEvent: vi.fn(async () => 501n),
+  touchPublicSession: vi.fn(() => Promise.resolve(31n)),
+  startPublicSession: vi.fn(() => Promise.resolve(41n)),
+  countClientRequest: vi.fn(() => Promise.resolve(true)),
+  countPublicLookup: vi.fn(() => Promise.resolve({ lookupCount: 1, lookupLimit: 20 })),
+  identify: vi.fn(() => Promise.resolve(session)),
+  countLookup: vi.fn(() => Promise.resolve({ lookupCount: 1, lookupLimit: 20 })),
+  insertAudit: vi.fn((_row: AuditRow) => Promise.resolve(101n)),
+  lookupCounts: vi.fn(() => Promise.resolve({ hour: 1, day: 1, week: 1 })),
+  recordThresholdEvent: vi.fn(() => Promise.resolve(501n)),
   ...overrides,
 })
 
@@ -168,7 +170,7 @@ describe('AccessAuditInterceptor', () => {
   })
 
   it('refuses a lookup once the session limit is reached, audits it, and never runs the handler', async () => {
-    const repository = fakeRepository({ countLookup: vi.fn(async () => undefined) })
+    const repository = fakeRepository({ countLookup: vi.fn(() => Promise.resolve(undefined)) })
     const { run } = setup('view', repository)
     const handle = vi.fn(() => of('profile'))
     const error = await run({ handle }).catch((e: unknown) => e)
@@ -190,7 +192,7 @@ describe('AccessAuditInterceptor', () => {
 
   it('records a SESSION_LOOKUPS event on the lookup that reaches the limit', async () => {
     const repository = fakeRepository({
-      countLookup: vi.fn(async () => ({ lookupCount: 20, lookupLimit: 20 })),
+      countLookup: vi.fn(() => Promise.resolve({ lookupCount: 20, lookupLimit: 20 })),
     })
     const { run } = setup('view', repository)
     await run(ok())
@@ -206,7 +208,7 @@ describe('AccessAuditInterceptor', () => {
 
   it('records each rolling threshold the user has reached, with its window', async () => {
     const repository = fakeRepository({
-      lookupCounts: vi.fn(async () => ({ hour: 20, day: 150, week: 499 })),
+      lookupCounts: vi.fn(() => Promise.resolve({ hour: 20, day: 150, week: 499 })),
     })
     const { run } = setup('view', repository)
     await run(ok())
@@ -241,7 +243,7 @@ describe('AccessAuditInterceptor', () => {
 
   it('keeps the original error when the audit row for it cannot be written', async () => {
     const repository = fakeRepository({
-      insertAudit: vi.fn(async () => Promise.reject(new Error('db down'))),
+      insertAudit: vi.fn(() => Promise.resolve(Promise.reject(new Error('db down')))),
     })
     const { run } = setup('me', repository)
     await expect(
@@ -251,7 +253,7 @@ describe('AccessAuditInterceptor', () => {
 
   it('fails closed: no response when the audit row cannot be written', async () => {
     const repository = fakeRepository({
-      insertAudit: vi.fn(async () => Promise.reject(new Error('db down'))),
+      insertAudit: vi.fn(() => Promise.resolve(Promise.reject(new Error('db down')))),
     })
     const { run } = setup('view', repository)
     await expect(run(ok('profile'))).rejects.toThrow('db down')
@@ -260,7 +262,7 @@ describe('AccessAuditInterceptor', () => {
 
   it('fails closed when the session cannot be identified', async () => {
     const repository = fakeRepository({
-      identify: vi.fn(async () => Promise.reject(new Error('db down'))),
+      identify: vi.fn(() => Promise.resolve(Promise.reject(new Error('db down')))),
     })
     const handle = vi.fn(() => of('profile'))
     const { run } = setup('view', repository)
@@ -356,7 +358,9 @@ describe('AccessAuditInterceptor', () => {
 
     it('starts a new session when the cookie is valid but the session is unknown', async () => {
       const { cookieValue } = keys.newSession()
-      const repository = fakeRepository({ touchPublicSession: vi.fn(async () => undefined) })
+      const repository = fakeRepository({
+        touchPublicSession: vi.fn(() => Promise.resolve(undefined)),
+      })
       const { run } = setup('search', repository, ACCESS_DEFAULTS, {
         ...anonymous,
         headers: cookieHeader(cookieValue),
@@ -366,7 +370,7 @@ describe('AccessAuditInterceptor', () => {
     })
 
     it('refuses with CLIENT_LIMIT_REACHED once the address has used its hourly requests', async () => {
-      const repository = fakeRepository({ countClientRequest: vi.fn(async () => false) })
+      const repository = fakeRepository({ countClientRequest: vi.fn(() => Promise.resolve(false)) })
       const handle = vi.fn(() => of('never'))
       const { run, res } = setup('search', repository, ACCESS_DEFAULTS, anonymous)
       const error = await run({ handle }).catch((e: unknown) => e)
@@ -390,7 +394,9 @@ describe('AccessAuditInterceptor', () => {
     })
 
     it('refuses with CLIENT_LIMIT_REACHED when the address may start no more sessions', async () => {
-      const repository = fakeRepository({ startPublicSession: vi.fn(async () => undefined) })
+      const repository = fakeRepository({
+        startPublicSession: vi.fn(() => Promise.resolve(undefined)),
+      })
       const { run, res } = setup('search', repository, ACCESS_DEFAULTS, anonymous)
       await expect(run(ok())).rejects.toMatchObject({ code: 'CLIENT_LIMIT_REACHED' })
       expect(res.cookie).not.toHaveBeenCalled()
@@ -400,7 +406,9 @@ describe('AccessAuditInterceptor', () => {
     })
 
     it('refuses with LIMIT_REACHED once the public session has used its lookups', async () => {
-      const repository = fakeRepository({ countPublicLookup: vi.fn(async () => undefined) })
+      const repository = fakeRepository({
+        countPublicLookup: vi.fn(() => Promise.resolve(undefined)),
+      })
       const { run } = setup('search', repository, ACCESS_DEFAULTS, anonymous)
       await expect(run(ok())).rejects.toMatchObject({ code: 'LIMIT_REACHED' })
       expect(repository.insertAudit).toHaveBeenCalledExactlyOnceWith(

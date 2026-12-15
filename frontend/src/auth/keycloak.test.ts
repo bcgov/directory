@@ -48,7 +48,7 @@ describe('ensureFreshUser', () => {
 
   it('renews only a nearly expired token', async () => {
     const fresh = user(300)
-    const signinSilent = vi.fn(async () => fresh)
+    const signinSilent = vi.fn(() => Promise.resolve(fresh))
     await expect(ensureFreshUser({ getUser: async () => fresh, signinSilent })).resolves.toBe(fresh)
     expect(signinSilent).not.toHaveBeenCalled()
     await expect(ensureFreshUser({ getUser: async () => user(10), signinSilent })).resolves.toBe(

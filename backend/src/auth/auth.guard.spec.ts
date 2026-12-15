@@ -19,7 +19,7 @@ const withToken = (token: string) => contextFor({ headers: { authorization: `Bea
 
 describe('AuthGuard', () => {
   it('attaches the verified user and SSO session', async () => {
-    const verify = vi.fn(async () => ({ user, ssoSessionId: 'sid-1' }))
+    const verify = vi.fn(() => Promise.resolve({ user, ssoSessionId: 'sid-1' }))
     const request: Record<string, unknown> = { headers: { authorization: 'Bearer good' } }
     await expect(guardWith(verify).canActivate(contextFor(request))).resolves.toBe(true)
     expect(verify).toHaveBeenCalledWith('good')
@@ -28,7 +28,7 @@ describe('AuthGuard', () => {
   })
 
   it('refuses a request with no bearer token', async () => {
-    const verify = vi.fn(async () => ({ user, ssoSessionId: 'sid-1' }))
+    const verify = vi.fn(() => Promise.resolve({ user, ssoSessionId: 'sid-1' }))
     await expect(guardWith(verify).canActivate(contextFor({ headers: {} }))).rejects.toBeInstanceOf(
       UnauthorizedException,
     )
@@ -51,7 +51,7 @@ describe('OptionalAuthGuard', () => {
     new OptionalAuthGuard({ verify } as unknown as TokenVerifierService)
 
   it('lets a request with no Authorization header through as public', async () => {
-    const verify = vi.fn(async () => ({ user, ssoSessionId: 'sid-1' }))
+    const verify = vi.fn(() => Promise.resolve({ user, ssoSessionId: 'sid-1' }))
     const request: Record<string, unknown> = { headers: {} }
     await expect(optionalWith(verify).canActivate(contextFor(request))).resolves.toBe(true)
     expect(verify).not.toHaveBeenCalled()
@@ -59,7 +59,7 @@ describe('OptionalAuthGuard', () => {
   })
 
   it('signs in a request with a valid token', async () => {
-    const verify = vi.fn(async () => ({ user, ssoSessionId: 'sid-1' }))
+    const verify = vi.fn(() => Promise.resolve({ user, ssoSessionId: 'sid-1' }))
     const request: Record<string, unknown> = { headers: { authorization: 'Bearer good' } }
     await expect(optionalWith(verify).canActivate(contextFor(request))).resolves.toBe(true)
     expect(request.user).toEqual(user)
@@ -72,7 +72,7 @@ describe('OptionalAuthGuard', () => {
   })
 
   it('refuses a malformed Authorization header', async () => {
-    const verify = vi.fn(async () => ({ user, ssoSessionId: 'sid-1' }))
+    const verify = vi.fn(() => Promise.resolve({ user, ssoSessionId: 'sid-1' }))
     const request = { headers: { authorization: 'Basic abc' } }
     await expect(optionalWith(verify).canActivate(contextFor(request))).rejects.toBeInstanceOf(
       UnauthorizedException,

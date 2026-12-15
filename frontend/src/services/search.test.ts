@@ -1,9 +1,9 @@
 import { ApiContractError } from '@directory/shared'
 import { searchDirectory } from './search'
 
-const getFreshAccessToken = vi.hoisted(() => vi.fn(async () => 'renewed-token'))
+const getFreshAccessToken = vi.hoisted(() => vi.fn(() => Promise.resolve('renewed-token')))
 const getStoredAccessToken = vi.hoisted(() =>
-  vi.fn(async (): Promise<string | undefined> => 'stored-token'),
+  vi.fn((): Promise<string | undefined> => Promise.resolve('stored-token')),
 )
 vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken, getStoredAccessToken }))
 

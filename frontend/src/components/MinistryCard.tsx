@@ -3,13 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { MinistrySummary } from '@directory/shared'
 import { leadershipLine } from '@/content/programSearch'
 
-// Leadership is optional, so a card with none (a search result today) renders as a name alone.
-type Props = Readonly<{
-  ministry: Pick<MinistrySummary, 'publicId' | 'name'> &
-    Partial<Pick<MinistrySummary, 'leader' | 'deputy'>>
-}>
-
-export default function MinistryCard({ ministry }: Props) {
+export default function MinistryCard({ ministry }: Readonly<{ ministry: MinistrySummary }>) {
   const headingId = useId()
   const { leader, deputy } = ministry
   return (

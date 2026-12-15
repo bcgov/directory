@@ -24,6 +24,8 @@ const ministry = {
   type: 'ministry' as const,
   publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
   name: 'Ministry of Wellness and Recreation',
+  leader: { role: 'minister' as const, name: 'Yarrow Imaginary', acting: false },
+  deputy: { name: 'Tatum Sample', acting: true },
 }
 
 describe('searchQuerySchema', () => {
@@ -100,6 +102,47 @@ describe('searchResultSchema', () => {
     expect(searchResultSchema.parse({ ...ministry, id: 7, organizationCode: 'AF' })).toEqual(
       ministry,
     )
+  })
+
+  it('keeps a leader and a deputy by name only, and strips a person id', () => {
+    const parsed = searchResultSchema.parse({
+      ...ministry,
+      leader: { ...ministry.leader, publicId: ministry.publicId, id: 3 },
+      deputy: { ...ministry.deputy, publicId: ministry.publicId },
+    })
+    expect(parsed).toEqual(ministry)
+    expect(Object.keys(parsed as object).sort()).toEqual([
+      'deputy',
+      'leader',
+      'name',
+      'publicId',
+      'type',
+    ])
+  })
+
+  it.each(['premier', 'minister'] as const)('accepts the %s role', (role) => {
+    const leader = { ...ministry.leader, role }
+    expect(searchResultSchema.safeParse({ ...ministry, leader }).success).toBe(true)
+  })
+
+  it('rejects an unknown leader role', () => {
+    const leader = { ...ministry.leader, role: 'deputy_minister' }
+    expect(searchResultSchema.safeParse({ ...ministry, leader }).success).toBe(false)
+  })
+
+  it('accepts a ministry with no leader or deputy', () => {
+    const vacant = { ...ministry, leader: null, deputy: null }
+    expect(searchResultSchema.parse(vacant)).toEqual(vacant)
+  })
+
+  it('reads a ministry from a backend that predates the leader and deputy as null', () => {
+    const { leader: _leader, deputy: _deputy, ...previous } = ministry
+    expect(searchResultSchema.parse(previous)).toEqual({ ...previous, leader: null, deputy: null })
+  })
+
+  it('rejects a leader with no name', () => {
+    const { name: _name, ...nameless } = ministry.leader
+    expect(searchResultSchema.safeParse({ ...ministry, leader: nameless }).success).toBe(false)
   })
 
   it('rejects a ministry whose publicId is not a UUID', () => {

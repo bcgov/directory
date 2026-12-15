@@ -23,7 +23,7 @@ const setup = () => {
       .fn<(db: unknown, args: { now: Date }) => Promise<MinistryListRow[]>>()
       .mockResolvedValue([row('a'), row('b')]),
     findActivePublicByPublicId: vi.fn().mockResolvedValue(row('a')),
-    findCardLeadership: vi.fn().mockResolvedValue(new Map([['a', leadership]])),
+    findLeadership: vi.fn().mockResolvedValue(new Map([['a', leadership]])),
   }
   const prisma = { $transaction } as unknown as PrismaService
   const repository = new MinistryPagesRepository(
@@ -43,8 +43,8 @@ describe('MinistryPagesRepository.list', () => {
     expect($transaction).toHaveBeenCalledTimes(1)
     expect($transaction).toHaveBeenCalledWith(expect.any(Function), repeatableRead)
     expect(ministries.listActivePublic).toHaveBeenCalledWith(tx, { now })
-    expect(ministries.findCardLeadership).toHaveBeenCalledTimes(1)
-    expect(ministries.findCardLeadership).toHaveBeenCalledWith(tx, {
+    expect(ministries.findLeadership).toHaveBeenCalledTimes(1)
+    expect(ministries.findLeadership).toHaveBeenCalledWith(tx, {
       organizationPublicIds: ['a', 'b'],
       now,
     })
@@ -56,7 +56,7 @@ describe('MinistryPagesRepository.list', () => {
     const { repository, ministries } = setup()
     ministries.listActivePublic.mockResolvedValue([])
     await repository.list({ now })
-    expect(ministries.findCardLeadership).toHaveBeenCalledWith(tx, {
+    expect(ministries.findLeadership).toHaveBeenCalledWith(tx, {
       organizationPublicIds: [],
       now,
     })

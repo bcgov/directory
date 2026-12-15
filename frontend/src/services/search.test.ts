@@ -31,7 +31,13 @@ const results = {
 
 const ministryResults = {
   items: [
-    { type: 'ministry', publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21', name: 'Forests' },
+    {
+      type: 'ministry',
+      publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
+      name: 'Forests',
+      leader: { role: 'minister', name: 'Yarrow Imaginary', acting: false },
+      deputy: null,
+    },
     ...results.items,
   ],
   page: 1,

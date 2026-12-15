@@ -1,17 +1,5 @@
 import { z } from 'zod'
-
-// Same names and shapes as search.ts on GPD-32's branch. Delete these two when that merges, and
-// import them from './search.js' so there is one definition.
-export const ministryLeaderSchema = z.object({
-  role: z.enum(['premier', 'minister']),
-  name: z.string(),
-  acting: z.boolean(),
-})
-
-export const ministryDeputySchema = z.object({
-  name: z.string(),
-  acting: z.boolean(),
-})
+import { ministryDeputySchema, ministryLeaderSchema } from './search.js'
 
 /** An API-owned key, not `organization_type.code` (ADR 0018). */
 export const ministryGroupSchema = z.object({

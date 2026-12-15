@@ -1,5 +1,9 @@
-import { SEARCH_PAGE_SIZE } from '@directory/shared'
-import type { MinistryRow } from '../ministries/ministries.repository'
+import { SEARCH_PAGE_SIZE, type MinistryResult } from '@directory/shared'
+import type {
+  MinistryLeadership,
+  MinistryRow,
+  MinistryWithLeadership,
+} from '../ministries/ministries.repository'
 import type { ProgramRow } from '../programs/programs.repository'
 import type { SearchRepository } from './search.repository'
 import { SearchService } from './search.service'
@@ -16,12 +20,30 @@ const programRow: ProgramRow & { id: number; organizationId: number } = {
   contactMethods: [{ label: 'Phone', value: '1-800-000-0000' }],
 }
 
-const ministryRow: MinistryRow & { id: number; organizationCode: string } = {
+const holder = (givenName: string, isActing = false) => ({
+  givenName,
+  surname: 'Sample',
+  isActing,
+})
+
+const noLeadership: MinistryLeadership = { leader: null, deputy: [] }
+
+const ministryRow: MinistryRow & {
+  id: number
+  organizationCode: string
+  leadership: MinistryLeadership
+} = {
   id: 4,
   organizationCode: 'WR',
   publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
   name: 'Ministry of Wellness and Recreation',
+  leadership: noLeadership,
 }
+
+const withLeadership = (leadership: MinistryLeadership): MinistryWithLeadership => ({
+  ...ministryRow,
+  leadership,
+})
 
 describe('SearchService', () => {
   const findPage = vi.fn<SearchRepository['findPage']>()
@@ -57,14 +79,84 @@ describe('SearchService', () => {
     })
   })
 
-  it('returns exactly the public id, name and type of a ministry', async () => {
-    findPage.mockResolvedValue({ ministries: [ministryRow], programs: [], total: 1 })
+  it('returns exactly the fields a ministry card shows, and no person id', async () => {
+    findPage.mockResolvedValue({
+      ministries: [
+        withLeadership({
+          leader: { role: 'minister', holders: [holder('Yarrow')] },
+          deputy: [holder('Tatum')],
+        }),
+      ],
+      programs: [],
+      total: 1,
+    })
     const { items } = await service.search({ q: 'wellness', page: 1 })
-    expect(Object.keys(items[0]!).sort()).toEqual(['name', 'publicId', 'type'])
-    expect(items[0]).toEqual({
+    const item = items[0] as MinistryResult
+    expect(Object.keys(item).sort()).toEqual(['deputy', 'leader', 'name', 'publicId', 'type'])
+    expect(Object.keys(item.leader!).sort()).toEqual(['acting', 'name', 'role'])
+    expect(Object.keys(item.deputy!).sort()).toEqual(['acting', 'name'])
+    expect(item).toEqual({
       type: 'ministry',
       publicId: ministryRow.publicId,
       name: ministryRow.name,
+      leader: { role: 'minister', name: 'Yarrow Sample', acting: false },
+      deputy: { name: 'Tatum Sample', acting: false },
+    })
+  })
+
+  describe('ministry leadership', () => {
+    const resultFor = async (leadership: MinistryLeadership) => {
+      findPage.mockResolvedValue({
+        ministries: [withLeadership(leadership)],
+        programs: [],
+        total: 1,
+      })
+      const { items } = await service.search({ q: 'wellness', page: 1 })
+      return items[0] as MinistryResult
+    }
+
+    it('has no leader or deputy for a ministry with none', async () => {
+      expect(await resultFor(noLeadership)).toMatchObject({ leader: null, deputy: null })
+    })
+
+    it('shows the acting holder alone, marked acting, ahead of the substantive one', async () => {
+      const item = await resultFor({
+        leader: { role: 'minister', holders: [holder('Acting', true), holder('Substantive')] },
+        deputy: [holder('ActingDeputy', true), holder('SubstantiveDeputy')],
+      })
+      expect(item.leader).toEqual({ role: 'minister', name: 'Acting Sample', acting: true })
+      expect(item.deputy).toEqual({ name: 'ActingDeputy Sample', acting: true })
+    })
+
+    it('shows a substantive holder alone as not acting', async () => {
+      const item = await resultFor({
+        leader: { role: 'minister', holders: [holder('Substantive')] },
+        deputy: [],
+      })
+      expect(item.leader).toEqual({ role: 'minister', name: 'Substantive Sample', acting: false })
+    })
+
+    it('omits a vacant position, whether the leader or the deputy', async () => {
+      expect(
+        await resultFor({ leader: { role: 'minister', holders: [] }, deputy: [] }),
+      ).toMatchObject({ leader: null, deputy: null })
+    })
+
+    it('omits the deputy of a ministry whose first deputy position is vacant', async () => {
+      const item = await resultFor({
+        leader: { role: 'minister', holders: [holder('Yarrow')] },
+        deputy: [],
+      })
+      expect(item.deputy).toBeNull()
+      expect(item.leader).not.toBeNull()
+    })
+
+    it('labels the premier as the premier', async () => {
+      const item = await resultFor({
+        leader: { role: 'premier', holders: [holder('Premier')] },
+        deputy: [holder('Tatum')],
+      })
+      expect(item.leader).toEqual({ role: 'premier', name: 'Premier Sample', acting: false })
     })
   })
 

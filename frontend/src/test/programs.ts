@@ -16,6 +16,8 @@ export const ministry = (overrides: Partial<MinistryResult> = {}): MinistryResul
   type: 'ministry',
   publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
   name: 'Ministry of Wellness and Recreation',
+  leader: { role: 'minister', name: 'Yarrow Imaginary', acting: false },
+  deputy: { name: 'Tatum Sample', acting: false },
   ...overrides,
 })
 

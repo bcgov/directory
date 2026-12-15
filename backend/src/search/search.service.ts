@@ -7,7 +7,8 @@ import {
   type SearchQuery,
   type SearchResults,
 } from '@directory/shared'
-import type { MinistryRow } from '../ministries/ministries.repository'
+import { toCardLeadership } from '../ministries/leadership.mapper'
+import type { MinistryWithLeadership } from '../ministries/ministries.repository'
 import type { ProgramRow } from '../programs/programs.repository'
 import { SearchRepository } from './search.repository'
 
@@ -26,10 +27,11 @@ const toProgramResult = (row: ProgramRow): ProgramResult => ({
   })),
 })
 
-const toMinistryResult = (row: MinistryRow): MinistryResult => ({
+const toMinistryResult = (row: MinistryWithLeadership): MinistryResult => ({
   type: 'ministry',
   publicId: row.publicId,
   name: row.name,
+  ...toCardLeadership(row.leadership),
 })
 
 @Injectable()

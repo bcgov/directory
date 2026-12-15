@@ -22,73 +22,68 @@ describe('MinistryCard', () => {
     )
   })
 
-  it('shows the minister and deputy lines', async () => {
-    await renderWithRouter(
-      <MinistryCard
-        ministry={{
-          publicId: '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24',
-          name: 'Forests',
-          leader: { role: 'minister', name: 'Yarrow Imaginary', acting: false },
-          deputy: { name: 'Tatum Sample', acting: false },
-        }}
-      />,
-    )
+  it('shows the minister and the deputy', async () => {
+    await renderWithRouter(<MinistryCard ministry={ministry()} />)
     expect(screen.getByText('Minister: Yarrow Imaginary')).toBeVisible()
     expect(screen.getByText('Deputy: Tatum Sample')).toBeVisible()
   })
 
-  it('shows the premier, and acting holders with the draft acting wording', async () => {
+  it('shows the premier on the Office of the Premier card', async () => {
     await renderWithRouter(
       <MinistryCard
-        ministry={{
-          publicId: '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24',
-          name: 'Office of the Premier',
-          leader: { role: 'premier', name: 'Pat Example', acting: true },
-          deputy: { name: 'Tatum Sample', acting: true },
-        }}
+        ministry={ministry({ leader: { role: 'premier', name: 'Pat Example', acting: false } })}
       />,
     )
-    expect(screen.getByText('Acting premier: Pat Example')).toBeVisible()
+    expect(screen.getByText('Premier: Pat Example')).toBeVisible()
+    expect(screen.queryByText(/Minister:/)).not.toBeInTheDocument()
+  })
+
+  it('marks an acting minister and deputy', async () => {
+    await renderWithRouter(
+      <MinistryCard
+        ministry={ministry({
+          leader: { role: 'minister', name: 'Yarrow Imaginary', acting: true },
+          deputy: { name: 'Tatum Sample', acting: true },
+        })}
+      />,
+    )
+    expect(screen.getByText('Acting minister: Yarrow Imaginary')).toBeVisible()
     expect(screen.getByText('Acting deputy: Tatum Sample')).toBeVisible()
   })
 
-  it('leaves out a line with nobody to name', async () => {
+  it('marks an acting premier', async () => {
     await renderWithRouter(
       <MinistryCard
-        ministry={{
-          publicId: '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24',
-          name: 'Forests',
-          leader: null,
-          deputy: { name: 'Tatum Sample', acting: false },
-        }}
+        ministry={ministry({ leader: { role: 'premier', name: 'Pat Example', acting: true } })}
       />,
     )
-    expect(screen.queryByText(/Minister:|Premier:/)).not.toBeInTheDocument()
-    expect(screen.getByText('Deputy: Tatum Sample')).toBeVisible()
+    expect(screen.getByText('Acting premier: Pat Example')).toBeVisible()
   })
 
-  it('leaves out the deputy line when there is no deputy', async () => {
+  it('omits the line of a vacant leader', async () => {
     await renderWithRouter(
       <MinistryCard
-        ministry={{
-          publicId: '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24',
-          name: 'Forests',
-          leader: { role: 'minister', name: 'Yarrow Imaginary', acting: false },
-          deputy: null,
-        }}
+        ministry={ministry({ deputy: { name: 'Tatum Sample', acting: false }, leader: null })}
       />,
     )
+    expect(screen.getByText('Deputy: Tatum Sample')).toBeVisible()
+    expect(screen.queryByText(/Minister|Premier/)).not.toBeInTheDocument()
+  })
+
+  it('omits the line of a vacant deputy', async () => {
+    await renderWithRouter(<MinistryCard ministry={ministry({ deputy: null })} />)
     expect(screen.getByText('Minister: Yarrow Imaginary')).toBeVisible()
     expect(screen.queryByText(/Deputy/)).not.toBeInTheDocument()
   })
 
-  it('renders a name and a link alone when it has no leadership data', async () => {
+  it('shows only the heading when nobody holds either position', async () => {
     await renderWithRouter(
       <MinistryCard
-        ministry={{ publicId: '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24', name: 'Forests' }}
+        ministry={ministry({ name: 'Ministry of Forests', leader: null, deputy: null })}
       />,
     )
-    expect(screen.getByRole('link', { name: 'Forests' })).toBeVisible()
-    expect(screen.getByRole('article')).toHaveTextContent(/^Forests$/)
+    const card = screen.getByRole('article', { name: 'Ministry of Forests' })
+    expect(card.children).toHaveLength(1)
+    expect(card).toHaveTextContent(/^Ministry of Forests$/)
   })
 })

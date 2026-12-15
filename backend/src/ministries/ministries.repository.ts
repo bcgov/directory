@@ -19,7 +19,9 @@ export type MinistryLeadership = {
   deputy: LeadershipHolder[]
 }
 
-type CardLeadershipArgs = { organizationPublicIds: readonly string[]; now: Date }
+export type MinistryWithLeadership = MinistryRow & { leadership: MinistryLeadership }
+
+type LeadershipArgs = { organizationPublicIds: readonly string[]; now: Date }
 
 type CountArgs = { text?: string; now: Date }
 type FindArgs = CountArgs & { skip: number; take: number }
@@ -49,19 +51,7 @@ const LISTED_ORGANIZATION = {
   organizationType: { select: { code: true, description: true } },
 } as const
 
-const CARD_POSITION_TYPE_CODES = ['premier', 'minister', 'deputy_minister']
-
-// `active()` carries an OR, so each use sits inside AND.
-const publicActiveOrganization = (organizationPublicIds: readonly string[], now: Date) => ({
-  publicId: { in: [...organizationPublicIds] },
-  entryIsPublic: true,
-  AND: [active(now)],
-})
-
-const currentHolders = (now: Date) => ({
-  where: { AND: [active(now), { person: active(now) }] },
-  orderBy: [{ isActing: 'desc' as const }, { id: 'asc' as const }],
-})
+const LEADERSHIP_TYPE_CODES = ['premier', 'minister', 'deputy_minister']
 
 @Injectable()
 export class MinistriesRepository {
@@ -104,22 +94,28 @@ export class MinistriesRepository {
   }
 
   /**
-   * An id with nothing to show still has an entry. The first active position of a type decides,
-   * so a vacant first position never falls through to the next one.
+   * Current leader and first deputy of each public, active organization, in one read. An id with
+   * nothing to show still has an entry. The first active position of a type decides, so a vacant
+   * first position never falls through to the next one.
    */
-  async findCardLeadership(
+  async findLeadership(
     db: Prisma.TransactionClient,
-    { organizationPublicIds, now }: CardLeadershipArgs,
+    { organizationPublicIds, now }: LeadershipArgs,
   ): Promise<Map<string, MinistryLeadership>> {
     const leadership = new Map<string, MinistryLeadership>(
       organizationPublicIds.map((id) => [id, { leader: null, deputy: [] }]),
     )
     if (organizationPublicIds.length === 0) return leadership
 
+    // `active()` carries an OR, so each use sits inside AND.
     const positions = await db.position.findMany({
       where: {
-        positionTypeCode: { in: CARD_POSITION_TYPE_CODES },
-        organization: publicActiveOrganization(organizationPublicIds, now),
+        positionTypeCode: { in: LEADERSHIP_TYPE_CODES },
+        organization: {
+          publicId: { in: [...organizationPublicIds] },
+          entryIsPublic: true,
+          AND: [active(now)],
+        },
         AND: [active(now)],
       },
       orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
@@ -127,8 +123,12 @@ export class MinistriesRepository {
         positionTypeCode: true,
         organization: { select: { publicId: true } },
         appointments: {
-          ...currentHolders(now),
-          select: { isActing: true, person: { select: { givenName: true, surname: true } } },
+          where: { AND: [active(now), { person: active(now) }] },
+          orderBy: [{ isActing: 'desc' }, { id: 'asc' }],
+          select: {
+            isActing: true,
+            person: { select: { givenName: true, surname: true } },
+          },
         },
       },
     })

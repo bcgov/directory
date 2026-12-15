@@ -98,7 +98,6 @@ describe('MinistriesRepository', () => {
 })
 
 const forestsId = '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21'
-const healthId = '4c7e2a19-83b5-4d06-a1f2-6e9d0b3c5a78'
 
 const publicActiveWhere = {
   entryIsPublic: true,
@@ -163,166 +162,220 @@ describe('MinistriesRepository Browse and page reads', () => {
   })
 })
 
-type PositionArgs = {
-  where: unknown
-  orderBy: unknown
-  select: { appointments: unknown } & Record<string, unknown>
-}
-type HolderRow = { given: string; surname: string; acting?: boolean }
-type PositionRow = {
-  type: string
-  org?: string
-  holders?: HolderRow[]
-}
-
-// Rows as the database returns them: positions in (display_order, id) order, each with the
-// appointments the query's own filter and order let through.
-const leadershipSetup = (positions: PositionRow[]) => {
-  const findMany = vi.fn<(args: PositionArgs) => Promise<unknown>>().mockResolvedValue(
-    positions.map(({ type, org = forestsId, holders = [] }) => ({
-      positionTypeCode: type,
-      organization: { publicId: org },
-      appointments: holders.map(({ given, surname, acting = false }) => ({
-        isActing: acting,
-        person: { givenName: given, surname },
-      })),
+describe('MinistriesRepository.findLeadership', () => {
+  type Holder = { isActing?: boolean; given: string; surname?: string }
+  const row = (
+    organization: string,
+    positionTypeCode: string,
+    holders: Holder[] = [],
+  ): Record<string, unknown> => ({
+    positionTypeCode,
+    organization: { publicId: organization },
+    appointments: holders.map(({ isActing = false, given, surname = 'Sample' }) => ({
+      isActing,
+      person: { givenName: given, surname },
     })),
-  )
-  const db = { position: { findMany } } as unknown as Prisma.TransactionClient
-  const leadership = (ids: readonly string[] = [forestsId]) =>
-    new MinistriesRepository().findCardLeadership(db, { organizationPublicIds: ids, now })
-  return { findMany, leadership }
-}
+  })
+  const holder = (givenName: string, isActing = false, surname = 'Sample') => ({
+    givenName,
+    surname,
+    isActing,
+  })
 
-const pat = { given: 'Pat', surname: 'Example' }
-const sam = { given: 'Sam', surname: 'Sample' }
-const holder = ({ given, surname, acting = false }: HolderRow) => ({
-  givenName: given,
-  surname,
-  isActing: acting,
-})
+  const setupPositions = (rows: Record<string, unknown>[] = []) => {
+    const findMany = vi.fn<(args: FindManyArgs) => Promise<unknown>>().mockResolvedValue(rows)
+    const db = { position: { findMany } } as unknown as Prisma.TransactionClient
+    return { findMany, db, repository: new MinistriesRepository() }
+  }
+  const find = (
+    { repository, db }: ReturnType<typeof setupPositions>,
+    ids: readonly string[] = ['a'],
+  ) => repository.findLeadership(db, { organizationPublicIds: ids, now })
+  type PositionQuery = {
+    where: Record<string, unknown>
+    orderBy: unknown
+    select: {
+      positionTypeCode: boolean
+      organization: unknown
+      appointments: { where: unknown; orderBy: unknown; select: unknown }
+    }
+  }
+  const query = ({ findMany }: ReturnType<typeof setupPositions>) =>
+    findMany.mock.calls[0]![0] as unknown as PositionQuery
 
-describe('MinistriesRepository.findCardLeadership', () => {
-  it('reads positions once, for the ids passed, with each active window applied', async () => {
-    const { findMany, leadership } = leadershipSetup([])
-    await leadership([forestsId, healthId])
-    expect(findMany).toHaveBeenCalledTimes(1)
-    const args = findMany.mock.calls[0]![0]
-    expect(args.where).toEqual({
+  it('asks only for premier, minister and deputy minister positions of public, active organizations', async () => {
+    const setup = setupPositions()
+    await find(setup, ['a', 'b'])
+    expect(query(setup).where).toEqual({
       positionTypeCode: { in: ['premier', 'minister', 'deputy_minister'] },
-      organization: {
-        publicId: { in: [forestsId, healthId] },
-        entryIsPublic: true,
-        AND: [activeFilter],
-      },
+      organization: { publicId: { in: ['a', 'b'] }, entryIsPublic: true, AND: [activeFilter] },
       AND: [activeFilter],
     })
-    expect(args.orderBy).toEqual([{ displayOrder: 'asc' }, { id: 'asc' }])
-    expect(args.select.appointments).toEqual(
-      expect.objectContaining({
-        where: { AND: [activeFilter, { person: activeFilter }] },
-        orderBy: [{ isActing: 'desc' }, { id: 'asc' }],
-      }),
-    )
   })
 
-  it('makes no query for an empty list of ids', async () => {
-    const { findMany, leadership } = leadershipSetup([])
-    await expect(leadership([])).resolves.toEqual(new Map())
-    expect(findMany).not.toHaveBeenCalled()
+  it('takes positions in display order then id, and appointments acting first', async () => {
+    const setup = setupPositions()
+    await find(setup)
+    const { orderBy, select } = query(setup)
+    expect(orderBy).toEqual([{ displayOrder: 'asc' }, { id: 'asc' }])
+    expect(select.appointments.orderBy).toEqual([{ isActing: 'desc' }, { id: 'asc' }])
   })
 
-  it('gives every id an entry, empty when it has no position', async () => {
-    const { leadership } = leadershipSetup([])
-    await expect(leadership([forestsId, healthId])).resolves.toEqual(
-      new Map([
-        [forestsId, { leader: null, deputy: [] }],
-        [healthId, { leader: null, deputy: [] }],
+  it('takes only current appointments of current people', async () => {
+    const setup = setupPositions()
+    await find(setup)
+    expect(query(setup).select.appointments.where).toEqual({
+      AND: [activeFilter, { person: activeFilter }],
+    })
+  })
+
+  it('selects only names, the acting flag and what groups the rows', async () => {
+    const setup = setupPositions()
+    await find(setup)
+    const { appointments, ...position } = query(setup).select
+    expect(position).toEqual({
+      positionTypeCode: true,
+      organization: { select: { publicId: true } },
+    })
+    expect(appointments.select).toEqual({
+      isActing: true,
+      person: { select: { givenName: true, surname: true } },
+    })
+  })
+
+  it('reads once for any number of ministries', async () => {
+    const setup = setupPositions()
+    const ids = Array.from({ length: 10 }, (_, i) => `m-${i}`)
+    const result = await find(setup, ids)
+    expect(setup.findMany).toHaveBeenCalledTimes(1)
+    expect([...result.keys()]).toEqual(ids)
+  })
+
+  it('reads nothing for no ids', async () => {
+    const setup = setupPositions()
+    await expect(find(setup, [])).resolves.toEqual(new Map())
+    expect(setup.findMany).not.toHaveBeenCalled()
+  })
+
+  it('gives an organization with no positions an empty entry', async () => {
+    const result = await find(setupPositions(), ['a'])
+    expect(result.get('a')).toEqual({ leader: null, deputy: [] })
+  })
+
+  it('takes the first minister and the first deputy', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'minister', [{ given: 'Yarrow' }]),
+        row('a', 'deputy_minister', [{ given: 'Tatum' }]),
+        row('a', 'deputy_minister', [{ given: 'Associate' }]),
       ]),
     )
-  })
-
-  it('returns the minister and the deputy, with the acting holder before the substantive one', async () => {
-    const acting = { ...pat, acting: true }
-    const { leadership } = leadershipSetup([
-      { type: 'minister', holders: [acting, sam] },
-      { type: 'deputy_minister', holders: [{ ...pat, acting: true }, sam] },
-    ])
-    const entry = (await leadership()).get(forestsId)
-    expect(entry?.leader).toEqual({ role: 'minister', holders: [holder(acting), holder(sam)] })
-    expect(entry?.deputy).toEqual([holder({ ...pat, acting: true }), holder(sam)])
-  })
-
-  it('prefers the premier to the minister', async () => {
-    const { leadership } = leadershipSetup([
-      { type: 'minister', holders: [sam] },
-      { type: 'premier', holders: [pat] },
-    ])
-    expect((await leadership()).get(forestsId)?.leader).toEqual({
-      role: 'premier',
-      holders: [holder(pat)],
+    expect(result.get('a')).toEqual({
+      leader: { role: 'minister', holders: [holder('Yarrow')] },
+      deputy: [holder('Tatum')],
     })
   })
 
-  it('uses the first position of a type, and a vacant first position does not fall through', async () => {
-    const { leadership } = leadershipSetup([
-      { type: 'minister', holders: [] },
-      { type: 'minister', holders: [sam] },
-      { type: 'deputy_minister', holders: [] },
-      { type: 'deputy_minister', holders: [pat] },
-    ])
-    expect((await leadership()).get(forestsId)).toEqual({
-      leader: { role: 'minister', holders: [] },
-      deputy: [],
-    })
-  })
-
-  it('does not fall through from a vacant premier position to the minister', async () => {
-    const { leadership } = leadershipSetup([
-      { type: 'premier', holders: [] },
-      { type: 'minister', holders: [sam] },
-    ])
-    expect((await leadership()).get(forestsId)?.leader).toEqual({ role: 'premier', holders: [] })
-  })
-
-  it('asks for active positions only, so an ended first position gives way to the next one', async () => {
-    // The ended position is not in the rows: the filter removes it, and the next active one leads.
-    const { findMany, leadership } = leadershipSetup([
-      { type: 'minister', holders: [sam] },
-      { type: 'minister', holders: [pat] },
-    ])
-    const entry = (await leadership()).get(forestsId)
-    expect(findMany.mock.calls[0]![0].where).toMatchObject({ AND: [activeFilter] })
-    expect(entry?.leader).toEqual({ role: 'minister', holders: [holder(sam)] })
-  })
-
-  it('does not use an associate deputy as the deputy', async () => {
-    const { leadership } = leadershipSetup([
-      { type: 'deputy_minister', holders: [pat] },
-      { type: 'deputy_minister', holders: [sam] },
-    ])
-    expect((await leadership()).get(forestsId)?.deputy).toEqual([holder(pat)])
-  })
-
-  it('keeps each organization to its own positions', async () => {
-    const { leadership } = leadershipSetup([
-      { type: 'minister', org: healthId, holders: [sam] },
-      { type: 'minister', org: forestsId, holders: [pat] },
-    ])
-    const map = await leadership([forestsId, healthId])
-    expect(map.get(forestsId)?.leader?.holders).toEqual([holder(pat)])
-    expect(map.get(healthId)?.leader?.holders).toEqual([holder(sam)])
-  })
-
-  it('selects only names and acting, never an id, a date or a title', async () => {
-    const { findMany, leadership } = leadershipSetup([])
-    await leadership()
-    const { appointments, ...select } = findMany.mock.calls[0]![0].select
-    expect(select).toEqual({ positionTypeCode: true, organization: { select: { publicId: true } } })
-    expect(appointments).toEqual(
-      expect.objectContaining({
-        select: { isActing: true, person: { select: { givenName: true, surname: true } } },
-      }),
+  it('leaves minister of state and parliamentary secretary out even if returned', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'minister_of_state', [{ given: 'State' }]),
+        row('a', 'parliamentary_secretary', [{ given: 'Secretary' }]),
+      ]),
     )
+    expect(result.get('a')).toEqual({ leader: null, deputy: [] })
+  })
+
+  it('returns an acting holder ahead of the substantive one, as ordered', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'minister', [{ given: 'Acting', isActing: true }, { given: 'Substantive' }]),
+      ]),
+    )
+    expect(result.get('a')!.leader!.holders).toEqual([
+      holder('Acting', true),
+      holder('Substantive'),
+    ])
+  })
+
+  it('keeps a vacant first deputy position empty rather than using the associate deputy', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'deputy_minister'),
+        row('a', 'deputy_minister', [{ given: 'Associate' }]),
+      ]),
+    )
+    expect(result.get('a')!.deputy).toEqual([])
+  })
+
+  it('keeps a vacant minister position as a leader with no holders', async () => {
+    const result = await find(
+      setupPositions([row('a', 'minister'), row('a', 'minister', [{ given: 'Second' }])]),
+    )
+    expect(result.get('a')!.leader).toEqual({ role: 'minister', holders: [] })
+  })
+
+  it('keeps a vacant premier position as the leader ahead of a held minister position', async () => {
+    const result = await find(
+      setupPositions([row('a', 'premier'), row('a', 'minister', [{ given: 'Minister' }])]),
+    )
+    expect(result.get('a')!.leader).toEqual({ role: 'premier', holders: [] })
+  })
+
+  it('puts the premier in the leader slot ahead of a minister position', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'minister', [{ given: 'Minister' }]),
+        row('a', 'premier', [{ given: 'Premier' }]),
+      ]),
+    )
+    expect(result.get('a')!.leader).toEqual({ role: 'premier', holders: [holder('Premier')] })
+  })
+
+  it('uses the minister when the premier position is absent', async () => {
+    const result = await find(setupPositions([row('a', 'minister', [{ given: 'Minister' }])]))
+    expect(result.get('a')!.leader!.role).toBe('minister')
+  })
+
+  it('keeps each ministry to its own rows when the batch interleaves them', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'minister', [{ given: 'MinisterA' }]),
+        row('b', 'minister', [{ given: 'MinisterB', isActing: true }, { given: 'SubstantiveB' }]),
+        row('a', 'deputy_minister', [{ given: 'DeputyA' }]),
+        row('c', 'premier', [{ given: 'PremierC' }]),
+        row('b', 'deputy_minister'),
+        row('a', 'deputy_minister', [{ given: 'AssociateA' }]),
+        row('b', 'deputy_minister', [{ given: 'AssociateB' }]),
+        row('c', 'minister', [{ given: 'MinisterC' }]),
+        row('b', 'minister', [{ given: 'SecondB' }]),
+        row('c', 'deputy_minister', [{ given: 'DeputyC' }]),
+      ]),
+      ['a', 'b', 'c', 'd'],
+    )
+    expect(Object.fromEntries(result)).toEqual({
+      a: {
+        leader: { role: 'minister', holders: [holder('MinisterA')] },
+        deputy: [holder('DeputyA')],
+      },
+      b: {
+        leader: {
+          role: 'minister',
+          holders: [holder('MinisterB', true), holder('SubstantiveB')],
+        },
+        deputy: [],
+      },
+      c: {
+        leader: { role: 'premier', holders: [holder('PremierC')] },
+        deputy: [holder('DeputyC')],
+      },
+      d: { leader: null, deputy: [] },
+    })
+  })
+
+  it('passes a failed read on', async () => {
+    const setup = setupPositions()
+    setup.findMany.mockRejectedValue(new Error('down'))
+    await expect(find(setup)).rejects.toThrow('down')
   })
 })

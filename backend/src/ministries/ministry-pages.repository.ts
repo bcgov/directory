@@ -23,7 +23,7 @@ export class MinistryPagesRepository {
     return this.prisma.$transaction(
       async (db) => {
         const ministries = await this.ministries.listActivePublic(db, { now })
-        const leadership = await this.ministries.findCardLeadership(db, {
+        const leadership = await this.ministries.findLeadership(db, {
           organizationPublicIds: ministries.map((ministry) => ministry.publicId),
           now,
         })

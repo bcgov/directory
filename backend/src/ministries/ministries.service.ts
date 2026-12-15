@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import type { MinistryGroup, MinistryList, MinistryPage, MinistrySummary } from '@directory/shared'
-import type { LeadershipHolder, MinistryLeadership, MinistryListRow } from './ministries.repository'
+import { toCardLeadership } from './leadership.mapper'
+import type { MinistryLeadership, MinistryListRow } from './ministries.repository'
 import { MinistryPagesRepository } from './ministry-pages.repository'
 
 const GROUP_KEYS = [
@@ -8,28 +9,17 @@ const GROUP_KEYS = [
   { code: 'M', key: 'ministry' },
 ] as const
 
-const fullName = ({ givenName, surname }: LeadershipHolder) => `${givenName} ${surname}`
-
 // Named field by field (ADR 0008): a new column is never exposed by accident.
 const toGroup = (row: MinistryListRow, key: MinistryGroup['key']): MinistryGroup => ({
   key,
   name: row.organizationType.description,
 })
 
-const toSummary = (row: MinistryListRow, leadership: MinistryLeadership): MinistrySummary => {
-  const { leader } = leadership
-  const leaderHolder = leader?.holders[0]
-  const deputy = leadership.deputy[0]
-  return {
-    publicId: row.publicId,
-    name: row.name,
-    leader:
-      leader && leaderHolder
-        ? { role: leader.role, name: fullName(leaderHolder), acting: leaderHolder.isActing }
-        : null,
-    deputy: deputy ? { name: fullName(deputy), acting: deputy.isActing } : null,
-  }
-}
+const toSummary = (row: MinistryListRow, leadership: MinistryLeadership): MinistrySummary => ({
+  publicId: row.publicId,
+  name: row.name,
+  ...toCardLeadership(leadership),
+})
 
 // Every listed ministry has an entry; a missing one is a bug, so it fails the request rather than
 // showing a card with no leadership.

@@ -12,8 +12,8 @@ The directory's requirements for access control, anti-harvesting, monitoring, pr
 Phase 2 (public users) is built too: [ADR 0022](adr/0022-public-sessions-and-client-limits.md), and [Phase 2](#phase-2-public-users) below.
 
 What counts today:
-- **Signed in:** no endpoint counts lookups yet. The employee profile endpoint will, when it is built. `GET /api/v1/me` is audited as `ME`, and signed-in searches as `SEARCH`, but neither counts.
-- **Not signed in:** every search counts toward the public session limit.
+- **Signed in:** no endpoint counts lookups yet. The employee profile endpoint will, when it is built. `GET /api/v1/me` is audited as `ME`, and signed-in searches as `SEARCH`, but neither counts. Ministry list and page requests are audited as `MINISTRY_LIST` and `MINISTRY_VIEW`, which don't count either.
+- **Not signed in:** every search counts toward the public session limit. Ministry list and page requests are audited and held to the per-address limits, but don't use the session's lookups.
 
 Related: [ADR 0006](adr/0006-sign-in-and-session-timeout.md) (sign-in, stateless API), [ADR 0009](adr/0009-fail-closed-no-personal-data-in-logs.md) (fail closed, no personal data in logs), [ADR 0010](adr/0010-validate-configuration-at-startup.md) (configuration), [ADR 0014](adr/0014-interface-wording-in-one-place.md) (wording), [ADR 0018](adr/0018-public-identifiers.md) (public ids), [STRA and SoAR guide](stra-soar-devops.md) (CO.8.21 Event logging, CO.12.11 Incident response, CO.14.9 Privacy).
 
@@ -125,7 +125,7 @@ erDiagram
 | Table | Holds | Changes |
 |---|---|---|
 | `user_type` | IDIR, BCSC. PUBLIC is added when public users are designed. | lookup |
-| `audit_action` | What a request did: `API_REQUEST` (a guarded route with no more specific action), `ME`, `SEARCH`, `PROFILE_VIEW`; `counts_as_lookup` marks which ones count (only `PROFILE_VIEW`) | lookup |
+| `audit_action` | What a request did: `API_REQUEST` (a guarded route with no more specific action), `ME`, `SEARCH`, `PROFILE_VIEW`, `MINISTRY_LIST`, `MINISTRY_VIEW`; `counts_as_lookup` marks which ones count (only `PROFILE_VIEW`) | lookup |
 | `access_outcome` | `ALLOWED`, `LIMIT_REACHED`, `REVOKED`, `DIRECTORY_SUSPENDED`, `ERROR` | lookup |
 | `access_threshold` | `SESSION_LOOKUPS`, `ALERT_HOUR`, `ALERT_DAY`, `REVOKE_DAY`, `REVOKE_WEEK` | lookup |
 | `directory_user` | One row per person per identity provider: user type and identifier, first and last seen | upserted on each session start |
@@ -236,7 +236,7 @@ The frontend sends the token it already holds on search, but never renews for it
 
 ### Public sessions
 
-Public requests are audited only on handlers marked with `@AuditAction`. Today that is search; health checks and the API docs aren't audited. For each audited public request, `AccessAuditInterceptor` does the following:
+Public requests are audited only on handlers marked with `@AuditAction`. Today that is search and the two ministry endpoints (`MINISTRY_LIST`, `MINISTRY_VIEW`); health checks and the API docs aren't audited. For each audited public request, `AccessAuditInterceptor` does the following:
 
 1. **Find the session.** It reads the `__Host-dir_ps` cookie and checks its signature. If the cookie is valid and its `public_session` row exists, it marks the session used.
 2. **Count the address.** It counts the request in the address's hourly `requests`. Over the limit, it refuses with 429 `CLIENT_LIMIT_REACHED`.

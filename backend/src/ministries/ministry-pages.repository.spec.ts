@@ -25,11 +25,12 @@ const setup = () => {
     findActivePublicByPublicId: vi.fn().mockResolvedValue(row('a')),
     findCardLeadership: vi.fn().mockResolvedValue(new Map([['a', leadership]])),
   }
+  const prisma = { $transaction } as unknown as PrismaService
   const repository = new MinistryPagesRepository(
-    { $transaction } as unknown as PrismaService,
+    prisma,
     ministries as unknown as MinistriesRepository,
   )
-  return { repository, $transaction, ministries }
+  return { repository, $transaction, prisma, ministries }
 }
 
 const repeatableRead = { isolationLevel: 'RepeatableRead' }
@@ -69,12 +70,11 @@ describe('MinistryPagesRepository.list', () => {
 })
 
 describe('MinistryPagesRepository.findOne', () => {
-  it('reads in one repeatable-read transaction, passing the client and the clock', async () => {
-    const { repository, $transaction, ministries } = setup()
+  it('reads once, from the Prisma client, at the time given', async () => {
+    const { repository, $transaction, prisma, ministries } = setup()
     await expect(repository.findOne({ publicId: 'a', now })).resolves.toEqual(row('a'))
-    expect($transaction).toHaveBeenCalledTimes(1)
-    expect($transaction).toHaveBeenCalledWith(expect.any(Function), repeatableRead)
-    expect(ministries.findActivePublicByPublicId).toHaveBeenCalledWith(tx, {
+    expect($transaction).not.toHaveBeenCalled()
+    expect(ministries.findActivePublicByPublicId).toHaveBeenCalledExactlyOnceWith(prisma, {
       publicId: 'a',
       now,
     })

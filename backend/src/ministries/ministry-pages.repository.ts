@@ -33,13 +33,11 @@ export class MinistryPagesRepository {
     )
   }
 
+  // A single read, so it needs no transaction; PR 3 adds one when the page's leadership joins it.
   findOne({
     publicId,
     now = new Date(),
   }: { publicId: string } & ReadArgs): Promise<MinistryListRow | null> {
-    return this.prisma.$transaction(
-      (db) => this.ministries.findActivePublicByPublicId(db, { publicId, now }),
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-    )
+    return this.ministries.findActivePublicByPublicId(this.prisma, { publicId, now })
   }
 }

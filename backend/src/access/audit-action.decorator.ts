@@ -1,6 +1,6 @@
 import { SetMetadata } from '@nestjs/common'
 
-/** Codes in directory.audit_action (V1.4.0). Add a code with a migration first. */
+/** Codes in directory.audit_action. Add a code with a migration first. */
 export type AuditActionCode =
   'API_REQUEST' | 'ME' | 'SEARCH' | 'PROFILE_VIEW' | 'MINISTRY_LIST' | 'MINISTRY_VIEW'
 

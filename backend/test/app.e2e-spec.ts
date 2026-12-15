@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import request from 'supertest'
 import type { App } from 'supertest/types'
 import { Test } from '@nestjs/testing'
@@ -8,14 +10,30 @@ import { AccessAuditRepository } from '../src/access/access-audit.repository'
 import { MinistriesService } from '../src/ministries/ministries.service'
 import { SearchService } from '../src/search/search.service'
 
+// Rows of `INSERT INTO directory.audit_action` across the migrations: code, description, then the
+// counts_as_lookup and counts_as_public_lookup flags.
+const lookupFlags = new Map<string, { signedIn: boolean; public: boolean }>()
+const migrations = resolve(__dirname, '../../migrations/sql')
+for (const file of readdirSync(migrations).filter((name) => name.endsWith('.sql'))) {
+  const sql = readFileSync(resolve(migrations, file), 'utf8')
+  for (const statement of sql.split(';')) {
+    if (!statement.includes('INSERT INTO directory.audit_action')) continue
+    for (const [, code, signedIn, publicLookup] of statement.matchAll(
+      /\('(\w+)',\s*'(?:[^']|'')*',\s*(true|false),\s*(true|false)\)/g,
+    )) {
+      lookupFlags.set(code!, { signedIn: signedIn === 'true', public: publicLookup === 'true' })
+    }
+  }
+}
+
 describe('App (e2e)', () => {
   let app: INestApplication<App>
   const verify = vi.fn()
   const session = { directoryUserId: 1, userSessionId: 1n }
   const audit = {
-    // As in audit_action: only a public search counts here.
+    // The flags the migrations insert, so a new action that wrongly counts fails its test here.
     countsAsLookup: vi.fn((action: string, audience: string) =>
-      Promise.resolve(action === 'SEARCH' && audience === 'public'),
+      Promise.resolve(lookupFlags.get(action)?.[audience === 'public' ? 'public' : 'signedIn']),
     ),
     identify: vi.fn(() => Promise.resolve(session)),
     countLookup: vi.fn(),
@@ -199,6 +217,17 @@ describe('App (e2e)', () => {
         publicId: ministryId,
         name: 'Forests',
         group: { key: 'ministry', name: 'Ministry' },
+      })
+    })
+
+    it('reads the lookup flags from the migrations', () => {
+      expect(Object.fromEntries(lookupFlags)).toEqual({
+        API_REQUEST: { signedIn: false, public: false },
+        ME: { signedIn: false, public: false },
+        SEARCH: { signedIn: false, public: true },
+        PROFILE_VIEW: { signedIn: true, public: true },
+        MINISTRY_LIST: { signedIn: false, public: false },
+        MINISTRY_VIEW: { signedIn: false, public: false },
       })
     })
 

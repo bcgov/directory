@@ -285,14 +285,15 @@ describe('MinistriesRepository.findCardLeadership', () => {
     expect((await leadership()).get(forestsId)?.leader).toEqual({ role: 'premier', holders: [] })
   })
 
-  it('takes the next position when the first has ended, because the query only returns active ones', async () => {
-    // An ended first position is filtered out by the query, so the database's first row is the
-    // next position; the filter itself is asserted above.
-    const { leadership } = leadershipSetup([{ type: 'minister', holders: [sam] }])
-    expect((await leadership()).get(forestsId)?.leader).toEqual({
-      role: 'minister',
-      holders: [holder(sam)],
-    })
+  it('asks for active positions only, so an ended first position gives way to the next one', async () => {
+    // The ended position is not in the rows: the filter removes it, and the next active one leads.
+    const { findMany, leadership } = leadershipSetup([
+      { type: 'minister', holders: [sam] },
+      { type: 'minister', holders: [pat] },
+    ])
+    const entry = (await leadership()).get(forestsId)
+    expect(findMany.mock.calls[0]![0].where).toMatchObject({ AND: [activeFilter] })
+    expect(entry?.leader).toEqual({ role: 'minister', holders: [holder(sam)] })
   })
 
   it('does not use an associate deputy as the deputy', async () => {

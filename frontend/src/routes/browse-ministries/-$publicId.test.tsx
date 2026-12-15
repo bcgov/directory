@@ -47,9 +47,8 @@ describe('the ministry route', () => {
       }),
     )
     await renderAt(`/browse-ministries/${id}`)
-    expect(await screen.findByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent(
-      'Browse ministries › Office of the Premier',
-    )
+    const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' })
+    expect(crumbs.textContent).toBe('Browse ministries › Office of the Premier')
   })
 
   it('shows the Coming soon callout until leadership and offices arrive', async () => {

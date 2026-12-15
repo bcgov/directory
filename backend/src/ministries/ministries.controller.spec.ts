@@ -8,6 +8,7 @@ import { ZodResponseInterceptor } from '../common/zod/zod-response.interceptor'
 import { PrismaService } from '../prisma.service'
 import { MinistriesModule } from './ministries.module'
 import type { MinistryListRow } from './ministries.repository'
+import { MinistriesService } from './ministries.service'
 import { MinistryPagesRepository } from './ministry-pages.repository'
 
 describe('ministries endpoints', () => {
@@ -63,15 +64,6 @@ describe('ministries endpoints', () => {
         ],
       })
     })
-
-    it('strips a field outside the schema', async () => {
-      list.mockResolvedValue({
-        ministries: [{ ...row, id: 7 } as MinistryListRow],
-        leadership: entries,
-      })
-      const response = await request(app.getHttpServer()).get('/api/v1/ministries').expect(200)
-      expect(JSON.stringify(response.body)).not.toContain('"id"')
-    })
   })
 
   describe('GET /api/v1/ministries/:publicId', () => {
@@ -99,13 +91,59 @@ describe('ministries endpoints', () => {
       await request(app.getHttpServer()).get('/api/v1/ministries/12').expect(400)
       expect(findOne).not.toHaveBeenCalled()
     })
+  })
+})
 
-    it('strips a field outside the schema', async () => {
-      findOne.mockResolvedValue({ ...row, id: 7 } as MinistryListRow)
-      const response = await request(app.getHttpServer())
-        .get(`/api/v1/ministries/${publicId}`)
-        .expect(200)
-      expect(response.body).not.toHaveProperty('id')
+// A service that returns more than the schema allows, so the response check is what holds it back.
+describe('ministries responses', () => {
+  let app: INestApplication<App>
+  const publicId = '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21'
+  const group = { key: 'ministry', name: 'Ministry' }
+  const leaky = { id: 7, organizationTypeCode: 'M' }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [MinistriesModule],
+      providers: [
+        { provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor },
+        { provide: APP_FILTER, useClass: NotFoundFilter },
+      ],
     })
+      .overrideProvider(MinistriesService)
+      .useValue({
+        list: () =>
+          Promise.resolve({
+            groups: [{ group, ministries: [{ publicId, name: 'Forests', ...leaky }] }],
+          }),
+        findOne: () => Promise.resolve({ publicId, name: 'Forests', group, ...leaky }),
+      })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile()
+    app = moduleRef.createNestApplication()
+    app.setGlobalPrefix('api')
+    app.enableVersioning({ type: VersioningType.URI, prefix: 'v' })
+    await app.init()
+  })
+
+  afterAll(() => app.close())
+
+  it('strips a field outside the schema from the list', async () => {
+    const response = await request(app.getHttpServer()).get('/api/v1/ministries').expect(200)
+    expect(response.body).toEqual({
+      groups: [
+        {
+          group,
+          ministries: [{ publicId, name: 'Forests', leader: null, deputy: null }],
+        },
+      ],
+    })
+  })
+
+  it('strips a field outside the schema from the page', async () => {
+    const response = await request(app.getHttpServer())
+      .get(`/api/v1/ministries/${publicId}`)
+      .expect(200)
+    expect(response.body).toEqual({ publicId, name: 'Forests', group })
   })
 })

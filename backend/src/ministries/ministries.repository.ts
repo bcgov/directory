@@ -58,7 +58,6 @@ const publicActiveOrganization = (organizationPublicIds: readonly string[], now:
   AND: [active(now)],
 })
 
-// A holder needs an active appointment of an active person; the acting holder comes first.
 const currentHolders = (now: Date) => ({
   where: { AND: [active(now), { person: active(now) }] },
   orderBy: [{ isActing: 'desc' as const }, { id: 'asc' as const }],
@@ -105,9 +104,8 @@ export class MinistriesRepository {
   }
 
   /**
-   * The leader and first deputy of each public, active organization, for a Browse card, in one
-   * read. An id with nothing to show still has an entry. The first active position of a type
-   * decides, so a vacant first position never falls through to the next one.
+   * An id with nothing to show still has an entry. The first active position of a type decides,
+   * so a vacant first position never falls through to the next one.
    */
   async findCardLeadership(
     db: Prisma.TransactionClient,

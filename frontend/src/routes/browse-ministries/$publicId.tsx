@@ -10,12 +10,12 @@ export const Route = createFileRoute('/browse-ministries/$publicId')({
   loader: {
     handler: async ({ params }) => {
       // A malformed id is not worth a request, and reads the same as an unknown one.
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- notFound() is the router's own throwable, not an Error
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- notFound() is the router's throwable, not an Error
       if (!ministryParamsSchema.safeParse(params).success) throw notFound()
       try {
         return await getMinistry(params.publicId)
       } catch (error) {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error -- same router throwable for a 404 from the API
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- notFound() again, for the API's 404
         if (error instanceof ApiError && error.status === 404) throw notFound()
         throw error
       }

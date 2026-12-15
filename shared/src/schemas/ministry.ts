@@ -21,7 +21,7 @@ export const ministryGroupSchema = z.object({
 
 export type MinistryGroup = z.infer<typeof ministryGroupSchema>
 
-/** A Browse card. People carry no id; the leader and deputy are null when there is none to show. */
+/** A Browse card. People carry no id. */
 export const ministrySummarySchema = z.object({
   publicId: z.uuid(),
   name: z.string(),
@@ -47,7 +47,6 @@ export const ministryParamsSchema = z.object({ publicId: z.uuid() })
 
 export type MinistryParams = z.infer<typeof ministryParamsSchema>
 
-/** `GET /api/v1/ministries/:publicId`. */
 export const ministryPageSchema = z.object({
   publicId: z.uuid(),
   name: z.string(),

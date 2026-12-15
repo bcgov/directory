@@ -3,8 +3,6 @@ import type { MinistryGroup, MinistryList, MinistryPage, MinistrySummary } from 
 import type { LeadershipHolder, MinistryLeadership, MinistryListRow } from './ministries.repository'
 import { MinistryPagesRepository } from './ministry-pages.repository'
 
-// Office of the Premier first. The key is the API's own, so organization_type.code stays on the
-// server (ADR 0018).
 const GROUP_KEYS = [
   { code: 'P', key: 'premier-office' },
   { code: 'M', key: 'ministry' },

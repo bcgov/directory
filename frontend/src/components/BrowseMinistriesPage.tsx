@@ -2,7 +2,6 @@ import type { MinistryList } from '@directory/shared'
 import { browseMinistriesLede, browseMinistriesTitle, groupHeadings } from '@/content/ministries'
 import MinistryCard from './MinistryCard'
 
-/** Every public, active ministry, by group. */
 export default function BrowseMinistriesPage({ list }: Readonly<{ list: MinistryList }>) {
   return (
     <section>

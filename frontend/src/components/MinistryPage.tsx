@@ -3,7 +3,7 @@ import type { MinistryPage as MinistryPageData } from '@directory/shared'
 import { breadcrumbLabel, browseMinistriesTitle, groupHeadings } from '@/content/ministries'
 import { ComingSoonCallout } from './ComingSoon'
 
-/** One ministry. Leadership and offices come next, so the Coming soon callout stands in. */
+/** Leadership and offices come next, so the Coming soon callout stands in. */
 export default function MinistryPage({ ministry }: Readonly<{ ministry: MinistryPageData }>) {
   return (
     <section>

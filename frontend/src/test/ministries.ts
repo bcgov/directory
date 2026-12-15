@@ -18,7 +18,6 @@ export const ministryPage = (overrides: Partial<MinistryPage> = {}): MinistryPag
 const premierId = '5b8f3d2a-1c4e-4a7b-9e60-2d1f8a3c5b79'
 const forestsId = '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24'
 
-/** The Office of the Premier first, then ministries in name order. */
 export const ministryList = (): MinistryList => ({
   groups: [
     {

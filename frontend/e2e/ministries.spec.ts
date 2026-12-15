@@ -4,7 +4,7 @@ import { baseURL } from './utils'
 // Needs the seed (ADR 0020). Each test starts a public session, and the default allowance is 30
 // new sessions per address per hour, so keep to three tests.
 test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
-  // Everything that depends on the seed's rows lives here. Names are in the order Browse shows them.
+  // Names are in the order Browse shows them.
   const SEED = {
     groups: [
       { heading: 'Office of the Premier', names: ['ZZ Test Office'] },

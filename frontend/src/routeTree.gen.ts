@@ -10,19 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as BrowseMinistriesRouteImport } from './routes/browse-ministries'
 import { Route as CheckAContactRouteImport } from './routes/check-a-contact'
 import { Route as EmployeeLookupRouteImport } from './routes/employee-lookup'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as BrowseMinistriesIndexRouteImport } from './routes/browse-ministries/index'
+import { Route as BrowseMinistriesPublicIdRouteImport } from './routes/browse-ministries/$publicId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BrowseMinistriesRoute = BrowseMinistriesRouteImport.update({
-  id: '/browse-ministries',
-  path: '/browse-ministries',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckAContactRoute = CheckAContactRouteImport.update({
@@ -40,59 +36,77 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrowseMinistriesIndexRoute = BrowseMinistriesIndexRouteImport.update({
+  id: '/browse-ministries/',
+  path: '/browse-ministries/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrowseMinistriesPublicIdRoute =
+  BrowseMinistriesPublicIdRouteImport.update({
+    id: '/browse-ministries/$publicId',
+    path: '/browse-ministries/$publicId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/browse-ministries': typeof BrowseMinistriesRoute
   '/check-a-contact': typeof CheckAContactRoute
   '/employee-lookup': typeof EmployeeLookupRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/browse-ministries/$publicId': typeof BrowseMinistriesPublicIdRoute
+  '/browse-ministries/': typeof BrowseMinistriesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/browse-ministries': typeof BrowseMinistriesRoute
   '/check-a-contact': typeof CheckAContactRoute
   '/employee-lookup': typeof EmployeeLookupRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/browse-ministries/$publicId': typeof BrowseMinistriesPublicIdRoute
+  '/browse-ministries': typeof BrowseMinistriesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/browse-ministries': typeof BrowseMinistriesRoute
   '/check-a-contact': typeof CheckAContactRoute
   '/employee-lookup': typeof EmployeeLookupRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/browse-ministries/$publicId': typeof BrowseMinistriesPublicIdRoute
+  '/browse-ministries/': typeof BrowseMinistriesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/browse-ministries'
     | '/check-a-contact'
     | '/employee-lookup'
     | '/auth/callback'
+    | '/browse-ministries/$publicId'
+    | '/browse-ministries/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/browse-ministries'
     | '/check-a-contact'
     | '/employee-lookup'
     | '/auth/callback'
+    | '/browse-ministries/$publicId'
+    | '/browse-ministries'
   id:
     | '__root__'
     | '/'
-    | '/browse-ministries'
     | '/check-a-contact'
     | '/employee-lookup'
     | '/auth/callback'
+    | '/browse-ministries/$publicId'
+    | '/browse-ministries/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BrowseMinistriesRoute: typeof BrowseMinistriesRoute
   CheckAContactRoute: typeof CheckAContactRoute
   EmployeeLookupRoute: typeof EmployeeLookupRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  BrowseMinistriesPublicIdRoute: typeof BrowseMinistriesPublicIdRoute
+  BrowseMinistriesIndexRoute: typeof BrowseMinistriesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -102,13 +116,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/browse-ministries': {
-      id: '/browse-ministries'
-      path: '/browse-ministries'
-      fullPath: '/browse-ministries'
-      preLoaderRoute: typeof BrowseMinistriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/check-a-contact': {
@@ -132,15 +139,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/browse-ministries/': {
+      id: '/browse-ministries/'
+      path: '/browse-ministries'
+      fullPath: '/browse-ministries/'
+      preLoaderRoute: typeof BrowseMinistriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/browse-ministries/$publicId': {
+      id: '/browse-ministries/$publicId'
+      path: '/browse-ministries/$publicId'
+      fullPath: '/browse-ministries/$publicId'
+      preLoaderRoute: typeof BrowseMinistriesPublicIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BrowseMinistriesRoute: BrowseMinistriesRoute,
   CheckAContactRoute: CheckAContactRoute,
   EmployeeLookupRoute: EmployeeLookupRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  BrowseMinistriesPublicIdRoute: BrowseMinistriesPublicIdRoute,
+  BrowseMinistriesIndexRoute: BrowseMinistriesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

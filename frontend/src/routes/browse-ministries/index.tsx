@@ -1,11 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
-import ComingSoon from '@/components/ComingSoon'
+import BrowseMinistriesPage from '@/components/BrowseMinistriesPage'
+import RouteError from '@/components/RouteError'
+import { listMinistries } from '@/services/ministries'
 
-export const Route = createFileRoute('/browse-ministries')({
-  component: () => (
-    <ComingSoon
-      title="Browse ministries"
-      lede="See how the B.C. government is organized and find each ministry's leadership and contacts."
-    />
-  ),
+export const Route = createFileRoute('/browse-ministries/')({
+  // Blocking, so Back never shows a cached card for a ministry withdrawn since (ADR 0019).
+  loader: { handler: () => listMinistries(), staleReloadMode: 'blocking' },
+  component: BrowseMinistries,
+  errorComponent: RouteError,
 })
+
+function BrowseMinistries() {
+  return <BrowseMinistriesPage list={Route.useLoaderData()} />
+}

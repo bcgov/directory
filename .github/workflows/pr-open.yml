@@ -54,7 +54,9 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           git rev-parse --verify --quiet HEAD^2 > /dev/null || { echo "::error::HEAD is not the PR's merge commit"; exit 1; }
-          other=$(git diff --no-renames --name-only HEAD^1 HEAD -- . ':(exclude)*.md' ':(exclude)docs/' ':(exclude)LICENSE')
+          changed=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          # Anchored, so a directory named LICENSE or x.md/ is not docs; grep exits 1 when every file is docs
+          other=$(printf '%s' "${changed}" | grep -vE '(\.md$|^docs/|^LICENSE$)' || true)
           # The diff is against the PR's base; only main's base proves nothing else is waiting to merge, and a retarget doesn't re-run this workflow
           if [ "${BASE_REF}" = "${DEFAULT_BRANCH}" ] && [ -z "${other}" ]; then docs_only=true; else docs_only=false; fi
           echo "docs_only=${docs_only}" >> "$GITHUB_OUTPUT"

@@ -15,14 +15,7 @@ describe('MinistryCard', () => {
   })
 
   it('shows the minister and the deputy', () => {
-    render(
-      <MinistryCard
-        ministry={ministry({
-          leader: { role: 'minister', name: 'Yarrow Imaginary', acting: false },
-          deputy: { name: 'Tatum Sample', acting: false },
-        })}
-      />,
-    )
+    render(<MinistryCard ministry={ministry()} />)
     expect(screen.getByText('Minister: Yarrow Imaginary')).toBeVisible()
     expect(screen.getByText('Deputy: Tatum Sample')).toBeVisible()
   })
@@ -68,7 +61,11 @@ describe('MinistryCard', () => {
   })
 
   it('shows only the heading when nobody holds either position', () => {
-    render(<MinistryCard ministry={ministry({ name: 'Ministry of Forests' })} />)
+    render(
+      <MinistryCard
+        ministry={ministry({ name: 'Ministry of Forests', leader: null, deputy: null })}
+      />,
+    )
     const card = screen.getByRole('article', { name: 'Ministry of Forests' })
     expect(card.children).toHaveLength(1)
     expect(card).toHaveTextContent(/^Ministry of Forests$/)

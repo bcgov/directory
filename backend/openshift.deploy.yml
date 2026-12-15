@@ -47,6 +47,30 @@ parameters:
   - name: KEYCLOAK_CLIENT_ID
     description: CSS integration client id, from the KEYCLOAK_CLIENT_ID GitHub variable; checked as the token's azp, so it must match the frontend
     required: true
+  - name: ACCESS_SESSION_LOOKUP_LIMIT
+    description: Profile lookups per SSO session before the user must sign out and in again (default 20). Empty uses the default in backend/src/access/access.config.ts.
+    value: ""
+  - name: ACCESS_ALERT_LOOKUPS_PER_HOUR
+    description: Alert when a user's lookups in a rolling hour reach this (default 20). Empty uses the default in backend/src/access/access.config.ts.
+    value: ""
+  - name: ACCESS_ALERT_LOOKUPS_PER_DAY
+    description: Alert when a user's lookups in a rolling 24 hours reach this (default 50). Empty uses the default in backend/src/access/access.config.ts.
+    value: ""
+  - name: ACCESS_REVOKE_LOOKUPS_PER_DAY
+    description: Revoke threshold, rolling 24 hours; recorded only until revocation is built (default 150). Empty uses the default in backend/src/access/access.config.ts.
+    value: ""
+  - name: ACCESS_REVOKE_LOOKUPS_PER_WEEK
+    description: Revoke threshold, rolling 7 days; recorded only until revocation is built (default 500). Empty uses the default in backend/src/access/access.config.ts.
+    value: ""
+  - name: ACCESS_PUBLIC_SESSION_LOOKUP_LIMIT
+    description: Searches per public (not signed-in) session (default 20, the same as a signed-in session; ADR 0022). Empty uses the default.
+    value: ""
+  - name: ACCESS_PUBLIC_CLIENT_SESSIONS_PER_HOUR
+    description: New public sessions one client address may start per hour (default 30). Empty uses the default.
+    value: ""
+  - name: ACCESS_PUBLIC_CLIENT_REQUESTS_PER_HOUR
+    description: Audited public requests one client address may make per hour (default 1000). Empty uses the default.
+    value: ""
 objects:
   - apiVersion: apps/v1
     kind: Deployment
@@ -196,6 +220,29 @@ objects:
                   value: ${KEYCLOAK_ISSUER_URI}
                 - name: KEYCLOAK_CLIENT_ID
                   value: ${KEYCLOAK_CLIENT_ID}
+                # Lookup limits and thresholds (docs/audit-and-security.md); empty means the code default
+                - name: ACCESS_SESSION_LOOKUP_LIMIT
+                  value: ${ACCESS_SESSION_LOOKUP_LIMIT}
+                - name: ACCESS_ALERT_LOOKUPS_PER_HOUR
+                  value: ${ACCESS_ALERT_LOOKUPS_PER_HOUR}
+                - name: ACCESS_ALERT_LOOKUPS_PER_DAY
+                  value: ${ACCESS_ALERT_LOOKUPS_PER_DAY}
+                - name: ACCESS_REVOKE_LOOKUPS_PER_DAY
+                  value: ${ACCESS_REVOKE_LOOKUPS_PER_DAY}
+                - name: ACCESS_REVOKE_LOOKUPS_PER_WEEK
+                  value: ${ACCESS_REVOKE_LOOKUPS_PER_WEEK}
+                - name: ACCESS_PUBLIC_SESSION_LOOKUP_LIMIT
+                  value: ${ACCESS_PUBLIC_SESSION_LOOKUP_LIMIT}
+                - name: ACCESS_PUBLIC_CLIENT_SESSIONS_PER_HOUR
+                  value: ${ACCESS_PUBLIC_CLIENT_SESSIONS_PER_HOUR}
+                - name: ACCESS_PUBLIC_CLIENT_REQUESTS_PER_HOUR
+                  value: ${ACCESS_PUBLIC_CLIENT_REQUESTS_PER_HOUR}
+                # Public session cookie signing key, generated once by common/openshift.init.yml (ADR 0022)
+                - name: PUBLIC_SESSION_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${NAME}-${ZONE}-public-session
+                      key: secret
               resources:
                 requests:
                   cpu: ${CPU_REQUEST}

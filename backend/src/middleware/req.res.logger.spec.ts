@@ -13,10 +13,11 @@ describe('HTTPLoggerMiddleware', () => {
 
     middleware = module.get<HTTPLoggerMiddleware>(HTTPLoggerMiddleware)
   })
-  const logLine = (originalUrl: string) => {
+  const logLine = (originalUrl: string, requestId: string | null = 'rid') => {
     const request = {
       method: 'GET',
       originalUrl,
+      requestId: requestId ?? undefined,
       get: () => 'Test User Agent',
     } as unknown as Request
     const response = {
@@ -34,7 +35,7 @@ describe('HTTPLoggerMiddleware', () => {
   }
 
   it('should log the correct information', () => {
-    expect(logLine('/test?x=1')).toBe(`GET /test?x=1 200 100 - Test User Agent`)
+    expect(logLine('/test?x=1')).toBe(`GET /test?x=1 200 100 - Test User Agent rid`)
   })
 
   it.each([
@@ -61,19 +62,25 @@ describe('HTTPLoggerMiddleware', () => {
 
   it('logs the path of a search request', () => {
     expect(logLine('/api/v1/search?q=fire&type=program&page=2')).toBe(
-      `GET /api/v1/search 200 100 - Test User Agent`,
+      `GET /api/v1/search 200 100 - Test User Agent rid`,
     )
   })
 
   it('does not treat /apix as an api path', () => {
-    expect(logLine('/apix?x=1')).toBe(`GET /apix?x=1 200 100 - Test User Agent`)
+    expect(logLine('/apix?x=1')).toBe(`GET /apix?x=1 200 100 - Test User Agent rid`)
   })
 
   it('logs an absolute-form target without its query string', () => {
-    expect(logLine('http://x/healthz?x=1')).toBe(`GET http://x/healthz 200 100 - Test User Agent`)
+    expect(logLine('http://x/healthz?x=1')).toBe(
+      `GET http://x/healthz 200 100 - Test User Agent rid`,
+    )
   })
 
   it('keeps the query string outside /api', () => {
-    expect(logLine('/healthz?x=1')).toBe(`GET /healthz?x=1 200 100 - Test User Agent`)
+    expect(logLine('/healthz?x=1')).toBe(`GET /healthz?x=1 200 100 - Test User Agent rid`)
+  })
+
+  it('ends with the request id, or - when there is none', () => {
+    expect(logLine('/api', null)).toBe(`GET /api 200 100 - Test User Agent -`)
   })
 })

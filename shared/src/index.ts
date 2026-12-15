@@ -4,6 +4,7 @@ export { z } from 'zod'
 
 export * from './claims.js'
 export * from './parse.js'
+export * from './schemas/access-refusal.js'
 export * from './schemas/api-error.js'
 export * from './schemas/program-contact.js'
 export * from './schemas/search.js'

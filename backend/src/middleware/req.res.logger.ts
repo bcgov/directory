@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express'
 import type { NestMiddleware } from '@nestjs/common'
 import { Injectable, Logger } from '@nestjs/common'
+import { requestIdOf } from './request-id'
 
 const isApiPath = (path: string) => /^\/api(\/|$)/.test(path.replace(/\/{2,}/g, '/').toLowerCase())
 
@@ -30,7 +31,8 @@ export class HTTPLoggerMiddleware implements NestMiddleware {
       const contentLength = response.get('content-length') || '-'
       const userAgent = request.get('user-agent') ?? '-'
       const url = loggedUrl(originalUrl)
-      this.logger.log(`${method} ${url} ${statusCode} ${contentLength} - ${userAgent}`)
+      const requestId = requestIdOf(request) ?? '-'
+      this.logger.log(`${method} ${url} ${statusCode} ${contentLength} - ${userAgent} ${requestId}`)
     })
     next()
   }

@@ -4,6 +4,13 @@
 	auto_https off
 	admin 0.0.0.0:3003
 	order coraza_waf first
+	# The OpenShift router (and anything else in the cluster) reaches Caddy from
+	# a private address. Trust X-Forwarded-For only from those, so {client_ip}
+	# is the browser, and the backend can limit public users per address (ADR 0022).
+	servers {
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+	}
 }
 :3000 {
 	# Search text stays out of the access log until the privacy impact assessment
@@ -62,7 +69,7 @@
 	# Proxy requests to API service
 	reverse_proxy /api* {$BACKEND_URL} {
 		header_up Host {http.reverse_proxy.upstream.hostport}
-		header_up X-Real-IP {remote_host}
+		header_up X-Real-IP {client_ip}
 	}
 	handle_errors {
 		header -Server

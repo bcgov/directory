@@ -152,6 +152,34 @@ export const signOut = async (): Promise<void> => {
   window.location.assign(url)
 }
 
+/**
+ * Seconds a stored token must still have for getStoredAccessToken to use it:
+ * enough to reach the API, which refuses an expired token rather than
+ * treating the request as public.
+ */
+export const STORED_TOKEN_MIN_SECONDS = 10
+
+/** The user's access token if it has time left; never renews. */
+export const storedAccessToken = (
+  user: Pick<User, 'access_token' | 'expired' | 'expires_in'> | null,
+): string | undefined => {
+  if (user?.expired !== false || user.expires_in === undefined) return undefined
+  return user.expires_in > STORED_TOKEN_MIN_SECONDS ? user.access_token : undefined
+}
+
+/**
+ * The stored access token, without renewing it: for frequent calls to
+ * endpoints that serve everyone (search), which must not start a renewal of
+ * their own. AuthProvider keeps the stored token fresh while someone is active.
+ */
+export const getStoredAccessToken = async (): Promise<string | undefined> => {
+  try {
+    return storedAccessToken(await getUserManager().getUser())
+  } catch {
+    return undefined
+  }
+}
+
 /** A usable access token for an API call, renewed first if near expiry. */
 export const getFreshAccessToken = async (): Promise<string | undefined> => {
   try {

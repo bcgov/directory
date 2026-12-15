@@ -129,13 +129,23 @@ jobs:
           # fallback; checked in init). Set KEYCLOAK_ISSUER_URI per GitHub
           # environment (test and prod realms); PR previews fall back to the dev
           # realm. The backend and frontend get the same issuer and client id, or
-          # every API call is refused.
+          # every API call is refused. The ACCESS_* lookup limits are optional
+          # GitHub variables (per environment, or for the repository); unset
+          # means the defaults in backend/src/access/access.config.ts.
           - name: backend
             file: backend/openshift.deploy.yml
             overwrite: true
             parameters: -p IMAGE_TAG="${{ inputs.tag }}"
               -p KEYCLOAK_ISSUER_URI="${{ vars.KEYCLOAK_ISSUER_URI || 'https://dev.loginproxy.gov.bc.ca/auth/realms/standard' }}"
               -p KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
+              -p ACCESS_SESSION_LOOKUP_LIMIT="${{ vars.ACCESS_SESSION_LOOKUP_LIMIT }}"
+              -p ACCESS_ALERT_LOOKUPS_PER_HOUR="${{ vars.ACCESS_ALERT_LOOKUPS_PER_HOUR }}"
+              -p ACCESS_ALERT_LOOKUPS_PER_DAY="${{ vars.ACCESS_ALERT_LOOKUPS_PER_DAY }}"
+              -p ACCESS_REVOKE_LOOKUPS_PER_DAY="${{ vars.ACCESS_REVOKE_LOOKUPS_PER_DAY }}"
+              -p ACCESS_REVOKE_LOOKUPS_PER_WEEK="${{ vars.ACCESS_REVOKE_LOOKUPS_PER_WEEK }}"
+              -p ACCESS_PUBLIC_SESSION_LOOKUP_LIMIT="${{ vars.ACCESS_PUBLIC_SESSION_LOOKUP_LIMIT }}"
+              -p ACCESS_PUBLIC_CLIENT_SESSIONS_PER_HOUR="${{ vars.ACCESS_PUBLIC_CLIENT_SESSIONS_PER_HOUR }}"
+              -p ACCESS_PUBLIC_CLIENT_REQUESTS_PER_HOUR="${{ vars.ACCESS_PUBLIC_CLIENT_REQUESTS_PER_HOUR }}"
               ${{ inputs.seed && '-p FLYWAY_LOCATIONS="filesystem:/flyway/sql,filesystem:/flyway/seed"' || '' }}
           - name: frontend
             file: frontend/openshift.deploy.yml

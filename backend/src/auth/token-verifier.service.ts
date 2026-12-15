@@ -5,6 +5,13 @@ import { AUTH_CONFIG, type AuthConfig } from './auth.config'
 
 export class InvalidTokenError extends Error {}
 
+/** A verified caller and the Keycloak SSO session the token belongs to. */
+export interface VerifiedToken {
+  user: SessionUser
+  /** The token's `sid`. Kept off SessionUser, so the /me contract is unchanged. */
+  ssoSessionId: string
+}
+
 /**
  * Verifies BC Gov SSO access tokens locally, as the SSO team recommends:
  * signature against the realm's cached JWKS, then `iss`, `exp`, and `azp`.
@@ -22,7 +29,7 @@ export class TokenVerifierService {
     this.jwks = createRemoteJWKSet(new URL(`${config.issuer}/protocol/openid-connect/certs`))
   }
 
-  async verify(token: string): Promise<SessionUser> {
+  async verify(token: string): Promise<VerifiedToken> {
     let claims: KeycloakClaims
     try {
       const { payload } = await jwtVerify(token, this.jwks, {
@@ -48,6 +55,13 @@ export class TokenVerifierService {
     if (!user) {
       throw new InvalidTokenError('token names no supported identity provider')
     }
-    return user
+    // Every signed-in request is audited against its SSO session; a token that
+    // can't be tied to one is refused (fail closed, ADR 0009). Keycloak 26
+    // always sets `sid` on access tokens from a browser sign-in.
+    const ssoSessionId = typeof claims.sid === 'string' ? claims.sid.trim() : ''
+    if (!ssoSessionId) {
+      throw new InvalidTokenError('token has no session id')
+    }
+    return { user, ssoSessionId }
   }
 }

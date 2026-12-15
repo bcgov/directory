@@ -70,5 +70,7 @@ Records `0001`–`0004` capture baseline template decisions inherited from `bcgo
 | [0018](0018-public-identifiers.md) | Identify Public Records by `public_id`, Never by a Database Id | Database tables, API responses, URLs | Proposed | B.C. government directory |
 | [0019](0019-effective-dating-no-deletes.md) | Effective-Date Directory Records Instead of Deleting Them | Database tables, repository reads | Proposed | B.C. government directory |
 | [0020](0020-seed-data-in-previews-and-test.md) | Load Seed Data in PR Previews and TEST, Never in PROD | Seed data, deploy configuration | Proposed | B.C. government directory |
+| [0021](0021-audit-and-session-lookup-limits.md) | Audit Signed-In Requests and Limit Lookups per SSO Session | Signed-in requests, audit tables, lookup limits | Proposed | B.C. government directory |
+| [0022](0022-public-sessions-and-client-limits.md) | Public Sessions by API Cookie, with Per-Client Limits | Public requests, search, session cookie, client address | Proposed | B.C. government directory |
 
 Add a row for each new ADR. Keep the table sorted by number. **Applies to** names the code or concern the decision governs, in a few words, so a reader can scan the table and open only the records that bear on their change.

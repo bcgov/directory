@@ -1,5 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client.js'
-import type { MinistryRow } from '../ministries/ministries.repository'
+import type { MinistryLeadership, MinistryRow } from '../ministries/ministries.repository'
 import type { PrismaService } from '../prisma.service'
 import type { ProgramRow } from '../programs/programs.repository'
 import { SearchRepository } from './search.repository'
@@ -20,6 +20,11 @@ const programRows = (count: number): ProgramRow[] =>
     contactMethods: [],
   }))
 
+const leadershipFor = (id: string): MinistryLeadership => ({
+  leader: { role: 'minister', holders: [{ givenName: id, surname: 'Sample', isActing: false }] },
+  deputy: [],
+})
+
 const setup = (ministryTotal: number, programTotal: number) => {
   const allMinistries = ministryRows(ministryTotal)
   const allPrograms = programRows(programTotal)
@@ -28,6 +33,10 @@ const setup = (ministryTotal: number, programTotal: number) => {
     countActivePublic: vi.fn().mockResolvedValue(ministryTotal),
     findActivePublic: vi.fn((_db: unknown, { skip, take }: { skip: number; take: number }) =>
       Promise.resolve(allMinistries.slice(skip, skip + take)),
+    ),
+    findLeadership: vi.fn(
+      (_db: unknown, { organizationPublicIds }: { organizationPublicIds: readonly string[] }) =>
+        Promise.resolve(new Map(organizationPublicIds.map((id) => [id, leadershipFor(id)]))),
     ),
   }
   const programs = {
@@ -152,6 +161,58 @@ describe('SearchRepository.findPage', () => {
       const { repository } = setup(0, 23)
       const page = await repository.findPage({ types: ['program'], skip: 20, take: 10, now })
       expect(page.programs).toHaveLength(3)
+    })
+  })
+
+  describe('leadership', () => {
+    it('reads it once for the page, on the same client and clock', async () => {
+      const { repository, ministries } = setup(19, 23)
+      const page = await repository.findPage({ types: both, skip: 0, take: 10, now })
+      expect(ministries.findLeadership).toHaveBeenCalledTimes(1)
+      expect(ministries.findLeadership).toHaveBeenCalledWith(tx, {
+        organizationPublicIds: ids(ministryRows(10)),
+        now,
+      })
+      expect(page.ministries.map((ministry) => ministry.leadership)).toEqual(
+        ids(ministryRows(10)).map(leadershipFor),
+      )
+    })
+
+    it('reads it for the ministries on a page shared with programs', async () => {
+      const { repository, ministries } = setup(19, 23)
+      await repository.findPage({ types: both, skip: 10, take: 10, now })
+      expect(ministries.findLeadership).toHaveBeenCalledWith(tx, {
+        organizationPublicIds: ids(ministryRows(19).slice(10)),
+        now,
+      })
+    })
+
+    it('is not read for programs only', async () => {
+      const { repository, ministries } = setup(19, 23)
+      await repository.findPage({ types: ['program'], skip: 0, take: 10, now })
+      expect(ministries.findLeadership).not.toHaveBeenCalled()
+    })
+
+    it('is not read on a page with no ministries', async () => {
+      const { repository, ministries } = setup(19, 23)
+      await repository.findPage({ types: both, skip: 20, take: 10, now })
+      expect(ministries.findLeadership).not.toHaveBeenCalled()
+    })
+
+    it('fails the page when a ministry has no leadership entry, rather than showing none', async () => {
+      const { repository, ministries } = setup(2, 0)
+      ministries.findLeadership.mockResolvedValue(new Map())
+      await expect(repository.findPage({ types: both, skip: 0, take: 10, now })).rejects.toThrow(
+        'no entry',
+      )
+    })
+
+    it('fails the page when the read fails, rather than showing none', async () => {
+      const { repository, ministries } = setup(19, 23)
+      ministries.findLeadership.mockRejectedValue(new Error('down'))
+      await expect(repository.findPage({ types: both, skip: 0, take: 10, now })).rejects.toThrow(
+        'down',
+      )
     })
   })
 

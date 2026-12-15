@@ -142,6 +142,33 @@ describe('App (e2e)', () => {
       )
     })
 
+    it('a result with a minister and deputy is audited with no name or person data', async () => {
+      const ministry = {
+        type: 'ministry' as const,
+        publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
+        name: 'Ministry of Forests',
+        leader: { role: 'minister' as const, name: 'Yarrow Imaginary', acting: false },
+        deputy: { name: 'Tatum Sample', acting: true },
+      }
+      searchService.search.mockResolvedValueOnce({
+        items: [ministry],
+        page: 1,
+        pageSize: 10,
+        total: 1,
+      } as never)
+      const response = await request(app.getHttpServer()).get('/api/v1/search?q=fire').expect(200)
+      expect(response.body).toMatchObject({ items: [{ leader: ministry.leader }] })
+      expect(audit.insertAudit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ action: 'SEARCH', resultCount: 1 }),
+      )
+      const written = JSON.stringify(audit.insertAudit.mock.calls, (_key, value: unknown) =>
+        typeof value === 'bigint' ? value.toString() : value,
+      )
+      for (const leaked of ['Yarrow', 'Imaginary', 'Tatum', 'Sample', 'Forests', 'fire']) {
+        expect(written).not.toContain(leaked)
+      }
+    })
+
     it('signed in: audits the search under the SSO session, with no public cookie', async () => {
       verify.mockResolvedValue({
         user: {

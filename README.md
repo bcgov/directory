@@ -13,10 +13,10 @@ The repository started from [bcgov/quickstart-openshift](https://github.com/bcgo
 
 | Area | State |
 |---|---|
-| Splash page ("Find a contact") | Searches ministries, offices and program contacts through the public `GET /api/v1/search`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). There is no rate limit yet; it must land before non-public data or real people's details are exposed. |
+| Splash page ("Find a contact") | Searches ministries, offices and program contacts through the public `GET /api/v1/search`, 10 per page, with the search and page number in the URL. With no search it shows the Service BC callout; topic cards come later (GPD-27). Ministry cards show the current minister (or premier) and first deputy minister by name, marked when acting. Anonymous searches are limited per session and per internet address ([ADR 0022](docs/adr/0022-public-sessions-and-client-limits.md)); signed-in searches are not limited. |
 | Browse ministries, Check if a contact is real, Employee lookup | Placeholder pages ("Coming soon"). |
 | Sign-in (BC Services Card, IDIR) and session timeout | Done. |
-| Directory data model and API | Provisional tables exist for organizations and units, program contacts and ministry leadership (see [docs/data-model.md](docs/data-model.md)), seeded in local Docker, PR previews and TEST. The API serves ministries and offices (by name, group or keyword) and program contacts through `GET /api/v1/search`; people, ministry pages and the other endpoints have not started. |
+| Directory data model and API | Provisional tables exist for organizations and units, program contacts and ministry leadership (see [docs/data-model.md](docs/data-model.md)), seeded in local Docker, PR previews and TEST. The API serves ministries and offices (by name, group or keyword) and program contacts through `GET /api/v1/search`; ministry leaders appear on ministry results by name, but there are no people endpoints, ministry pages or other endpoints yet. |
 
 ## Architecture
 
@@ -101,7 +101,7 @@ Every API request and response is described once, as a Zod schema in `shared/src
 
 `@directory/shared` re-exports `z`, so the apps build schemas with the same Zod instance. Import `z` from `@directory/shared`, not from `zod`.
 
-The search schemas (`searchQuerySchema`, `searchResultsSchema`) define `GET /api/v1/search`. Each result has a `type`, `program` or `ministry`, and `type` is also an optional query filter; with none, the list holds ministries first, then programs. The frontend reads results only through `src/services/search.ts`.
+The search schemas (`searchQuerySchema`, `searchResultsSchema`) define `GET /api/v1/search`. Each result has a `type`, `program` or `ministry`, and `type` is also an optional query filter; with none, the list holds ministries first, then programs. A ministry result carries its `leader` and `deputy` as a name and an acting flag, with no person id. The frontend reads results only through `src/services/search.ts`.
 
 To add an endpoint:
 

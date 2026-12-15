@@ -31,11 +31,28 @@ export const programResultSchema = programContactSchema.extend({
 
 export type ProgramResult = z.infer<typeof programResultSchema>
 
-/** A ministry or office, identified by public id and name only. */
+export const ministryLeaderSchema = z.object({
+  role: z.enum(['premier', 'minister']),
+  name: z.string(),
+  acting: z.boolean(),
+})
+
+export const ministryDeputySchema = z.object({
+  name: z.string(),
+  acting: z.boolean(),
+})
+
+/**
+ * A ministry or office: public id and name, with its current leader and first deputy by name.
+ * People carry no id. The leader and deputy default to null so a new frontend can read a response
+ * from a backend that predates them.
+ */
 export const ministryResultSchema = z.object({
   type: z.literal('ministry'),
   publicId: z.uuid(),
   name: z.string(),
+  leader: ministryLeaderSchema.nullable().default(null),
+  deputy: ministryDeputySchema.nullable().default(null),
 })
 
 export type MinistryResult = z.infer<typeof ministryResultSchema>

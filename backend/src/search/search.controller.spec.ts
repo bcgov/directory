@@ -21,7 +21,17 @@ describe('GET /api/v1/search', () => {
     organizationName: null,
     contactMethods: [],
   }
-  const ministry = { publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21', name: 'Forests' }
+  const ministry = {
+    publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21',
+    name: 'Forests',
+    leadership: {
+      leader: {
+        role: 'minister' as const,
+        holders: [{ givenName: 'Yarrow', surname: 'Imaginary', isActing: true }],
+      },
+      deputy: [{ givenName: 'Tatum', surname: 'Sample', isActing: false }],
+    },
+  }
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -65,7 +75,13 @@ describe('GET /api/v1/search', () => {
     available24h: false,
     contactMethods: [],
   }
-  const ministryItem = { type: 'ministry', publicId: ministry.publicId, name: 'Forests' }
+  const ministryItem = {
+    type: 'ministry',
+    publicId: ministry.publicId,
+    name: 'Forests',
+    leader: { role: 'minister', name: 'Yarrow Imaginary', acting: true },
+    deputy: { name: 'Tatum Sample', acting: false },
+  }
 
   it('answers without a sign-in, with ministries before programs', async () => {
     const response = await request(app.getHttpServer()).get('/api/v1/search?q=fire').expect(200)

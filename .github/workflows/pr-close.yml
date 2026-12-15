@@ -13,9 +13,10 @@ permissions: {}
 
 jobs:
   cleanup:
-    name: Cleanup and Image Promotion
+    name: Cleanup
     uses: bcgov/quickstart-openshift-helpers/.github/workflows/.pr-close.yml@a11ad3d1b9288fb40757c4314a62eb86ff227931 # v1.2.1
     permissions:
+      # The shared workflow's retags job declares packages: write even when skipped
       packages: write
     secrets:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
@@ -24,7 +25,6 @@ jobs:
       oc_token: ${{ secrets.oc_token }}
     with:
       cleanup: label
-      packages: backend frontend migrations
 
   # The shared cleanup deletes all,cm,pvc,secret,networkpolicy by label, but not
   # the Patroni database's PodDisruptionBudget (common/openshift.database.yml).

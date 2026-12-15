@@ -31,5 +31,5 @@ The quickstart deploys every merge to `main` to TEST and then PROD. The team wan
 ## Consequences
 
 - **Positive:** Deliberate, traceable PROD changes; the same images in TEST and PROD.
-- **Negative:** A release must come from a commit on `main` that a PR built; otherwise image resolution fails and nothing deploys.
+- **Negative:** A release must come from a commit on `main` whose Merge run built the images; otherwise image resolution fails and nothing deploys.
 - **Follow-up work:** Agree on release naming (for example `v0.1.0`) and who publishes releases.

@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}
+  # Per ref, so a dispatch from another branch can't replace a pending main run
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 permissions: {}
@@ -19,6 +20,8 @@ permissions: {}
 jobs:
   init:
     name: Initialize
+    # A dispatch from another branch or a tag would otherwise build that code and deploy it to TEST
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pull-requests: read
@@ -29,9 +32,42 @@ jobs:
       # Get PR number for squash merges to main
       - id: pr
         uses: bcgov/action-get-pr@28b0adf8e4d40720d41f9c87356ce24b0a4bd6af # v0.3.1
+
+  # https://github.com/bcgov/action-builder-ghcr
+  builds:
+    name: Builds
+    needs: [init]
+    permissions:
+      attestations: write
+      id-token: write
+      packages: write
+    runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        package: [backend, frontend, migrations]
+        # backend and frontend build from the repository root so their images
+        # can include shared/ (see backend/Dockerfile, frontend/Dockerfile)
+        include:
+          - package: backend
+            build_context: .
+            build_file: backend/Dockerfile
+          - package: frontend
+            build_context: .
+            build_file: frontend/Dockerfile
+    timeout-minutes: 10
+    steps:
+      - uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
+        with:
+          package: ${{ matrix.package }}
+          build_context: ${{ matrix.build_context }}
+          build_file: ${{ matrix.build_file }}
+          # No triggers or tag_fallback: a PR's images can predate other merges, so
+          # every run rebuilds all three. The builder's default tag rules add latest.
+          tags: ${{ needs.init.outputs.pr }}
+
   deploy-test:
     name: TEST Deploys (${{ needs.init.outputs.pr }})
-    needs: [init]
+    needs: [init, builds]
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -59,7 +95,7 @@ jobs:
 
   results:
     name: Merge Results
-    needs: [init, deploy-test, tests]
+    needs: [init, builds, deploy-test, tests]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

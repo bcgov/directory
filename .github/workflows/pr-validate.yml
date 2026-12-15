@@ -22,7 +22,8 @@ jobs:
       - uses: bcgov/actions/pr-validate@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
 
   results:
-    name: Validate Results
+    # Drafts skip validation, so a draft run reports under another name and can't satisfy the required check
+    name: ${{ github.event.pull_request.draft && 'Validate Results (draft)' || 'Validate Results' }}
     needs: [validate]
     if: always()
     runs-on: ubuntu-slim

@@ -198,9 +198,11 @@ jobs:
   # array below, otherwise its failure or cancellation will not block the PR!
   # ==========================================================================
   results:
-    name: Analysis Results
+    # Drafts skip every other job, so a draft run reports under another name and can't satisfy the required check.
+    # This job runs on drafts because GitHub names a skipped job's check after the raw name expression.
+    name: ${{ github.event.pull_request.draft && 'Analysis Results (draft)' || 'Analysis Results' }}
     needs: [backend-tests, frontend-tests, sonar, trivy]
-    if: always() && (! github.event.pull_request.draft)
+    if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1
     steps:

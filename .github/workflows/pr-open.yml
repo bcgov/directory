@@ -33,6 +33,36 @@ jobs:
           echo "slot=${slot}" >> "$GITHUB_OUTPUT"
           echo "PR ${PR} -> redirect-URI slot ${slot}"
 
+  # Nothing the preview or tests run from lives in *.md, docs/ or LICENSE, so a PR touching only those can skip them
+  changes:
+    name: Changes
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR's merge commit and its parents: HEAD^1 is the base, so the diff is what would merge
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git rev-parse --verify --quiet HEAD^2 > /dev/null || { echo "::error::HEAD is not the PR's merge commit"; exit 1; }
+          changed=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          # Anchored, so a directory named LICENSE or x.md/ is not docs; grep exits 1 when every file is docs
+          other=$(printf '%s' "${changed}" | grep -vE '(\.md$|^docs/|^LICENSE$)' || true)
+          # The diff is against the PR's base; only main's base proves nothing else is waiting to merge, and a retarget doesn't re-run this workflow
+          if [ "${BASE_REF}" = "${DEFAULT_BRANCH}" ] && [ -z "${other}" ]; then docs_only=true; else docs_only=false; fi
+          echo "docs_only=${docs_only}" >> "$GITHUB_OUTPUT"
+          echo "docs_only=${docs_only} (base ${BASE_REF}); changed files that are not docs:"
+          echo "${other:-(none)}"
+
   # https://github.com/bcgov/action-builder-ghcr
   builds:
     name: Builds
@@ -73,9 +103,10 @@ jobs:
 
   deploys:
     name: Deploys (${{ github.event.number }})
-    # Drafts skip the preview; marking one ready for review deploys it
-    if: ${{ !github.event.pull_request.draft }}
-    needs: [builds, vars]
+    # Drafts and docs-only PRs skip the preview; marking a draft ready for review deploys it.
+    # No triggers: every other change deploys, so PR Results can't pass on an unexpected skip.
+    if: ${{ !github.event.pull_request.draft && needs.changes.outputs.docs_only != 'true' }}
+    needs: [builds, vars, changes]
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -86,11 +117,9 @@ jobs:
       tag: ${{ github.event.pull_request.head.sha }}
       slot: ${{ needs.vars.outputs.slot }}
       seed: true
-      triggers: ('backend/', 'frontend/', 'shared/', 'migrations/', 'common/', '.github/workflows/pr-open.yml')
 
   tests:
     name: Tests
-    if: needs.deploys.outputs.triggered == 'true'
     needs: [deploys, vars]
     uses: ./.github/workflows/reusable-tests.yml
     with:
@@ -100,7 +129,6 @@ jobs:
   comment:
     name: Deployment Links
     needs: [deploys, vars]
-    if: needs.deploys.outputs.triggered == 'true'
     runs-on: ubuntu-26.04
     permissions:
       pull-requests: write
@@ -187,8 +215,9 @@ jobs:
   # array below, otherwise its failure or cancellation will not block the PR!
   # ==========================================================================
   results:
-    name: PR Results
-    needs: [vars, builds, deploys, tests, comment, indexing]
+    # A draft run skips the preview and tests, so it reports under another name and can't satisfy the required check
+    name: ${{ github.event.pull_request.draft && 'PR Results (draft)' || 'PR Results' }}
+    needs: [vars, changes, builds, deploys, tests, comment, indexing]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

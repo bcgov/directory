@@ -1,6 +1,14 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { SEARCH_MAX_PAGE, SEARCH_MAX_QUERY_LENGTH, type SearchResults } from '@directory/shared'
+import {
+  SEARCH_MAX_PAGE,
+  SEARCH_MAX_QUERY_LENGTH,
+  type MinistryResult,
+  type ProgramResult,
+  type SearchResults,
+} from '@directory/shared'
 import { useSessionExpiredNotice } from '@/auth/useSessionExpiredNotice'
+import { ministriesHeading, programsHeading } from '@/content/programSearch'
+import MinistryCard from './MinistryCard'
 import Pagination from './Pagination'
 import ProgramCard from './ProgramCard'
 
@@ -117,17 +125,39 @@ type ListProps = Readonly<{
   onPageChange: (page: number) => void
 }>
 
-/** A page past the end shows only the pager. */
-function ProgramList({ results, onPageChange }: ListProps) {
+const isMinistry = (item: SearchResults['items'][number]): item is MinistryResult =>
+  item.type === 'ministry'
+const isProgram = (item: SearchResults['items'][number]): item is ProgramResult =>
+  item.type === 'program'
+
+/** Each heading shows only when its cards are on the page; a page past the end shows only the pager. */
+function ResultList({ results, onPageChange }: ListProps) {
   const totalPages = Math.min(
     Math.max(1, Math.ceil(results.total / results.pageSize)),
     SEARCH_MAX_PAGE,
   )
+  const ministries = results.items.filter(isMinistry)
+  const programs = results.items.filter(isProgram)
   return (
     <>
-      {results.items.map((program) => (
-        <ProgramCard key={program.publicId} program={program} />
-      ))}
+      {ministries.length > 0 && (
+        <>
+          <h2 className="mt-8 mb-3 text-2xl font-bold">{ministriesHeading}</h2>
+          <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
+            {ministries.map((ministry) => (
+              <MinistryCard key={ministry.publicId} ministry={ministry} />
+            ))}
+          </div>
+        </>
+      )}
+      {programs.length > 0 && (
+        <>
+          <h2 className="mt-8 mb-3 text-2xl font-bold">{programsHeading}</h2>
+          {programs.map((program) => (
+            <ProgramCard key={program.publicId} program={program} />
+          ))}
+        </>
+      )}
       <Pagination page={results.page} totalPages={totalPages} onPageChange={onPageChange} />
     </>
   )
@@ -172,14 +202,7 @@ function SearchResultsView({
         </strong>{' '}
         for &ldquo;{query}&rdquo;
       </p>
-      {total > 0 ? (
-        <>
-          <h2 className="mt-8 mb-3 text-2xl font-bold">Program contacts</h2>
-          <ProgramList results={results} onPageChange={onPageChange} />
-        </>
-      ) : (
-        <NoMatches />
-      )}
+      {total > 0 ? <ResultList results={results} onPageChange={onPageChange} /> : <NoMatches />}
       <div className="callout callout-warn">
         <p className="m-0">
           Looking for a specific employee? The public directory lists ministers and deputy

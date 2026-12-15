@@ -29,6 +29,16 @@ const results = {
   total: 1,
 }
 
+const ministryResults = {
+  items: [
+    { type: 'ministry', publicId: '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21', name: 'Forests' },
+    ...results.items,
+  ],
+  page: 1,
+  pageSize: 10,
+  total: 2,
+}
+
 beforeEach(() => {
   getFreshAccessToken.mockClear()
   fetchMock.mockReset()
@@ -41,6 +51,11 @@ describe('searchDirectory', () => {
   it('asks the API for the text and page, and returns the parsed results', async () => {
     await expect(searchDirectory({ q: 'fire ban', page: 2 })).resolves.toEqual(results)
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/v1/search?q=fire+ban&page=2')
+  })
+
+  it('parses a page holding a ministry and a program', async () => {
+    fetchMock.mockImplementation(async () => json(ministryResults))
+    await expect(searchDirectory({ q: 'fire', page: 1 })).resolves.toEqual(ministryResults)
   })
 
   it('leaves q out when it is empty or missing', async () => {

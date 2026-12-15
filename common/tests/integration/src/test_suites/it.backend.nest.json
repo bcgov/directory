@@ -44,6 +44,64 @@
       "assertions": [{ "method": "GET", "status_code": 200 }]
     },
     {
+      "name": "Ministry search by type needs no sign-in",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=farming&type=ministry",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{ "method": "GET", "status_code": 200 }]
+    },
+    {
+      "name": "Ministry search returns the paging envelope",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=zz-no-such-ministry-zz&type=ministry",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{
+          "method": "GET",
+          "status_code": 200,
+          "body": { "items": [], "page": 1, "pageSize": 10, "total": 0 }
+        }]
+    },
+    {
+      "name": "Program search by type leaves out ministries",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=farming&type=program",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [
+        {
+          "method": "GET",
+          "status_code": 200,
+          "body": { "items": [], "page": 1, "pageSize": 10, "total": 0 }
+        }
+      ]
+    },
+    {
+      "name": "Program search by type returns the paging envelope",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=zz-no-such-program-zz&type=program",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{
+          "method": "GET",
+          "status_code": 200,
+          "body": { "items": [], "page": 1, "pageSize": 10, "total": 0 }
+        }]
+    },
+    {
+      "name": "A search for a LIKE wildcard matches no ministry",
+      "methods": ["GET"],
+      "path": "/api/v1/search?q=%25&type=ministry",
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
+      "assertions": [{
+          "method": "GET",
+          "status_code": 200,
+          "body": { "items": [], "page": 1, "pageSize": 10, "total": 0 }
+        }]
+    },
+    {
       "name": "An unknown API path answers 404 without echoing the URL",
       "methods": ["GET"],
       "path": "/api/v1/zzcanaryzz?q=zzcanaryzz",
@@ -68,7 +126,7 @@
           "method": "GET",
           "status_code": 400,
           "body": {
-            "message": ["type: Invalid input: expected \"program\""],
+            "message": ["type: Invalid option: expected one of \"program\"|\"ministry\""],
             "error": "Bad Request",
             "statusCode": 400
           }

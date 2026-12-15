@@ -11,10 +11,12 @@ BEGIN
     PERFORM pg_advisory_xact_lock(7235440030630896996);
 
     IF EXISTS (SELECT 1 FROM directory.organization WHERE public_id = '99a94615-d2a8-55a6-8f88-b4d90d45049e') THEN
-        IF EXISTS (SELECT 1 FROM directory.position) THEN
-            RAISE NOTICE 'Seed data already present; nothing to do.';
-        ELSE
+        IF NOT EXISTS (SELECT 1 FROM directory.position) THEN
             RAISE WARNING 'Seed data from before the ministry positions is present, so they are missing. Reset the database to reload the seed.';
+        ELSIF NOT EXISTS (SELECT 1 FROM directory.organization_search_term) THEN
+            RAISE WARNING 'Seed data from before the ministry search terms is present, so ministry search finds names and groups only. Reset the database to reload the seed.';
+        ELSE
+            RAISE NOTICE 'Seed data already present; nothing to do.';
         END IF;
         RETURN;
     END IF;
@@ -50,7 +52,103 @@ BEGIN
         ('0d19b208-c985-5347-b6c2-9fdd41608fd9', 'ZZ-TEST-A', 'ZZ Test Crown Corporation', 'Synthetic seed row for testing; not a real organization.', 'C', '250', '555-0100', 'https://zz-test.example', 'info@zz-test.example', true, '2020-01-01', NULL),
         ('80a8f3a7-81ab-5459-ae2f-2b8ae73766a8', 'ZZ-TEST-B', 'ZZ Test Organization (not public)', 'Synthetic seed row for testing; not a real organization.', 'O', NULL, NULL, NULL, NULL, false, '2020-01-01', NULL),
         ('2e2fb7f0-af75-5411-8175-520f7c7a86f6', 'ZZ-TEST-C', 'ZZ Test Ministry (ended)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, true, '2000-01-01', '2011-01-01'),
-        ('d5f5f626-207a-55e7-ac55-a44a8e2b2825', 'ZZ-TEST-D', 'ZZ Test Ministry (future)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, true, '2099-01-01', NULL);
+        ('d5f5f626-207a-55e7-ac55-a44a8e2b2825', 'ZZ-TEST-D', 'ZZ Test Ministry (future)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, true, '2099-01-01', NULL),
+        ('5185d026-f1f5-5afc-91e2-475af2b33cdd', 'ZZ-TEST-E', 'ZZ Test Office', 'Synthetic seed row for testing; not a real organization.', 'P', NULL, NULL, NULL, NULL, true, '2020-01-01', NULL),
+        ('37af1f57-a913-54f1-890b-ff8f33bff1d2', 'ZZ-TEST-F', 'ZZ Test Ministry (not public)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, false, '2020-01-01', NULL);
+
+    -- Plain-language words people search ministries and offices with, lower-case
+    INSERT INTO directory.organization_search_term (organization_id, term)
+    SELECT o.id, v.term
+    FROM (VALUES
+        ('99a94615-d2a8-55a6-8f88-b4d90d45049e', 'agricultural land'),
+        ('99a94615-d2a8-55a6-8f88-b4d90d45049e', 'farming'),
+        ('99a94615-d2a8-55a6-8f88-b4d90d45049e', 'fisheries'),
+        ('99a94615-d2a8-55a6-8f88-b4d90d45049e', 'food'),
+        ('53127a2d-6f58-5f85-8495-60c905ee609e', 'courts'),
+        ('53127a2d-6f58-5f85-8495-60c905ee609e', 'family law'),
+        ('53127a2d-6f58-5f85-8495-60c905ee609e', 'justice'),
+        ('53127a2d-6f58-5f85-8495-60c905ee609e', 'legal services'),
+        ('b39c0862-de0e-5f6f-a572-79cc69fe0ab8', 'adoption'),
+        ('b39c0862-de0e-5f6f-a572-79cc69fe0ab8', 'child protection'),
+        ('b39c0862-de0e-5f6f-a572-79cc69fe0ab8', 'foster care'),
+        ('b39c0862-de0e-5f6f-a572-79cc69fe0ab8', 'youth services'),
+        ('a90d38b6-49f4-5d51-b555-8ca96c61576f', 'connectivity'),
+        ('a90d38b6-49f4-5d51-b555-8ca96c61576f', 'digital services'),
+        ('a90d38b6-49f4-5d51-b555-8ca96c61576f', 'directory'),
+        ('a90d38b6-49f4-5d51-b555-8ca96c61576f', 'freedom of information'),
+        ('a90d38b6-49f4-5d51-b555-8ca96c61576f', 'procurement'),
+        ('a90d38b6-49f4-5d51-b555-8ca96c61576f', 'service bc'),
+        ('a90d38b6-49f4-5d51-b555-8ca96c61576f', 'technology'),
+        ('185d5474-67f6-5080-9ca6-b3634c46dcd3', 'business'),
+        ('185d5474-67f6-5080-9ca6-b3634c46dcd3', 'investment'),
+        ('185d5474-67f6-5080-9ca6-b3634c46dcd3', 'red tape'),
+        ('185d5474-67f6-5080-9ca6-b3634c46dcd3', 'rural development'),
+        ('185d5474-67f6-5080-9ca6-b3634c46dcd3', 'tourism'),
+        ('185d5474-67f6-5080-9ca6-b3634c46dcd3', 'trade'),
+        ('9e979f9b-9d48-5ba8-a22b-7e75291fa4e1', 'child care'),
+        ('9e979f9b-9d48-5ba8-a22b-7e75291fa4e1', 'scholarships'),
+        ('9e979f9b-9d48-5ba8-a22b-7e75291fa4e1', 'schools'),
+        ('9e979f9b-9d48-5ba8-a22b-7e75291fa4e1', 'teacher certification'),
+        ('9e979f9b-9d48-5ba8-a22b-7e75291fa4e1', 'transcripts'),
+        ('3aafdc51-fb9d-5e26-887c-0806a699f820', 'electricity'),
+        ('3aafdc51-fb9d-5e26-887c-0806a699f820', 'energy'),
+        ('3aafdc51-fb9d-5e26-887c-0806a699f820', 'mining'),
+        ('3aafdc51-fb9d-5e26-887c-0806a699f820', 'oil and gas'),
+        ('67069013-e5e1-55ba-b733-f3a5bdb90c4d', 'climate'),
+        ('67069013-e5e1-55ba-b733-f3a5bdb90c4d', 'environmental assessment'),
+        ('67069013-e5e1-55ba-b733-f3a5bdb90c4d', 'parks'),
+        ('67069013-e5e1-55ba-b733-f3a5bdb90c4d', 'pollution'),
+        ('67069013-e5e1-55ba-b733-f3a5bdb90c4d', 'wildlife'),
+        ('c3576e6e-23a3-54d4-bcdc-43a220f23adc', 'budget'),
+        ('c3576e6e-23a3-54d4-bcdc-43a220f23adc', 'government communications'),
+        ('c3576e6e-23a3-54d4-bcdc-43a220f23adc', 'liquor distribution'),
+        ('c3576e6e-23a3-54d4-bcdc-43a220f23adc', 'public service agency'),
+        ('c3576e6e-23a3-54d4-bcdc-43a220f23adc', 'taxes'),
+        ('c78e77f3-b0aa-5aec-ac26-6477a390f55a', 'forestry'),
+        ('c78e77f3-b0aa-5aec-ac26-6477a390f55a', 'range'),
+        ('c78e77f3-b0aa-5aec-ac26-6477a390f55a', 'timber'),
+        ('c78e77f3-b0aa-5aec-ac26-6477a390f55a', 'wildfire'),
+        ('08a77a42-9610-5161-b1a1-bea66d58c477', 'addictions'),
+        ('08a77a42-9610-5161-b1a1-bea66d58c477', 'health care'),
+        ('08a77a42-9610-5161-b1a1-bea66d58c477', 'hospitals'),
+        ('08a77a42-9610-5161-b1a1-bea66d58c477', 'mental health'),
+        ('08a77a42-9610-5161-b1a1-bea66d58c477', 'msp'),
+        ('08a77a42-9610-5161-b1a1-bea66d58c477', 'pharmacare'),
+        ('aeb86323-168d-5822-bf45-1f39465b93be', 'first nations'),
+        ('aeb86323-168d-5822-bf45-1f39465b93be', 'reconciliation'),
+        ('aeb86323-168d-5822-bf45-1f39465b93be', 'treaties'),
+        ('3c899ef9-80d2-54a3-857f-d64a1d3a723e', 'arts and culture'),
+        ('3c899ef9-80d2-54a3-857f-d64a1d3a723e', 'housing'),
+        ('3c899ef9-80d2-54a3-857f-d64a1d3a723e', 'municipalities'),
+        ('3c899ef9-80d2-54a3-857f-d64a1d3a723e', 'renting'),
+        ('3c899ef9-80d2-54a3-857f-d64a1d3a723e', 'sport'),
+        ('1549c051-b180-5f08-859b-0140e16cc7a5', 'colleges'),
+        ('1549c051-b180-5f08-859b-0140e16cc7a5', 'employment standards'),
+        ('1549c051-b180-5f08-859b-0140e16cc7a5', 'student aid'),
+        ('1549c051-b180-5f08-859b-0140e16cc7a5', 'universities'),
+        ('1549c051-b180-5f08-859b-0140e16cc7a5', 'workplace safety'),
+        ('6da63a93-1c2c-5101-8430-33b4e9856104', 'corrections'),
+        ('6da63a93-1c2c-5101-8430-33b4e9856104', 'emergency management'),
+        ('6da63a93-1c2c-5101-8430-33b4e9856104', 'policing'),
+        ('6da63a93-1c2c-5101-8430-33b4e9856104', 'victim services'),
+        ('ee9766e9-a2d5-5762-94ff-80794c34347a', 'disability assistance'),
+        ('ee9766e9-a2d5-5762-94ff-80794c34347a', 'income assistance'),
+        ('ee9766e9-a2d5-5762-94ff-80794c34347a', 'poverty reduction'),
+        ('d1082c77-a283-55ab-a9ca-ca2a3734f164', 'ferries'),
+        ('d1082c77-a283-55ab-a9ca-ca2a3734f164', 'highways'),
+        ('d1082c77-a283-55ab-a9ca-ca2a3734f164', 'road conditions'),
+        ('d1082c77-a283-55ab-a9ca-ca2a3734f164', 'transit'),
+        ('bdef97d7-654e-59af-9c77-7c853e107d51', 'crown land'),
+        ('bdef97d7-654e-59af-9c77-7c853e107d51', 'natural resource permits'),
+        ('bdef97d7-654e-59af-9c77-7c853e107d51', 'water'),
+        ('0d19b208-c985-5347-b6c2-9fdd41608fd9', 'zz test'),
+        ('80a8f3a7-81ab-5459-ae2f-2b8ae73766a8', 'zz test'),
+        ('2e2fb7f0-af75-5411-8175-520f7c7a86f6', 'zz test'),
+        ('d5f5f626-207a-55e7-ac55-a44a8e2b2825', 'zz test'),
+        ('5185d026-f1f5-5afc-91e2-475af2b33cdd', 'zz test'),
+        ('37af1f57-a913-54f1-890b-ff8f33bff1d2', 'zz test')
+    ) AS v (organization_public_id, term)
+    JOIN directory.organization o ON o.public_id = v.organization_public_id::uuid;
 
     -- Units, depth 0
     INSERT INTO directory.organizational_unit
@@ -807,7 +905,7 @@ BEGIN
     JOIN directory.office f ON f.public_id = v.office_public_id::uuid;
 
     -- Rolls the whole load back if a join dropped rows.
-    IF (SELECT count(*) FROM directory.organization) <> 22
+    IF (SELECT count(*) FROM directory.organization) <> 24
        OR (SELECT count(*) FROM directory.organizational_unit) <> 8
        OR (SELECT count(*) FROM directory.topic) <> 13
        OR (SELECT count(*) FROM directory.program) <> 27
@@ -815,6 +913,7 @@ BEGIN
        OR (SELECT count(*) FROM directory.program_contact_method) <> 60
        OR (SELECT count(*) FROM directory.topic_search_term) <> 78
        OR (SELECT count(*) FROM directory.program_search_term) <> 135
+       OR (SELECT count(*) FROM directory.organization_search_term) <> 87
        OR (SELECT count(*) FROM directory.position) <> 68
        OR (SELECT count(*) FROM directory.person) <> 68
        OR (SELECT count(*) FROM directory.appointment) <> 68

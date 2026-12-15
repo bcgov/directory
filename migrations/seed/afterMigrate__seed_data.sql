@@ -15,6 +15,8 @@ BEGIN
             RAISE WARNING 'Seed data from before the ministry positions is present, so they are missing. Reset the database to reload the seed.';
         ELSIF NOT EXISTS (SELECT 1 FROM directory.organization_search_term) THEN
             RAISE WARNING 'Seed data from before the ministry search terms is present, so ministry search finds names and groups only. Reset the database to reload the seed.';
+        ELSIF NOT EXISTS (SELECT 1 FROM directory.office WHERE organization_id IS NOT NULL) THEN
+            RAISE WARNING 'Seed data from before the Office of the Premier and the named offices is present, so they are missing. Reset the database to reload the seed.';
         ELSE
             RAISE NOTICE 'Seed data already present; nothing to do.';
         END IF;
@@ -54,7 +56,10 @@ BEGIN
         ('2e2fb7f0-af75-5411-8175-520f7c7a86f6', 'ZZ-TEST-C', 'ZZ Test Ministry (ended)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, true, '2000-01-01', '2011-01-01'),
         ('d5f5f626-207a-55e7-ac55-a44a8e2b2825', 'ZZ-TEST-D', 'ZZ Test Ministry (future)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, true, '2099-01-01', NULL),
         ('5185d026-f1f5-5afc-91e2-475af2b33cdd', 'ZZ-TEST-E', 'ZZ Test Office', 'Synthetic seed row for testing; not a real organization.', 'P', NULL, NULL, NULL, NULL, true, '2020-01-01', NULL),
-        ('37af1f57-a913-54f1-890b-ff8f33bff1d2', 'ZZ-TEST-F', 'ZZ Test Ministry (not public)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, false, '2020-01-01', NULL);
+        ('37af1f57-a913-54f1-890b-ff8f33bff1d2', 'ZZ-TEST-F', 'ZZ Test Ministry (not public)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, false, '2020-01-01', NULL),
+        ('7abf2a2e-6b85-5951-9b12-f4e81622fe21', 'PREM', 'Office of the Premier', NULL, 'P', NULL, NULL, 'https://www2.gov.bc.ca/gov/content/governments/organizational-structure/office-of-the-premier', NULL, true, '2020-01-01', NULL),
+        ('604b96c4-f696-54f1-b9d4-1a20316a431d', 'ZZ-TEST-G', 'ZZ Test Ministry (acting)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, true, '2020-01-01', NULL),
+        ('44db9528-cf1b-52b1-9183-91894a910268', 'ZZ-TEST-H', 'ZZ Test Ministry (vacant)', 'Synthetic seed row for testing; not a real organization.', 'M', NULL, NULL, NULL, NULL, true, '2020-01-01', NULL);
 
     -- Plain-language words people search ministries and offices with, lower-case
     INSERT INTO directory.organization_search_term (organization_id, term)
@@ -146,7 +151,13 @@ BEGIN
         ('2e2fb7f0-af75-5411-8175-520f7c7a86f6', 'zz test'),
         ('d5f5f626-207a-55e7-ac55-a44a8e2b2825', 'zz test'),
         ('5185d026-f1f5-5afc-91e2-475af2b33cdd', 'zz test'),
-        ('37af1f57-a913-54f1-890b-ff8f33bff1d2', 'zz test')
+        ('37af1f57-a913-54f1-890b-ff8f33bff1d2', 'zz test'),
+        ('7abf2a2e-6b85-5951-9b12-f4e81622fe21', 'cabinet'),
+        ('7abf2a2e-6b85-5951-9b12-f4e81622fe21', 'government priorities'),
+        ('7abf2a2e-6b85-5951-9b12-f4e81622fe21', 'premier'),
+        ('7abf2a2e-6b85-5951-9b12-f4e81622fe21', 'public service'),
+        ('604b96c4-f696-54f1-b9d4-1a20316a431d', 'zz test'),
+        ('44db9528-cf1b-52b1-9183-91894a910268', 'zz test')
     ) AS v (organization_public_id, term)
     JOIN directory.organization o ON o.public_id = v.organization_public_id::uuid;
 
@@ -574,7 +585,8 @@ BEGIN
     ) AS v (program_public_id, display_order, label, value, contact_method_type_code)
     JOIN directory.program p ON p.public_id = v.program_public_id::uuid;
 
-    -- Ministry positions, and the generated people who hold them from the day the cabinet was sworn in
+    -- Ministry positions, and the generated people who hold them from the day the cabinet was sworn in; the test
+    -- ministries add ended, future-dated and acting rows
     INSERT INTO directory.position
         (public_id, organization_id, position_type_code, title, display_order, effective_date, end_date)
     SELECT v.public_id::uuid, o.id, v.position_type_code, v.title, v.display_order, v.effective_date::timestamptz,
@@ -647,7 +659,22 @@ BEGIN
         ('b977e7ba-b5b7-55a5-8c21-fb985beaf4fe', 'TI', 'deputy_minister', 'Associate Deputy Minister, Transportation and Infrastructure', 5, '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('d0270dd8-f6f1-5638-b110-b1a2d0e6c1a8', 'TI', 'deputy_minister', 'Associate Deputy Minister, Transportation and Infrastructure', 6, '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('82200925-8fbb-5c8f-87fd-0e40e126c2af', 'WLNRO', 'minister', 'Minister of Water, Land and Natural Resource Operations', 1, '2026-11-20 00:00:00 America/Vancouver', NULL),
-        ('c0cf96f8-d482-57f9-8cc8-529968d398de', 'WLNRO', 'deputy_minister', 'Deputy Minister, Water, Land and Natural Resource Operations', 2, '2026-11-20 00:00:00 America/Vancouver', NULL)
+        ('c0cf96f8-d482-57f9-8cc8-529968d398de', 'WLNRO', 'deputy_minister', 'Deputy Minister, Water, Land and Natural Resource Operations', 2, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('be0cea63-1e0a-5fb9-851c-764651faeb8e', 'PREM', 'premier', 'Premier', 1, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('55bbfc42-06ea-5b24-9b78-fb017159272c', 'PREM', 'deputy_minister', 'Deputy Minister to the Premier, Cabinet Secretary and Head of the Public Service', 2, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('073fc261-a8cd-5326-a71a-e1d994eef8b2', 'PREM', 'deputy_minister', 'Deputy Minister', 3, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('1578beb6-ef27-5e20-9873-66b705b1422f', 'ZZ-TEST-G', 'minister', 'ZZ Test Minister', 1, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('3afc7949-5cb1-5072-8954-7fa1e9ed1a88', 'ZZ-TEST-G', 'minister_of_state', 'ZZ Test Minister of State', 2, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('bd0f988f-0dcc-5047-8b02-4f27627039e4', 'ZZ-TEST-G', 'parliamentary_secretary', 'ZZ Test Parliamentary Secretary', 3, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('42a88790-86d3-5502-ad8d-d3504afa477a', 'ZZ-TEST-G', 'deputy_minister', 'ZZ Test Deputy Minister (acting)', 4, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('aa0c9e52-a4b7-57af-95d4-69110c22de0c', 'ZZ-TEST-G', 'deputy_minister', 'ZZ Test Associate Deputy Minister', 5, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('e2b2c9bb-1f78-5c62-b9f1-a2511c29db75', 'ZZ-TEST-H', 'minister', 'ZZ Test Minister (ended position)', 1, '2000-01-01', '2011-01-01'),
+        ('e75ad3ef-64d1-5843-92fa-27055683b906', 'ZZ-TEST-H', 'minister', 'ZZ Test Minister', 2, '2020-01-01', NULL),
+        ('36e044dd-81c9-51f2-8937-bacf88000b33', 'ZZ-TEST-H', 'deputy_minister', 'ZZ Test Deputy Minister (vacant)', 3, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('fe9969db-89b2-5f17-9499-cb69f14039da', 'ZZ-TEST-H', 'deputy_minister', 'ZZ Test Associate Deputy Minister (offices)', 4, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('796f881f-7786-5f43-8a45-f054f719c0c7', 'ZZ-TEST-H', 'deputy_minister', 'ZZ Test Associate Deputy Minister (ended person)', 5, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('aa6b1d77-14fe-51c1-b3c1-d9cd3c3c7e80', 'ZZ-TEST-H', 'deputy_minister', 'ZZ Test Associate Deputy Minister (future person)', 6, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('a96b0e17-e3b2-51b4-9bc6-76e3468c16df', 'ZZ-TEST-H', 'deputy_minister', 'ZZ Test Associate Deputy Minister (future position)', 7, '2099-01-01', NULL)
     ) AS v (public_id, organization_code, position_type_code, title, display_order, effective_date, end_date)
     JOIN directory.organization o ON o.organization_code = v.organization_code;
 
@@ -719,7 +746,26 @@ BEGIN
         ('447e760d-ed69-52c3-92d9-6ec52ad1e54e', 'Reese', 'Demo', '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('dc6af6f3-1b64-5bc0-a5e7-51b3034fa64c', 'Marlow', 'Placeholder', '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('d9d467fd-a064-54c5-8060-a9acef0b8a1f', 'Wren', 'Pretend', '2026-11-20 00:00:00 America/Vancouver', NULL),
-        ('35bad30a-8a30-58d7-90cd-0bcce9625b1c', 'Blair', 'Example', '2026-11-20 00:00:00 America/Vancouver', NULL);
+        ('35bad30a-8a30-58d7-90cd-0bcce9625b1c', 'Blair', 'Example', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('90850ee9-8d5b-5577-8f10-f422a1856ab8', 'Nova', 'Placeholder', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('c44b1cc5-8ac4-5528-8fee-960d1396e04d', 'Wren', 'Sample', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('ec51b027-39cf-5acb-a5d6-ea3f08affea7', 'Indigo', 'Placeholder', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('e11a78ae-dbcc-56ba-a926-9f2c3a423e80', 'Jules', 'Placeholder', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('0d725f38-1ef8-5795-ac3e-e3c4fd66359e', 'Linden', 'Example', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('4e70972a-07dc-5578-9e01-ef3759f26eb6', 'Corin', 'Madeup', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('d15856a9-3bca-521f-9586-664059e97c56', 'Hollis', 'Imaginary', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('fa73cb43-b996-5c7d-bd81-fda5ab3eff84', 'Linden', 'Testperson', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('2a09c068-438b-59d1-bb21-2470be67d435', 'Reese', 'Fictional', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('4a1be692-118c-5c7c-9639-dd2aa4226137', 'Linden', 'Demo', '2000-01-01', NULL),
+        ('59755a2e-f43a-5440-a02b-968f1dcd357a', 'Avery', 'Notreal', '2020-01-01', NULL),
+        ('25484dea-035e-53b2-a6fa-a90f4f170b30', 'Delaney', 'Specimen', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('91cdcd9a-891b-5dda-8f02-82e958497674', 'Kai', 'Fictional', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('cda78760-d3cf-5351-b9f3-f107da78f72d', 'Sage', 'Placeholder', '2020-01-01', NULL),
+        ('7f12c527-bc89-5bdd-bbec-6e64740cb097', 'Dakota', 'Placeholder', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('7de67e94-a1b2-5d05-885f-53b0fcecd7ee', 'Corin', 'Placeholder', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('77d0406f-61ff-5a98-9a2c-28905a1ce79a', 'Nova', 'Sample', '2000-01-01', '2011-01-01'),
+        ('50077381-eedf-5234-9375-304f82d45a58', 'Blair', 'Sample', '2099-01-01', NULL),
+        ('aa05ccec-43d3-5c63-9c50-5d83694a8f19', 'Blair', 'Specimen', '2026-11-20 00:00:00 America/Vancouver', NULL);
 
     INSERT INTO directory.appointment (public_id, person_id, position_id, is_acting, effective_date, end_date)
     SELECT v.public_id::uuid, pe.id, po.id, v.is_acting, v.effective_date::timestamptz, v.end_date::timestamptz
@@ -791,7 +837,26 @@ BEGIN
         ('12dbba59-1849-57ca-b5a6-40e7217e2eee', '447e760d-ed69-52c3-92d9-6ec52ad1e54e', 'b977e7ba-b5b7-55a5-8c21-fb985beaf4fe', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('5b800f0f-7c50-5b9f-b044-3106ed9d2623', 'dc6af6f3-1b64-5bc0-a5e7-51b3034fa64c', 'd0270dd8-f6f1-5638-b110-b1a2d0e6c1a8', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('ec537840-75cc-5dd7-b84d-50c527f802c7', 'd9d467fd-a064-54c5-8060-a9acef0b8a1f', '82200925-8fbb-5c8f-87fd-0e40e126c2af', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
-        ('fe3a1cd0-0eed-5411-9ba4-5c57bf6785ae', '35bad30a-8a30-58d7-90cd-0bcce9625b1c', 'c0cf96f8-d482-57f9-8cc8-529968d398de', false, '2026-11-20 00:00:00 America/Vancouver', NULL)
+        ('fe3a1cd0-0eed-5411-9ba4-5c57bf6785ae', '35bad30a-8a30-58d7-90cd-0bcce9625b1c', 'c0cf96f8-d482-57f9-8cc8-529968d398de', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('799b4c07-994c-5657-8349-0b1a6a6b3857', '90850ee9-8d5b-5577-8f10-f422a1856ab8', 'be0cea63-1e0a-5fb9-851c-764651faeb8e', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('bf99b126-a1f5-5497-b5f6-013a95f2bd00', 'c44b1cc5-8ac4-5528-8fee-960d1396e04d', '55bbfc42-06ea-5b24-9b78-fb017159272c', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('3dc72523-e6b0-5123-9989-cfaf6d66900f', 'ec51b027-39cf-5acb-a5d6-ea3f08affea7', '073fc261-a8cd-5326-a71a-e1d994eef8b2', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('ea59f9d6-2c51-5c82-9072-5eff60f71474', 'e11a78ae-dbcc-56ba-a926-9f2c3a423e80', '1578beb6-ef27-5e20-9873-66b705b1422f', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('68e9e67b-b649-53cd-b9e9-a9ac63bd42b7', '0d725f38-1ef8-5795-ac3e-e3c4fd66359e', '1578beb6-ef27-5e20-9873-66b705b1422f', true, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('7c18d459-3f01-51c5-998a-004f834dae4a', '4e70972a-07dc-5578-9e01-ef3759f26eb6', '3afc7949-5cb1-5072-8954-7fa1e9ed1a88', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('8acbe324-c071-5896-9f44-229c1e5e0c23', 'd15856a9-3bca-521f-9586-664059e97c56', 'bd0f988f-0dcc-5047-8b02-4f27627039e4', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('94a58638-4bf6-5dd3-8f16-50e5eab397ed', 'fa73cb43-b996-5c7d-bd81-fda5ab3eff84', '42a88790-86d3-5502-ad8d-d3504afa477a', true, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('7bfa7579-b281-5b80-b212-83516fc86021', '2a09c068-438b-59d1-bb21-2470be67d435', 'aa0c9e52-a4b7-57af-95d4-69110c22de0c', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('e2e4f4e1-a96c-56cf-9106-98cf9a224230', '4a1be692-118c-5c7c-9639-dd2aa4226137', 'e2b2c9bb-1f78-5c62-b9f1-a2511c29db75', false, '2000-01-01', NULL),
+        ('fe6f4257-2851-5c13-9ebd-9a5765197663', '59755a2e-f43a-5440-a02b-968f1dcd357a', 'e75ad3ef-64d1-5843-92fa-27055683b906', false, '2020-01-01', '2026-11-20 00:00:00 America/Vancouver'),
+        ('8abe07f3-ecf9-570f-8fca-05cff282c6f1', '25484dea-035e-53b2-a6fa-a90f4f170b30', 'e75ad3ef-64d1-5843-92fa-27055683b906', false, '2026-11-20 00:00:00 America/Vancouver', '2099-01-01'),
+        ('2c738d51-7242-528a-9995-0bfb11c6f679', '91cdcd9a-891b-5dda-8f02-82e958497674', 'e75ad3ef-64d1-5843-92fa-27055683b906', false, '2099-01-01', NULL),
+        ('3c86d761-1aab-594d-8459-36e878b96866', 'cda78760-d3cf-5351-b9f3-f107da78f72d', '36e044dd-81c9-51f2-8937-bacf88000b33', false, '2020-01-01', '2026-11-20 00:00:00 America/Vancouver'),
+        ('49acc860-e060-5693-84d4-afcadf465bd6', '7f12c527-bc89-5bdd-bbec-6e64740cb097', '36e044dd-81c9-51f2-8937-bacf88000b33', false, '2099-01-01', NULL),
+        ('0eea6fbb-8668-5af9-8c31-71a63f6030de', '7de67e94-a1b2-5d05-885f-53b0fcecd7ee', 'fe9969db-89b2-5f17-9499-cb69f14039da', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('f8bbdf7f-8b8c-5c1a-99d0-bd01a3099a90', '77d0406f-61ff-5a98-9a2c-28905a1ce79a', '796f881f-7786-5f43-8a45-f054f719c0c7', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('8c49b8cc-d98c-55b7-bdc0-2a9d7dfb5902', '50077381-eedf-5234-9375-304f82d45a58', 'aa6b1d77-14fe-51c1-b3c1-d9cd3c3c7e80', false, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('9b05e249-c553-5490-81bb-fb316af359d0', 'aa05ccec-43d3-5c63-9c50-5d83694a8f19', 'a96b0e17-e3b2-51b4-9bc6-76e3468c16df', false, '2099-01-01', NULL)
     ) AS v (public_id, person_public_id, position_public_id, is_acting, effective_date, end_date)
     JOIN directory.person pe ON pe.public_id = v.person_public_id::uuid
     JOIN directory.position po ON po.public_id = v.position_public_id::uuid;
@@ -835,10 +900,38 @@ BEGIN
         ('715ed9ff-6160-552d-8e21-1f19f5f3ed85', '2101cd8b-bf7a-5dd0-bb35-084d5995760b', 'PO Box 9055 Prov Stn Govt', NULL, 'Victoria', 'BC', 'V8W 9E2', '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('6d9f0756-1590-5b48-9048-add80e420252', '0bb1aae2-c50b-5b2e-83ea-f4a46eee72fc', 'PO Box 9850 Stn Prov Govt', NULL, 'Victoria', 'BC', 'V8W 9T5', '2026-11-20 00:00:00 America/Vancouver', NULL),
         ('c54e769a-0671-56d8-9176-ffb3784f560e', '82200925-8fbb-5c8f-87fd-0e40e126c2af', 'PO Box 9012 Stn Prov. Govt.', NULL, 'Victoria', 'BC', 'V8M 9L6', '2026-11-20 00:00:00 America/Vancouver', NULL),
-        ('a9b63a99-4f9a-51ff-838f-28127a27076c', 'c0cf96f8-d482-57f9-8cc8-529968d398de', 'PO Box 9352 Stn Prov Govt', NULL, 'Victoria', 'BC', 'V8W 9M1', '2026-11-20 00:00:00 America/Vancouver', NULL)
+        ('a9b63a99-4f9a-51ff-838f-28127a27076c', 'c0cf96f8-d482-57f9-8cc8-529968d398de', 'PO Box 9352 Stn Prov Govt', NULL, 'Victoria', 'BC', 'V8W 9M1', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('8e3d9be0-28d4-5bec-b255-d168d0b1e304', 'be0cea63-1e0a-5fb9-851c-764651faeb8e', NULL, NULL, NULL, NULL, NULL, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('8ee7ae55-7f1f-5e5a-a7d6-45048627cb51', '1578beb6-ef27-5e20-9873-66b705b1422f', '1 ZZ Test Street', NULL, 'Victoria', 'BC', 'V8W 0A1', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('fc02024b-ed1f-5712-800b-a51dfe82d297', '42a88790-86d3-5502-ad8d-d3504afa477a', NULL, NULL, NULL, NULL, NULL, '2020-01-01', '2026-11-20 00:00:00 America/Vancouver'),
+        ('474208d6-142a-5ee6-bf3b-c6d79deadc27', '42a88790-86d3-5502-ad8d-d3504afa477a', NULL, NULL, NULL, NULL, NULL, '2026-11-20 00:00:00 America/Vancouver', '2099-01-01'),
+        ('115c51c5-424d-50e8-8256-bf4b7adc299f', '42a88790-86d3-5502-ad8d-d3504afa477a', NULL, NULL, NULL, NULL, NULL, '2099-01-01', NULL),
+        ('c63dff4a-c8d9-54ca-9154-1db457a81c1e', 'fe9969db-89b2-5f17-9499-cb69f14039da', NULL, NULL, NULL, NULL, NULL, '2020-01-01', '2026-11-20 00:00:00 America/Vancouver'),
+        ('e98f98f7-6d6a-5803-83b3-fd679cdbe17b', 'fe9969db-89b2-5f17-9499-cb69f14039da', NULL, NULL, NULL, NULL, NULL, '2099-01-01', NULL)
     ) AS v (public_id, position_public_id, mail_address1, mail_address2, mail_city, mail_province, mail_postal_code,
              effective_date, end_date)
     JOIN directory.position po ON po.public_id = v.position_public_id::uuid;
+
+    -- Named offices of an organization, such as General enquiries
+    INSERT INTO directory.office
+        (public_id, organization_id, name, mail_address1, mail_address2, mail_city, mail_province, mail_postal_code,
+         effective_date, end_date)
+    SELECT v.public_id::uuid, o.id, v.name, v.mail_address1, v.mail_address2, v.mail_city, v.mail_province,
+           v.mail_postal_code, v.effective_date::timestamptz, v.end_date::timestamptz
+    FROM (VALUES
+        ('1f9fd04f-a595-5e62-a2bc-e04999947a8a', 'AGRI', 'General enquiries', NULL, NULL, NULL, NULL, NULL, '2020-01-01', NULL),
+        ('468c6afb-0cc8-509f-8711-b65c01f88166', 'CFD', 'General enquiries', 'PO Box 9770 Stn Prov Govt', NULL, 'Victoria', 'BC', 'V8W 9S5', '2020-01-01', NULL),
+        ('cb171fe3-9c75-55f6-aab2-bc9646d91467', 'PSEL', 'General enquiries', NULL, NULL, NULL, NULL, NULL, '2020-01-01', NULL),
+        ('dbd8b418-f710-5dde-8981-fb51f00fcaa3', 'SD', 'General enquiries', NULL, NULL, NULL, NULL, NULL, '2020-01-01', NULL),
+        ('f06d433d-fb78-5162-95ab-fc1e87af0f55', 'TI', 'General enquiries', NULL, NULL, NULL, NULL, NULL, '2020-01-01', NULL),
+        ('abec7d6b-8c26-530b-bbec-442d2b9820db', 'ZZ-TEST-G', 'General enquiries', NULL, NULL, NULL, NULL, NULL, '2020-01-01', '2026-11-20 00:00:00 America/Vancouver'),
+        ('e957528b-d187-51db-a497-4fb24645ae0b', 'ZZ-TEST-G', 'General enquiries', '2 ZZ Test Street', NULL, 'Victoria', 'BC', 'V8W 0A2', '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('86640cec-a05f-5c02-952c-3d42b2fcd402', 'ZZ-TEST-G', 'Media enquiries', NULL, NULL, NULL, NULL, NULL, '2026-11-20 00:00:00 America/Vancouver', NULL),
+        ('ed49fb88-8b49-529e-a0d6-de828db89cfb', 'ZZ-TEST-H', 'General enquiries', NULL, NULL, NULL, NULL, NULL, '2000-01-01', '2011-01-01'),
+        ('5f8ababc-e8ba-57f8-8dd9-ce898ce98514', 'ZZ-TEST-H', 'Media enquiries', NULL, NULL, NULL, NULL, NULL, '2099-01-01', NULL)
+    ) AS v (public_id, organization_code, name, mail_address1, mail_address2, mail_city, mail_province,
+             mail_postal_code, effective_date, end_date)
+    JOIN directory.organization o ON o.organization_code = v.organization_code;
 
     INSERT INTO directory.office_contact_method (office_id, display_order, label, value, contact_method_type_code)
     SELECT f.id, v.display_order, v.label, v.value, v.contact_method_type_code
@@ -900,12 +993,41 @@ BEGIN
         ('c54e769a-0671-56d8-9176-ffb3784f560e', 1, 'Phone', '778-405-3094', 'phone'),
         ('c54e769a-0671-56d8-9176-ffb3784f560e', 2, 'Email', 'WLRO.Minister@gov.bc.ca', 'email'),
         ('a9b63a99-4f9a-51ff-838f-28127a27076c', 1, 'Phone', '236-478-0907', 'phone'),
-        ('a9b63a99-4f9a-51ff-838f-28127a27076c', 2, 'Email', 'WLRS.DMO@gov.bc.ca', 'email')
+        ('a9b63a99-4f9a-51ff-838f-28127a27076c', 2, 'Email', 'WLRS.DMO@gov.bc.ca', 'email'),
+        ('1f9fd04f-a595-5e62-a2bc-e04999947a8a', 1, 'Telephone', '1-888-221-7141', 'phone'),
+        ('468c6afb-0cc8-509f-8711-b65c01f88166', 1, 'Telephone', '1-877-387-7027', 'phone'),
+        ('468c6afb-0cc8-509f-8711-b65c01f88166', 2, 'Local', '250-387-7027', 'phone'),
+        ('468c6afb-0cc8-509f-8711-b65c01f88166', 3, 'Email', 'MCF.Info@gov.bc.ca', 'email'),
+        ('cb171fe3-9c75-55f6-aab2-bc9646d91467', 1, 'Telephone', '250-356-5170', 'phone'),
+        ('cb171fe3-9c75-55f6-aab2-bc9646d91467', 2, 'Email', 'PSFS.GeneralInquiries@gov.bc.ca', 'email'),
+        ('dbd8b418-f710-5dde-8981-fb51f00fcaa3', 1, 'Telephone', '1-866-866-0800', 'phone'),
+        ('f06d433d-fb78-5162-95ab-fc1e87af0f55', 1, 'Telephone', '250-387-3198', 'phone'),
+        ('f06d433d-fb78-5162-95ab-fc1e87af0f55', 2, 'Fax', '250-356-7706', 'phone'),
+        ('f06d433d-fb78-5162-95ab-fc1e87af0f55', 3, 'Email', 'TTWebmaster@gov.bc.ca', 'email'),
+        ('8e3d9be0-28d4-5bec-b255-d168d0b1e304', 1, 'Email', 'Premier@gov.bc.ca', 'email'),
+        ('8ee7ae55-7f1f-5e5a-a7d6-45048627cb51', 1, 'Phone', '250-555-0110', 'phone'),
+        ('8ee7ae55-7f1f-5e5a-a7d6-45048627cb51', 2, 'Fax', '250-555-0111', 'phone'),
+        ('8ee7ae55-7f1f-5e5a-a7d6-45048627cb51', 3, 'Email', 'minister@zz-test.example', 'email'),
+        ('fc02024b-ed1f-5712-800b-a51dfe82d297', 1, 'Phone', '250-555-0112', 'phone'),
+        ('474208d6-142a-5ee6-bf3b-c6d79deadc27', 1, 'Phone', '250-555-0113', 'phone'),
+        ('474208d6-142a-5ee6-bf3b-c6d79deadc27', 2, 'Email', 'deputy@zz-test.example', 'email'),
+        ('115c51c5-424d-50e8-8256-bf4b7adc299f', 1, 'Phone', '250-555-0114', 'phone'),
+        ('abec7d6b-8c26-530b-bbec-442d2b9820db', 1, 'Telephone', '250-555-0117', 'phone'),
+        ('e957528b-d187-51db-a497-4fb24645ae0b', 1, 'Telephone', '250-555-0118', 'phone'),
+        ('e957528b-d187-51db-a497-4fb24645ae0b', 2, 'Toll free', '1-800-555-0119', 'phone'),
+        ('e957528b-d187-51db-a497-4fb24645ae0b', 3, 'Fax', '250-555-0120', 'phone'),
+        ('e957528b-d187-51db-a497-4fb24645ae0b', 4, 'Email', 'enquiries@zz-test.example', 'email'),
+        ('86640cec-a05f-5c02-952c-3d42b2fcd402', 1, 'Telephone', '250-555-0121', 'phone'),
+        ('86640cec-a05f-5c02-952c-3d42b2fcd402', 2, 'Alternate', '250-555-0122', 'phone'),
+        ('c63dff4a-c8d9-54ca-9154-1db457a81c1e', 1, 'Phone', '250-555-0115', 'phone'),
+        ('e98f98f7-6d6a-5803-83b3-fd679cdbe17b', 1, 'Phone', '250-555-0116', 'phone'),
+        ('ed49fb88-8b49-529e-a0d6-de828db89cfb', 1, 'Telephone', '250-555-0123', 'phone'),
+        ('5f8ababc-e8ba-57f8-8dd9-ce898ce98514', 1, 'Telephone', '250-555-0124', 'phone')
     ) AS v (office_public_id, display_order, label, value, contact_method_type_code)
     JOIN directory.office f ON f.public_id = v.office_public_id::uuid;
 
-    -- Rolls the whole load back if a join dropped rows.
-    IF (SELECT count(*) FROM directory.organization) <> 24
+    -- Rolls the whole load back if a join dropped rows. Counts only: nothing here depends on the clock.
+    IF (SELECT count(*) FROM directory.organization) <> 27
        OR (SELECT count(*) FROM directory.organizational_unit) <> 8
        OR (SELECT count(*) FROM directory.topic) <> 13
        OR (SELECT count(*) FROM directory.program) <> 27
@@ -913,15 +1035,28 @@ BEGIN
        OR (SELECT count(*) FROM directory.program_contact_method) <> 60
        OR (SELECT count(*) FROM directory.topic_search_term) <> 78
        OR (SELECT count(*) FROM directory.program_search_term) <> 135
-       OR (SELECT count(*) FROM directory.organization_search_term) <> 87
-       OR (SELECT count(*) FROM directory.position) <> 68
-       OR (SELECT count(*) FROM directory.person) <> 68
-       OR (SELECT count(*) FROM directory.appointment) <> 68
-       OR (SELECT count(*) FROM directory.office) <> 34
-       OR (SELECT count(*) FROM directory.office_contact_method) <> 58
-       OR (SELECT count(*) FROM directory.appointment WHERE is_acting) <> 2
-       OR EXISTS (SELECT 1 FROM directory.position po
-                  WHERE (SELECT count(*) FROM directory.appointment a WHERE a.position_id = po.id) <> 1) THEN
+       OR (SELECT count(*) FROM directory.organization_search_term) <> 93
+       OR (SELECT count(*) FROM directory.position) <> 83
+       OR (SELECT count(*) FROM directory.person) <> 87
+       OR (SELECT count(*) FROM directory.appointment) <> 87
+       OR (SELECT count(*) FROM directory.office) <> 51
+       OR (SELECT count(*) FROM directory.office_contact_method) <> 87
+       OR (SELECT count(*) FROM directory.appointment WHERE is_acting) <> 4
+       OR (SELECT count(*) FROM (SELECT count(*) AS n FROM directory.appointment GROUP BY position_id) h WHERE h.n = 1) <> 80
+       OR (SELECT count(*) FROM (SELECT count(*) AS n FROM directory.appointment GROUP BY position_id) h WHERE h.n = 2) <> 2
+       OR (SELECT count(*) FROM (SELECT count(*) AS n FROM directory.appointment GROUP BY position_id) h WHERE h.n = 3) <> 1
+       OR (SELECT count(*) FROM directory.office WHERE organization_id IS NOT NULL) <> 10
+       OR (SELECT count(*) FROM directory.office WHERE mail_address1 IS NOT NULL) <> 32
+       OR (SELECT count(*) FROM directory.office_contact_method WHERE contact_method_type_code = 'email') <> 40
+       OR (SELECT count(*) FROM directory.office_contact_method WHERE contact_method_type_code = 'phone') <> 47
+       OR (SELECT count(*) FROM directory.position WHERE end_date IS NOT NULL) <> 1
+       OR (SELECT count(*) FROM directory.position WHERE effective_date = '2099-01-01'::timestamptz) <> 1
+       OR (SELECT count(*) FROM directory.person WHERE end_date IS NOT NULL) <> 1
+       OR (SELECT count(*) FROM directory.person WHERE effective_date = '2099-01-01'::timestamptz) <> 1
+       OR (SELECT count(*) FROM directory.appointment WHERE end_date IS NOT NULL) <> 3
+       OR (SELECT count(*) FROM directory.appointment WHERE effective_date = '2099-01-01'::timestamptz) <> 3
+       OR (SELECT count(*) FROM directory.office WHERE end_date IS NOT NULL) <> 5
+       OR (SELECT count(*) FROM directory.office WHERE effective_date = '2099-01-01'::timestamptz) <> 3 THEN
         RAISE EXCEPTION 'seed load check failed: row counts differ from the generator';
     END IF;
     RAISE NOTICE 'Seed data loaded.';

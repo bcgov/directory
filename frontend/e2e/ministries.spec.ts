@@ -53,7 +53,7 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
       vacant: {
         name: 'ZZ Test Ministry (vacant)',
         minister: 'Minister: Delaney Specimen',
-        // Ended position, its predecessor and successor, and the deputies around the vacancy.
+        // The ended position's holder, the current minister's predecessor and successor, and the associate deputy.
         notShown: ['Linden Demo', 'Avery Notreal', 'Kai Fictional', 'Corin Placeholder'],
       },
     },

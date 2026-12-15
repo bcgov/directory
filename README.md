@@ -230,7 +230,7 @@ The public session cookie's signing key needs no setup: the init deploy generate
 
 | Workflow | Does |
 |---|---|
-| `pr-open.yml` | Builds images, deploys a preview to `<plate>-dev` with the seed data, runs integration and e2e tests, and comments the preview links. Drafts and docs-only PRs (only `*.md`, `docs/` or `LICENSE` changed) skip the preview and tests; on a draft the three required results report as `<name> (draft)`, so they stay pending until the PR is marked ready. |
+| `pr-open.yml` | Builds images, deploys a preview to `<plate>-dev` with the seed data, runs integration and e2e tests, and comments the preview links. Drafts and docs-only PRs (only `*.md`, `docs/` or `LICENSE` changed) skip the preview and tests; on a draft the three required results report as `<name> (draft)`, so they stay pending until the ready run finishes. |
 | `analysis.yml` | Lint, format, unit tests with coverage and Semgrep for `shared/`, `backend/` and `frontend/`; Trivy. |
 | `pr-close.yml` | Removes the preview (including its database's PodDisruptionBudget). |
 | `merge.yml` | Rebuilds the three images from `main`, deploys TEST with the seed data and runs the tests there. |

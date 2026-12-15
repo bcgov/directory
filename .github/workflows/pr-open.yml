@@ -33,7 +33,7 @@ jobs:
           echo "slot=${slot}" >> "$GITHUB_OUTPUT"
           echo "PR ${PR} -> redirect-URI slot ${slot}"
 
-  # Docs-only PRs skip the preview and tests; any other change deploys, so nothing the preview runs from goes untested
+  # Nothing the preview or tests run from lives in *.md, docs/ or LICENSE, so a PR touching only those can skip them
   changes:
     name: Changes
     permissions:

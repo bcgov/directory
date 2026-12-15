@@ -250,12 +250,11 @@ describe('MinistriesRepository.findLeadership', () => {
     expect(result.get('a')!.leader).toEqual({ role: 'minister', holders: [] })
   })
 
-  it('uses the next position once the first has ended, because the query leaves it out', async () => {
-    // The ended position is filtered by the query, so the rows begin at the associate deputy.
+  it('keeps a vacant premier position as the leader ahead of a held minister position', async () => {
     const result = await find(
-      setupPositions([row('a', 'deputy_minister', [{ given: 'Associate' }])]),
+      setupPositions([row('a', 'premier'), row('a', 'minister', [{ given: 'Minister' }])]),
     )
-    expect(result.get('a')!.deputy).toEqual([holder('Associate')])
+    expect(result.get('a')!.leader).toEqual({ role: 'premier', holders: [] })
   })
 
   it('puts the premier in the leader slot ahead of a minister position', async () => {

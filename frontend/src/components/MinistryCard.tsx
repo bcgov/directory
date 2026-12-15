@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { MinistryResult } from '@directory/shared'
-import { deputyLine, leaderLine } from '@/content/programSearch'
+import { leadershipLine } from '@/content/programSearch'
 
 /** Has no link until there is a ministry page to go to. */
 export default function MinistryCard({ ministry }: Readonly<{ ministry: MinistryResult }>) {
@@ -11,8 +11,8 @@ export default function MinistryCard({ ministry }: Readonly<{ ministry: Ministry
       <h3 id={headingId} className="m-0 text-lg font-bold">
         {ministry.name}
       </h3>
-      {leader && <p className="hint mt-0.5">{leaderLine(leader)}</p>}
-      {deputy && <p className="hint mt-0.5">{deputyLine(deputy)}</p>}
+      {leader && <p className="hint mt-0.5">{leadershipLine(leader.role, leader)}</p>}
+      {deputy && <p className="hint mt-0.5">{leadershipLine('deputy', deputy)}</p>}
     </article>
   )
 }

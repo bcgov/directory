@@ -139,8 +139,7 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
     await page.goto(`${baseURL}?q=${encodeURIComponent(LEADERS.officeQuery)}`)
     const office = page.getByRole('article', { name: LEADERS.officeQuery })
     await expect(office).toBeVisible()
-    await expect(office).not.toContainText('Minister:')
-    await expect(office).not.toContainText('Deputy:')
+    await expect(office).not.toContainText(/premier:|minister:|deputy:/i)
   })
 
   test('shows the urgent edge and the 24-hour badge independently', async ({ page }) => {

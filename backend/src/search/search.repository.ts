@@ -72,9 +72,10 @@ export class SearchRepository {
       organizationPublicIds: rows.map((row) => row.publicId),
       now: args.now,
     })
-    return rows.map((row) => ({
-      ...row,
-      leadership: leadership.get(row.publicId) ?? { leader: null, deputy: [] },
-    }))
+    return rows.map((row) => {
+      const entry = leadership.get(row.publicId)
+      if (!entry) throw new Error('Leadership read returned no entry for a ministry on the page')
+      return { ...row, leadership: entry }
+    })
   }
 }

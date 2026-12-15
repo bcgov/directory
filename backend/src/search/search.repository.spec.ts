@@ -199,14 +199,12 @@ describe('SearchRepository.findPage', () => {
       expect(ministries.findLeadership).not.toHaveBeenCalled()
     })
 
-    it('gives a ministry the leadership has no entry for the empty one', async () => {
+    it('fails the page when a ministry has no leadership entry, rather than showing none', async () => {
       const { repository, ministries } = setup(2, 0)
       ministries.findLeadership.mockResolvedValue(new Map())
-      const page = await repository.findPage({ types: both, skip: 0, take: 10, now })
-      expect(page.ministries.map((ministry) => ministry.leadership)).toEqual([
-        { leader: null, deputy: [] },
-        { leader: null, deputy: [] },
-      ])
+      await expect(repository.findPage({ types: both, skip: 0, take: 10, now })).rejects.toThrow(
+        'no entry',
+      )
     })
 
     it('fails the page when the read fails, rather than showing none', async () => {

@@ -19,7 +19,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - `npm ci` in `backend/` or `frontend/` also installs and builds `shared/` (postinstall). After changing a schema, run `npm run shared:build` there.
 - Shared (`cd shared`): `npm run build`, `npm run lint`, `npm test`
 - Backend (`cd backend`): `npm ci`, `npm run build`, `npm run lint`, `npm test`, `npm run test:cov`
-- Frontend (`cd frontend`): `npm ci`, `npm run build`, `npm run lint`, `npm run test:unit`; e2e: `npx playwright install --with-deps chromium`, then `npx playwright test --project="chromium"`
+- Frontend (`cd frontend`): `npm ci`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:unit`; e2e: `npx playwright install --with-deps chromium`, then `npx playwright test --project="chromium"`
 - Backend and frontend images build from the repository root: `docker build -f backend/Dockerfile .` (ignore files: `*/Dockerfile.dockerignore`)
 - Deploys to OpenShift Gold run from GitHub Actions, not from a workstation: PRs deploy previews, merges deploy TEST, and only a published GitHub release deploys PROD (`release.yml`). Don't add PROD deploys to `merge.yml`.
 - PR preview hosts are `directory-<PR mod 50>.apps.gold.devops.gov.bc.ca`, because Keycloak redirect URIs can't use wildcard hostnames; keep the `SLOT` plumbing in `pr-open.yml`, `reusable-deploy.yml` and `reusable-tests.yml`

@@ -7,7 +7,7 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
   // Names are in the order Browse shows them.
   const SEED = {
     groups: [
-      { heading: 'Office of the Premier', names: ['ZZ Test Office'] },
+      { heading: 'Office of the Premier', names: ['Office of the Premier', 'ZZ Test Office'] },
       {
         heading: 'Ministries',
         names: [
@@ -29,11 +29,31 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
           'Ministry of Social Development',
           'Ministry of Transportation and Infrastructure',
           'Ministry of Water, Land and Natural Resource Operations',
+          'ZZ Test Ministry (acting)',
+          'ZZ Test Ministry (vacant)',
         ],
       },
     ],
     // Agriculture matches "farming" through a keyword, and has a minister and a deputy.
     ministry: { name: 'Ministry of Agriculture', search: 'farming' },
+    // Full names, because generated given names and surnames repeat.
+    cards: {
+      premier: {
+        name: 'Office of the Premier',
+        minister: 'Premier: Nova Placeholder',
+        deputy: 'Deputy: Wren Sample',
+      },
+      acting: {
+        name: 'ZZ Test Ministry (acting)',
+        shown: ['Acting minister: Linden Example', 'Acting deputy: Linden Testperson'],
+        notShown: ['Jules Placeholder'],
+      },
+      vacant: {
+        name: 'ZZ Test Ministry (vacant)',
+        minister: 'Minister: Delaney Specimen',
+        notShown: ['Linden Demo', 'Avery Notreal', 'Kai Fictional', 'Corin Placeholder'],
+      },
+    },
     // Never shown: not public, ended, future-dated, and a public organization of another type.
     hidden: [
       { name: 'ZZ Test Ministry (not public)', publicId: '37af1f57-a913-54f1-890b-ff8f33bff1d2' },
@@ -64,6 +84,18 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
     const card = page.getByRole('article', { name: SEED.ministry.name })
     await expect(card).toContainText(/Minister: \S/)
     await expect(card).toContainText(/Deputy: \S/)
+
+    const { premier, acting, vacant } = SEED.cards
+    const premierCard = page.getByRole('article', { name: premier.name })
+    await expect(premierCard).toContainText(premier.minister)
+    await expect(premierCard).toContainText(premier.deputy)
+    const actingCard = page.getByRole('article', { name: acting.name })
+    for (const name of acting.shown) await expect(actingCard).toContainText(name)
+    for (const name of acting.notShown) await expect(actingCard).not.toContainText(name)
+    const vacantCard = page.getByRole('article', { name: vacant.name })
+    await expect(vacantCard).toContainText(vacant.minister)
+    await expect(vacantCard).not.toContainText(/deputy:/i)
+    for (const name of vacant.notShown) await expect(vacantCard).not.toContainText(name)
 
     await card.getByRole('link', { name: SEED.ministry.name }).click()
     await expect(page).toHaveURL(/\/browse-ministries\/[0-9a-f-]{36}$/)

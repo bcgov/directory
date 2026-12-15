@@ -33,7 +33,6 @@ export class MinistryPagesRepository {
     )
   }
 
-  // A single read, so it needs no transaction; PR 3 adds one when the page's leadership joins it.
   findOne({
     publicId,
     now = new Date(),

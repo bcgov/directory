@@ -67,6 +67,21 @@ describe('MinistryCard', () => {
     expect(screen.getByText('Deputy: Tatum Sample')).toBeVisible()
   })
 
+  it('leaves out the deputy line when there is no deputy', async () => {
+    await renderWithRouter(
+      <MinistryCard
+        ministry={{
+          publicId: '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24',
+          name: 'Forests',
+          leader: { role: 'minister', name: 'Yarrow Imaginary', acting: false },
+          deputy: null,
+        }}
+      />,
+    )
+    expect(screen.getByText('Minister: Yarrow Imaginary')).toBeVisible()
+    expect(screen.queryByText(/Deputy/)).not.toBeInTheDocument()
+  })
+
   it('renders a name and a link alone when it has no leadership data', async () => {
     await renderWithRouter(
       <MinistryCard

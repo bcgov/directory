@@ -10,21 +10,73 @@ import { AccessAuditRepository } from '../src/access/access-audit.repository'
 import { MinistriesService } from '../src/ministries/ministries.service'
 import { SearchService } from '../src/search/search.service'
 
-// Rows of `INSERT INTO directory.audit_action` across the migrations: code, description, then the
-// counts_as_lookup and counts_as_public_lookup flags.
-const lookupFlags = new Map<string, { signedIn: boolean; public: boolean }>()
-const migrations = resolve(__dirname, '../../migrations/sql')
-for (const file of readdirSync(migrations).filter((name) => name.endsWith('.sql'))) {
-  const sql = readFileSync(resolve(migrations, file), 'utf8')
-  for (const statement of sql.split(';')) {
-    if (!statement.includes('INSERT INTO directory.audit_action')) continue
-    for (const [, code, signedIn, publicLookup] of statement.matchAll(
-      /\('(\w+)',\s*'(?:[^']|'')*',\s*(true|false),\s*(true|false)\)/g,
-    )) {
-      lookupFlags.set(code!, { signedIn: signedIn === 'true', public: publicLookup === 'true' })
+type LookupFlags = { signedIn: boolean; public: boolean }
+
+const AUDIT_ACTION_INSERT =
+  /^INSERT INTO directory\.audit_action \(code, description, counts_as_lookup, counts_as_public_lookup\) VALUES/
+const AUDIT_ACTION_ROW = /\(\s*'(\w+)',\s*'(?:[^']|'')*',\s*(true|false),\s*(true|false)\s*\)/g
+
+/**
+ * The flags the migrations give each audit action. A statement that touches directory.audit_action
+ * other than a CREATE TABLE or a plain INSERT of the four columns (an UPDATE, an ON CONFLICT, a
+ * different column list) throws, because the table would change in a way this parser can't follow.
+ */
+const readLookupFlags = (sqlFiles: string[]) => {
+  const flags = new Map<string, LookupFlags>()
+  for (const sql of sqlFiles) {
+    for (const raw of sql.replace(/--.*$/gm, '').split(';')) {
+      const statement = raw.trim()
+      if (!/audit_action\b/.test(statement) || /^CREATE TABLE /i.test(statement)) continue
+      const rows = statement.replace(AUDIT_ACTION_INSERT, '')
+      if (rows === statement) throw new Error(`Unrecognised audit_action statement: ${statement}`)
+      const leftover = rows.replace(AUDIT_ACTION_ROW, '').replace(/[\s,]/g, '')
+      if (leftover) throw new Error(`Unrecognised audit_action rows: ${statement}`)
+      for (const [, code, signedIn, publicLookup] of rows.matchAll(AUDIT_ACTION_ROW)) {
+        flags.set(code!, { signedIn: signedIn === 'true', public: publicLookup === 'true' })
+      }
     }
   }
+  return flags
 }
+
+const migrations = resolve(__dirname, '../../migrations/sql')
+const lookupFlags = readLookupFlags(
+  readdirSync(migrations)
+    .filter((name) => name.endsWith('.sql'))
+    .map((name) => readFileSync(resolve(migrations, name), 'utf8')),
+)
+
+describe('readLookupFlags', () => {
+  const insert =
+    'INSERT INTO directory.audit_action (code, description, counts_as_lookup, counts_as_public_lookup) VALUES'
+
+  it('reads rows, including a description with an escaped quote and a comment', () => {
+    const sql = `-- a; comment about audit_action\n${insert}\n ('A', 'It''s', true, false),\n ('B', 'b', false, true);`
+    expect(readLookupFlags([sql])).toEqual(
+      new Map([
+        ['A', { signedIn: true, public: false }],
+        ['B', { signedIn: false, public: true }],
+      ]),
+    )
+  })
+
+  it.each([
+    [
+      'an UPDATE',
+      "UPDATE directory.audit_action SET counts_as_public_lookup = true WHERE code = 'ME'",
+    ],
+    ['an ON CONFLICT', `${insert} ('ME', 'x', true, true) ON CONFLICT (code) DO NOTHING`],
+    [
+      'a different column list',
+      "INSERT INTO directory.audit_action (code, counts_as_lookup) VALUES ('ME', true)",
+    ],
+    ['a DELETE', "DELETE FROM directory.audit_action WHERE code = 'ME'"],
+    ['an ALTER', 'ALTER TABLE directory.audit_action ADD COLUMN x boolean'],
+    ['a row it cannot read', `${insert} ('ME', 'x', maybe, true)`],
+  ])('fails on %s', (_name, sql) => {
+    expect(() => readLookupFlags([sql])).toThrow(/Unrecognised audit_action/)
+  })
+})
 
 describe('App (e2e)', () => {
   let app: INestApplication<App>

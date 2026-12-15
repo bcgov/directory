@@ -250,7 +250,7 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
       // Full names, because generated given names and surnames repeat.
       acting: {
         name: 'ZZ Test Ministry (acting)',
-        shown: ['Linden Example', 'Linden Testperson'],
+        shown: ['Acting minister: Linden Example', 'Acting deputy: Linden Testperson'],
         notShown: ['Jules Placeholder'],
       },
       vacant: {

@@ -45,7 +45,7 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
       },
       acting: {
         name: 'ZZ Test Ministry (acting)',
-        shown: ['Linden Example', 'Linden Testperson'],
+        shown: ['Acting minister: Linden Example', 'Acting deputy: Linden Testperson'],
         notShown: ['Jules Placeholder'],
       },
       vacant: {

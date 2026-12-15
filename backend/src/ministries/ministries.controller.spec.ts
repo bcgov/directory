@@ -21,6 +21,8 @@ describe('ministries endpoints', () => {
     organizationType: { code: 'M', description: 'Ministry' },
   }
 
+  const entries = new Map([[publicId, { leader: null, deputy: [] }]])
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [MinistriesModule],
@@ -45,7 +47,7 @@ describe('ministries endpoints', () => {
   beforeEach(() => {
     list.mockReset()
     findOne.mockReset()
-    list.mockResolvedValue({ ministries: [row], leadership: new Map() })
+    list.mockResolvedValue({ ministries: [row], leadership: entries })
     findOne.mockResolvedValue(row)
   })
 
@@ -65,7 +67,7 @@ describe('ministries endpoints', () => {
     it('strips a field outside the schema', async () => {
       list.mockResolvedValue({
         ministries: [{ ...row, id: 7 } as MinistryListRow],
-        leadership: new Map(),
+        leadership: entries,
       })
       const response = await request(app.getHttpServer()).get('/api/v1/ministries').expect(200)
       expect(JSON.stringify(response.body)).not.toContain('"id"')

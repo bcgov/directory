@@ -17,7 +17,11 @@ const holder = (givenName: string, surname: string, isActing = false): Leadershi
   isActing,
 })
 
-const setup = (rows: MinistryListRow[], leadership = new Map<string, MinistryLeadership>()) => {
+const empty: MinistryLeadership = { leader: null, deputy: [] }
+
+// Every row gets an empty entry, as the repository gives, unless the test says otherwise.
+const setup = (rows: MinistryListRow[], given = new Map<string, MinistryLeadership>()) => {
+  const leadership = new Map([...rows.map((row) => [row.publicId, empty] as const), ...given])
   const list = vi.fn().mockResolvedValue({ ministries: rows, leadership })
   const findOne = vi.fn().mockResolvedValue(rows[0] ?? null)
   const service = new MinistriesService({ list, findOne } as unknown as MinistryPagesRepository)
@@ -92,7 +96,7 @@ describe('MinistriesService.list', () => {
     })
   })
 
-  it('shows no leader or deputy for a vacant position or a missing entry', async () => {
+  it('shows no leader or deputy for a vacant position or an empty entry', async () => {
     const leadership = new Map<string, MinistryLeadership>([
       ['a', { leader: { role: 'minister', holders: [] }, deputy: [] }],
     ])
@@ -100,6 +104,12 @@ describe('MinistriesService.list', () => {
     const [a, b] = (await service.list()).groups[0]!.ministries
     expect(a).toMatchObject({ leader: null, deputy: null })
     expect(b).toMatchObject({ leader: null, deputy: null })
+  })
+
+  it('fails when a listed ministry has no leadership entry', async () => {
+    const { service, list } = setup([ministry('a', 'Agriculture')])
+    list.mockResolvedValue({ ministries: [ministry('a', 'Agriculture')], leadership: new Map() })
+    await expect(service.list()).rejects.toThrow('Leadership was not read')
   })
 
   it('carries no database id, organization type code or person id', async () => {

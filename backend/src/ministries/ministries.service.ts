@@ -18,10 +18,10 @@ const toGroup = (row: MinistryListRow, key: MinistryGroup['key']): MinistryGroup
   name: row.organizationType.description,
 })
 
-const toSummary = (row: MinistryListRow, leadership?: MinistryLeadership): MinistrySummary => {
-  const leader = leadership?.leader
+const toSummary = (row: MinistryListRow, leadership: MinistryLeadership): MinistrySummary => {
+  const { leader } = leadership
   const leaderHolder = leader?.holders[0]
-  const deputy = leadership?.deputy[0]
+  const deputy = leadership.deputy[0]
   return {
     publicId: row.publicId,
     name: row.name,
@@ -31,6 +31,14 @@ const toSummary = (row: MinistryListRow, leadership?: MinistryLeadership): Minis
         : null,
     deputy: deputy ? { name: fullName(deputy), acting: deputy.isActing } : null,
   }
+}
+
+// Every listed ministry has an entry; a missing one is a bug, so it fails the request rather than
+// showing a card with no leadership.
+const leadershipOf = (leadership: Map<string, MinistryLeadership>, row: MinistryListRow) => {
+  const entry = leadership.get(row.publicId)
+  if (!entry) throw new Error('Leadership was not read for every listed ministry')
+  return entry
 }
 
 @Injectable()
@@ -44,7 +52,7 @@ export class MinistriesService {
       return rows[0]
         ? {
             group: toGroup(rows[0], key),
-            ministries: rows.map((row) => toSummary(row, leadership.get(row.publicId))),
+            ministries: rows.map((row) => toSummary(row, leadershipOf(leadership, row))),
           }
         : undefined
     })

@@ -174,7 +174,7 @@ Deployments run from GitHub Actions, never from a workstation.
 | Merge to `main` | TEST | `directory-test.apps.gold.devops.gov.bc.ca` |
 | Published GitHub release | PROD | `directory-prod.apps.gold.devops.gov.bc.ca` |
 
-**PROD deploys only from a release** (the nr-fsp model). Merges deploy and test in TEST. To ship to PROD, publish a GitHub release from a commit on `main` (for example `v0.1.0`). `release.yml` finds the images that commit's PR built, tags them with the release name, deploys that tag to PROD, syncs the Sysdig alerts and moves the `:prod` tag. Nothing is rebuilt, so PROD runs exactly what TEST ran. See [ADR 0017](docs/adr/0017-release-based-prod-deploys.md).
+**PROD deploys only from a release** (the nr-fsp model). Merges deploy and test in TEST. To ship to PROD, publish a GitHub release from a commit on `main` (for example `v0.1.0`). `release.yml` finds the images that commit's Merge run built, tags them with the release name, deploys that tag to PROD, syncs the Sysdig alerts and moves the `:prod` tag. Nothing is rebuilt, so PROD runs exactly what TEST ran. See [ADR 0017](docs/adr/0017-release-based-prod-deploys.md).
 
 **Database: Patroni.** PostgreSQL 17 runs as a Patroni cluster, the way BC Gov SSO runs it: the `ghcr.io/bcgov/sso-spilo-17` image (see `docker/patroni` in bcgov/sso-keycloak), with the Kubernetes API as its consensus store (`common/openshift.database.yml`, modelled on the patroni chart in bcgov/sso-helm-charts). TEST and PROD have 3 members; PR previews have 1. The app connects to the leader through `<name>-<zone>-database`, as before; replicas serve reads through `<name>-<zone>-database-readonly`. On first start, a post-init script creates the app's database and owner role from the app Secret. Deploys are create-only for the database: a missing cluster is created, an existing one is left alone, so a deploy never restarts it. Template changes (image, replicas, volume size) reach a running database only when someone applies them deliberately. Local development uses a plain PostgreSQL 17 container. See [ADR 0016](docs/adr/0016-patroni-database.md).
 
@@ -187,7 +187,7 @@ http://localhost:3000/*
 
 TEST needs `https://directory-test.apps.gold.devops.gov.bc.ca/*`, and PROD its exact host (and the vanity host, once there is one; wildcards are not allowed in PROD). OpenShift objects keep the full PR number. Two PRs open at once in the same slot (for example 7 and 57) collide, and the second PR's Route is not admitted until the first closes.
 
-**Images.** The backend and frontend images are built from the **repository root** (`docker build -f backend/Dockerfile .`) so they can include `shared/`. Each has its own `Dockerfile.dockerignore`. The frontend image reads its settings at start-up: `docker-entrypoint.sh` writes `/config.js` from `VITE_*` environment variables, so one image is promoted unchanged from PR to TEST to PROD.
+**Images.** The backend and frontend images are built from the **repository root** (`docker build -f backend/Dockerfile .`) so they can include `shared/`. Each has its own `Dockerfile.dockerignore`. The frontend image reads its settings at start-up: `docker-entrypoint.sh` writes `/config.js` from `VITE_*` environment variables, so one image, built from `main` at merge, is promoted unchanged from TEST to PROD.
 
 ### Setup
 
@@ -231,8 +231,8 @@ The public session cookie's signing key needs no setup: the init deploy generate
 |---|---|
 | `pr-open.yml` | Builds images, deploys a preview to `<plate>-dev` with the seed data, runs integration and e2e tests, and comments the preview links. |
 | `analysis.yml` | Lint, format, unit tests with coverage and Semgrep for `shared/`, `backend/` and `frontend/`; Trivy. |
-| `pr-close.yml` | Removes the preview (including its database's PodDisruptionBudget) and promotes images. |
-| `merge.yml` | Deploys TEST with the seed data and runs the tests there. |
+| `pr-close.yml` | Removes the preview (including its database's PodDisruptionBudget). |
+| `merge.yml` | Rebuilds the three images from `main`, deploys TEST with the seed data and runs the tests there. |
 | `release.yml` | On a published release: tags the release's images, deploys them to PROD, syncs Sysdig alerts, moves `:prod`. |
 | `scheduled.yml` | Purges stale previews, SchemaSpy, ZAP and load tests against TEST. |
 | `cert-keeper.yml` | Keeps the PROD vanity host's certificate valid once `vars.ROUTE_HOST` is set. |

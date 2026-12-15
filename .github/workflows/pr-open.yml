@@ -210,7 +210,8 @@ jobs:
   # array below, otherwise its failure or cancellation will not block the PR!
   # ==========================================================================
   results:
-    name: PR Results
+    # A draft run skips the preview and tests, so it reports under another name and can't satisfy the required check
+    name: ${{ github.event.pull_request.draft && 'PR Results (draft)' || 'PR Results' }}
     needs: [vars, changes, builds, deploys, tests, comment, indexing]
     if: always()
     runs-on: ubuntu-slim

@@ -101,7 +101,7 @@ Every API request and response is described once, as a Zod schema in `shared/src
 
 `@directory/shared` re-exports `z`, so the apps build schemas with the same Zod instance. Import `z` from `@directory/shared`, not from `zod`.
 
-The search schemas (`searchQuerySchema`, `searchResultsSchema`) define `GET /api/v1/search`. Each result has a `type`, `program` or `ministry`, and `type` is also an optional query filter; a ministry result carries its `leader` and `deputy` as a name and an acting flag, with no person id; with none, the list holds ministries first, then programs. The frontend reads results only through `src/services/search.ts`.
+The search schemas (`searchQuerySchema`, `searchResultsSchema`) define `GET /api/v1/search`. Each result has a `type`, `program` or `ministry`, and `type` is also an optional query filter; with none, the list holds ministries first, then programs. A ministry result carries its `leader` and `deputy` as a name and an acting flag, with no person id. The frontend reads results only through `src/services/search.ts`.
 
 To add an endpoint:
 

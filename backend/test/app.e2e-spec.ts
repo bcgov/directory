@@ -1,10 +1,11 @@
 import request from 'supertest'
 import type { App } from 'supertest/types'
 import { Test } from '@nestjs/testing'
-import { VersioningType, type INestApplication } from '@nestjs/common'
+import { NotFoundException, VersioningType, type INestApplication } from '@nestjs/common'
 import { AppModule } from '../src/app.module'
 import { InvalidTokenError, TokenVerifierService } from '../src/auth/token-verifier.service'
 import { AccessAuditRepository } from '../src/access/access-audit.repository'
+import { MinistriesService } from '../src/ministries/ministries.service'
 import { SearchService } from '../src/search/search.service'
 
 describe('App (e2e)', () => {
@@ -30,6 +31,12 @@ describe('App (e2e)', () => {
     search: vi.fn(() => Promise.resolve({ items: [], page: 1, pageSize: 10, total: 0 })),
   }
 
+  const ministriesService = {
+    list: vi.fn(() => Promise.resolve({ groups: [] })),
+    findOne: vi.fn((): Promise<unknown> => Promise.resolve({})),
+  }
+  const ministryId = '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21'
+
   beforeAll(async () => {
     const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(TokenVerifierService)
@@ -38,6 +45,8 @@ describe('App (e2e)', () => {
       .useValue(audit)
       .overrideProvider(SearchService)
       .useValue(searchService)
+      .overrideProvider(MinistriesService)
+      .useValue(ministriesService)
       .compile()
 
     app = moduleFixture.createNestApplication()
@@ -181,6 +190,65 @@ describe('App (e2e)', () => {
         requestId: response.headers['x-request-id'],
       })
       expect(searchService.search).not.toHaveBeenCalled()
+    })
+  })
+  describe('ministries, for everyone (ADR 0022)', () => {
+    beforeEach(() => {
+      for (const fn of Object.values(audit)) fn.mockClear()
+      ministriesService.findOne.mockResolvedValue({
+        publicId: ministryId,
+        name: 'Forests',
+        group: { key: 'ministry', name: 'Ministry' },
+      })
+    })
+
+    it.each([
+      ['MINISTRY_LIST', '/api/v1/ministries', '/api/v1/ministries'],
+      ['MINISTRY_VIEW', `/api/v1/ministries/${ministryId}`, '/api/v1/ministries/:publicId'],
+    ])(
+      '%s: public, audited under a public session, and not a lookup',
+      async (action, url, route) => {
+        await request(app.getHttpServer()).get(url).expect(200)
+        expect(audit.insertAudit).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            userTypeCode: 'PUBLIC',
+            action,
+            route,
+            session: { publicSessionId: 9n },
+            outcome: 'ALLOWED',
+            statusCode: 200,
+          }),
+        )
+        expect(audit.countPublicLookup).not.toHaveBeenCalled()
+      },
+    )
+
+    it('a request over the per-address limit is refused, and the list is not read', async () => {
+      audit.countClientRequest.mockResolvedValueOnce(false)
+      ministriesService.list.mockClear()
+      const response = await request(app.getHttpServer()).get('/api/v1/ministries').expect(429)
+      expect(response.body).toEqual({
+        code: 'CLIENT_LIMIT_REACHED',
+        requestId: response.headers['x-request-id'],
+      })
+      expect(ministriesService.list).not.toHaveBeenCalled()
+    })
+
+    it('a not-found ministry is audited as an error', async () => {
+      ministriesService.findOne.mockRejectedValueOnce(new NotFoundException())
+      await request(app.getHttpServer()).get(`/api/v1/ministries/${ministryId}`).expect(404)
+      expect(audit.insertAudit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ action: 'MINISTRY_VIEW', outcome: 'ERROR', statusCode: 404 }),
+      )
+    })
+
+    it('a malformed id is a 400 that is audited, with no ministry read', async () => {
+      ministriesService.findOne.mockClear()
+      await request(app.getHttpServer()).get('/api/v1/ministries/12').expect(400)
+      expect(audit.insertAudit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ action: 'MINISTRY_VIEW', outcome: 'ERROR', statusCode: 400 }),
+      )
+      expect(ministriesService.findOne).not.toHaveBeenCalled()
     })
   })
 })

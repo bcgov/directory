@@ -81,6 +81,14 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
     ],
     urgent: ['Report a wildfire'],
   }
+  // Generated seed people. "ZZ Test Office" has no positions, so its card has neither line.
+  const LEADERS = {
+    query: 'fire',
+    ministry: 'Ministry of Forests',
+    minister: 'Minister: Yarrow Imaginary',
+    deputy: 'Deputy: Tatum Sample',
+    officeQuery: 'ZZ Test Office',
+  }
   // Every combination of the two flags, in name order. "Transcripts and certificates"
   // matches "report" only through a search term.
   const FLAGS = {
@@ -117,6 +125,22 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
     await expect(page.locator('article.border-l-danger').getByRole('heading')).toContainText(
       FIRE.urgent,
     )
+  })
+
+  test('shows the minister and first deputy on a ministry card, none on an office without them', async ({
+    page,
+  }) => {
+    await page.goto(`${baseURL}?q=${LEADERS.query}`)
+    const forests = page.getByRole('article', { name: LEADERS.ministry })
+    await expect(forests).toBeVisible()
+    await expect(forests).toContainText(LEADERS.minister)
+    await expect(forests).toContainText(LEADERS.deputy)
+
+    await page.goto(`${baseURL}?q=${encodeURIComponent(LEADERS.officeQuery)}`)
+    const office = page.getByRole('article', { name: LEADERS.officeQuery })
+    await expect(office).toBeVisible()
+    await expect(office).not.toContainText('Minister:')
+    await expect(office).not.toContainText('Deputy:')
   })
 
   test('shows the urgent edge and the 24-hour badge independently', async ({ page }) => {

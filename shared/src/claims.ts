@@ -8,6 +8,12 @@ import type { IdentityProvider, SessionUser } from './schemas/user.js'
 export interface KeycloakClaims {
   sub?: string
   azp?: string
+  /**
+   * The Keycloak SSO session id. Unchanged by token refresh; a new one only
+   * after sign-out and sign-in. Opaque: a UUID before Keycloak 26.5, a
+   * 24-character base64 string since.
+   */
+  sid?: string
   preferred_username?: string
   identity_provider?: string
   display_name?: string

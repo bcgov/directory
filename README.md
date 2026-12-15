@@ -213,6 +213,18 @@ Then set these for sign-in:
 
 The same two values go to the backend (token verification) and the frontend (sign-in). If they differ, every signed-in API call is refused.
 
+Optionally, override the lookup limits and monitoring thresholds, per environment or for the repository. Unset means the default. They must be positive whole numbers, or the backend won't start. See [Audit and security posture](docs/audit-and-security.md#configuration-defaults-with-overrides) and [ADR 0021](docs/adr/0021-audit-and-session-lookup-limits.md).
+
+| Variable | Default |
+|---|---|
+| `ACCESS_SESSION_LOOKUP_LIMIT` | 20 profile lookups per sign-in session |
+| `ACCESS_ALERT_LOOKUPS_PER_HOUR` / `ACCESS_ALERT_LOOKUPS_PER_DAY` | 20 / 50 |
+| `ACCESS_REVOKE_LOOKUPS_PER_DAY` / `ACCESS_REVOKE_LOOKUPS_PER_WEEK` | 150 / 500 (recorded only, until revocation is built) |
+| `ACCESS_PUBLIC_SESSION_LOOKUP_LIMIT` | 20 searches per public (not signed-in) session, the same as a signed-in session ([ADR 0022](docs/adr/0022-public-sessions-and-client-limits.md)) |
+| `ACCESS_PUBLIC_CLIENT_SESSIONS_PER_HOUR` / `ACCESS_PUBLIC_CLIENT_REQUESTS_PER_HOUR` | 30 / 1000 per client address. Raise them for load tests from one address. |
+
+The public session cookie's signing key needs no setup: the init deploy generates it once per environment (Secret `<name>-<zone>-public-session`).
+
 ### Workflows
 
 | Workflow | Does |

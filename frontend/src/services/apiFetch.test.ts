@@ -1,9 +1,10 @@
 import { ApiContractError, sessionUserSchema } from '@directory/shared'
-import { ApiError, apiFetch, apiGet } from './apiFetch'
+import { AccessRefusedError, ApiError, apiFetch, apiGet } from './apiFetch'
 
 const token = vi.hoisted(() => ({ value: undefined as string | undefined }))
 const getFreshAccessToken = vi.hoisted(() => vi.fn(async () => token.value))
-vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken }))
+const getStoredAccessToken = vi.hoisted(() => vi.fn(async () => 'stored'))
+vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken, getStoredAccessToken }))
 
 const fetchMock = vi.fn<typeof fetch>()
 const json = (body: unknown, status = 200) =>
@@ -46,6 +47,17 @@ describe('apiFetch', () => {
   })
 })
 
+describe('apiFetch with renew: false', () => {
+  it('sends the stored token without renewing', async () => {
+    fetchMock.mockResolvedValue(json({}))
+    await apiFetch('/v1/search', {}, { renew: false })
+    expect(getFreshAccessToken).not.toHaveBeenCalled()
+    expect(new Headers(fetchMock.mock.calls[0]![1]?.headers).get('Authorization')).toBe(
+      'Bearer stored',
+    )
+  })
+})
+
 describe('apiGet', () => {
   it('returns the parsed body', async () => {
     fetchMock.mockResolvedValue(json({ ...me, extra: true }))
@@ -74,6 +86,24 @@ describe('apiGet', () => {
     await expect(apiGet('/v1/me', sessionUserSchema)).rejects.toEqual(
       new ApiError(401, 'Sign in to use this endpoint.'),
     )
+  })
+
+  it('throws AccessRefusedError for a refusal body, with its code and request id', async () => {
+    const requestId = '0b6f3c2e-8f1a-4d2b-9c3e-5a6b7c8d9e0f'
+    fetchMock.mockResolvedValue(json({ code: 'LIMIT_REACHED', requestId }, 429))
+    const error = await apiGet('/v1/me', sessionUserSchema).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(AccessRefusedError)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 429, code: 'LIMIT_REACHED', requestId })
+  })
+
+  it('treats a 429 without a refusal body as an ordinary ApiError', async () => {
+    fetchMock.mockResolvedValue(
+      json({ statusCode: 429, message: 'Too Many Requests', error: 'Too Many Requests' }, 429),
+    )
+    const error = await apiGet('/v1/me', sessionUserSchema).catch((e: unknown) => e)
+    expect(error).not.toBeInstanceOf(AccessRefusedError)
+    expect(error).toEqual(new ApiError(429, 'Too Many Requests'))
   })
 
   it('falls back to a generic message for a non-JSON error', async () => {

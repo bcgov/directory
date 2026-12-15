@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
 import { AUTH_CONFIG, loadAuthConfig } from './auth.config'
-import { AuthGuard } from './auth.guard'
+import { AuthGuard, OptionalAuthGuard } from './auth.guard'
 import { TokenVerifierService } from './token-verifier.service'
 
 @Module({
@@ -8,7 +8,8 @@ import { TokenVerifierService } from './token-verifier.service'
     { provide: AUTH_CONFIG, useFactory: () => loadAuthConfig() },
     TokenVerifierService,
     AuthGuard,
+    OptionalAuthGuard,
   ],
-  exports: [TokenVerifierService, AuthGuard],
+  exports: [TokenVerifierService, AuthGuard, OptionalAuthGuard],
 })
 export class AuthModule {}

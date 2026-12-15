@@ -25,6 +25,11 @@ parameters:
   - name: PATRONI_STANDBY_PASSWORD
     generate: expression
     from: "[a-zA-Z0-9]{32}"
+  # Signs public session cookies and keys the client address hash (ADR 0022).
+  # Generated once, like the Patroni passwords; rotating it ends every public session.
+  - name: PUBLIC_SESSION_SECRET
+    generate: expression
+    from: "[a-zA-Z0-9]{48}"
 objects:
   - apiVersion: v1
     kind: Secret
@@ -46,6 +51,14 @@ objects:
       password-superuser: ${PATRONI_SUPERUSER_PASSWORD}
       password-admin: ${PATRONI_ADMIN_PASSWORD}
       password-standby: ${PATRONI_STANDBY_PASSWORD}
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: ${NAME}-${ZONE}-public-session
+      labels:
+        app: ${NAME}-${ZONE}
+    stringData:
+      secret: ${PUBLIC_SESSION_SECRET}
   - apiVersion: networking.k8s.io/v1
     kind: NetworkPolicy
     metadata:

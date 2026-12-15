@@ -103,6 +103,15 @@ How it loads, how to reload it and how TEST is refreshed are in the [README](../
 | `office_contact_method` | A labelled phone number or email for an office, in display order | no | no | yes; replaced when the office is edited |
 | `program_contact_method` | A labelled phone number, email or address, in display order | no | no | yes; replaced when the program is edited |
 | `program_search_term`, `topic_search_term` | Plain-language words people search with, such as "birth certificate" | no | no | yes; replaced when the program or topic is edited |
+| `user_type`, `audit_action`, `access_outcome`, `access_threshold` | Lookups for the access audit: IDIR or BC Services Card; what a request did, and whether it counts as a lookup; its outcome; the limits | no | no | never; lookups |
+| `directory_user` | A signed-in person per identity provider: user type and token identifier, first and last seen. No names or emails. | yes | no | never |
+| `user_session` | One Keycloak SSO session (`sid`): lookup count and the limit in force when it started | no | no | never |
+| `request_audit` | One row per signed-in request: action, outcome, route template, status, profile viewed | no | no | never; append-only (a trigger refuses changes) |
+| `access_threshold_event` | Each limit or threshold a user crossed, with the value in force | no | no | never; append-only except `alerted_at` |
+| `public_session` | One public (not signed-in) browser session, from the API's cookie: a keyed hash of the client address, lookup count and limit. Never the address itself. | no | no | never |
+| `public_client_quota` | Per hashed client address and hour: public sessions started and requests made | no | no | never; prune old hours |
+
+The access audit tables (V1.4.0) are described in [Audit and security posture](audit-and-security.md), [ADR 0021](adr/0021-audit-and-session-lookup-limits.md) (signed in) and [ADR 0022](adr/0022-public-sessions-and-client-limits.md) (public).
 
 For the columns and keys, generate the SchemaSpy report from the migrations: `docker compose --profile schemaspy up` writes it to `./output`. The migrations in `migrations/sql/` are the full definition.
 

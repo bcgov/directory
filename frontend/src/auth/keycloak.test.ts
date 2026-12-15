@@ -6,6 +6,8 @@ import {
   needsRenewal,
   RENEW_WHEN_SECONDS_LEFT,
   siteminderLogoffUrl,
+  STORED_TOKEN_MIN_SECONDS,
+  storedAccessToken,
 } from './keycloak'
 import { sessionUserFrom } from './sessionUser'
 
@@ -21,6 +23,19 @@ describe('needsRenewal', () => {
   it('falls back to `expired` when the remaining time is unknown', () => {
     expect(needsRenewal(user(undefined, false))).toBe(false)
     expect(needsRenewal(user(undefined, undefined))).toBe(true)
+  })
+})
+
+describe('storedAccessToken', () => {
+  it('returns the token while it has time left, without renewing', () => {
+    expect(storedAccessToken(user(STORED_TOKEN_MIN_SECONDS + 1, false))).toBe('t')
+  })
+
+  it('returns nothing when nearly expired, expired, unknown or signed out', () => {
+    expect(storedAccessToken(user(STORED_TOKEN_MIN_SECONDS, false))).toBeUndefined()
+    expect(storedAccessToken(user(100, true))).toBeUndefined()
+    expect(storedAccessToken(user(undefined, false))).toBeUndefined()
+    expect(storedAccessToken(null)).toBeUndefined()
   })
 })
 

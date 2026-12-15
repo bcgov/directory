@@ -246,11 +246,11 @@ describe('MinistriesRepository.findCardLeadership', () => {
     const acting = { ...pat, acting: true }
     const { leadership } = leadershipSetup([
       { type: 'minister', holders: [acting, sam] },
-      { type: 'deputy_minister', holders: [sam, { ...pat, acting: true }] },
+      { type: 'deputy_minister', holders: [{ ...pat, acting: true }, sam] },
     ])
     const entry = (await leadership()).get(forestsId)
     expect(entry?.leader).toEqual({ role: 'minister', holders: [holder(acting), holder(sam)] })
-    expect(entry?.deputy).toEqual([holder(sam), holder({ ...pat, acting: true })])
+    expect(entry?.deputy).toEqual([holder({ ...pat, acting: true }), holder(sam)])
   })
 
   it('prefers the premier to the minister', async () => {

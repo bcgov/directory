@@ -15,7 +15,7 @@ export const Route = createFileRoute('/browse-ministries/$publicId')({
       try {
         return await getMinistry(params.publicId)
       } catch (error) {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error -- as above
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- same router throwable for a 404 from the API
         if (error instanceof ApiError && error.status === 404) throw notFound()
         throw error
       }

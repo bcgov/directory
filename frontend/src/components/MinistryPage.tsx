@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import type { MinistryPage as MinistryPageData } from '@directory/shared'
-import { browseMinistriesTitle, groupHeadings } from '@/content/ministries'
+import { breadcrumbLabel, browseMinistriesTitle, groupHeadings } from '@/content/ministries'
 import { ComingSoonCallout } from './ComingSoon'
 
 /** One ministry. Leadership and offices come next, so the Coming soon callout stands in. */
 export default function MinistryPage({ ministry }: Readonly<{ ministry: MinistryPageData }>) {
   return (
     <section>
-      <nav aria-label="Breadcrumb" className="text-sm">
+      <nav aria-label={breadcrumbLabel} className="text-sm">
         <Link to="/browse-ministries">{browseMinistriesTitle}</Link> &rsaquo;{' '}
         {groupHeadings[ministry.group.key]}
       </nav>

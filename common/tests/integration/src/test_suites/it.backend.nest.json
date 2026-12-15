@@ -167,16 +167,10 @@
     },
     {
       "name": "Ministry list needs no sign-in",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/api/v1/ministries",
-      "headers": {
-        "Accept": "application/json"
-      },
-      "data": {
-        "id_field": "id"
-      },
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
       "assertions": [
         {
           "method": "GET",
@@ -186,16 +180,10 @@
     },
     {
       "name": "Unknown ministry is not found",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/api/v1/ministries/00000000-0000-4000-8000-000000000000",
-      "headers": {
-        "Accept": "application/json"
-      },
-      "data": {
-        "id_field": "id"
-      },
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
       "assertions": [
         {
           "method": "GET",
@@ -209,16 +197,10 @@
     },
     {
       "name": "Ended ministry is not found",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/api/v1/ministries/2e2fb7f0-af75-5411-8175-520f7c7a86f6",
-      "headers": {
-        "Accept": "application/json"
-      },
-      "data": {
-        "id_field": "id"
-      },
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
       "assertions": [
         {
           "method": "GET",
@@ -232,16 +214,10 @@
     },
     {
       "name": "Future-dated ministry is not found",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/api/v1/ministries/d5f5f626-207a-55e7-ac55-a44a8e2b2825",
-      "headers": {
-        "Accept": "application/json"
-      },
-      "data": {
-        "id_field": "id"
-      },
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
       "assertions": [
         {
           "method": "GET",
@@ -255,16 +231,10 @@
     },
     {
       "name": "Non-public ministry is not found",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/api/v1/ministries/37af1f57-a913-54f1-890b-ff8f33bff1d2",
-      "headers": {
-        "Accept": "application/json"
-      },
-      "data": {
-        "id_field": "id"
-      },
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
       "assertions": [
         {
           "method": "GET",
@@ -278,16 +248,10 @@
     },
     {
       "name": "Public organization of another type is not found",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/api/v1/ministries/0d19b208-c985-5347-b6c2-9fdd41608fd9",
-      "headers": {
-        "Accept": "application/json"
-      },
-      "data": {
-        "id_field": "id"
-      },
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
       "assertions": [
         {
           "method": "GET",
@@ -301,16 +265,10 @@
     },
     {
       "name": "Malformed ministry id is a bad request",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/api/v1/ministries/12",
-      "headers": {
-        "Accept": "application/json"
-      },
-      "data": {
-        "id_field": "id"
-      },
+      "headers": { "Accept": "application/json" },
+      "data": { "id_field": "id" },
       "assertions": [
         {
           "method": "GET",

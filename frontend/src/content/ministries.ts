@@ -8,3 +8,5 @@ export const groupHeadings: Record<MinistryGroup['key'], string> = {
   'premier-office': 'Office of the Premier',
   ministry: 'Ministries',
 }
+
+export const breadcrumbLabel = 'Breadcrumb'

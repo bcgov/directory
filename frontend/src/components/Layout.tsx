@@ -50,7 +50,7 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
             <li key={section.to}>
               <Link
                 to={section.to}
-                activeOptions={{ exact: section.to === '/', includeSearch: false }}
+                activeOptions={{ exact: section.to !== '/browse-ministries', includeSearch: false }}
                 className="block border-b-4 border-transparent px-3.5 py-3 text-text no-underline hover:border-border data-[status=active]:border-bc-blue data-[status=active]:font-bold data-[status=active]:text-bc-blue"
               >
                 {section.label}

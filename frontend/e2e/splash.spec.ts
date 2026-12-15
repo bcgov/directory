@@ -101,8 +101,7 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
       { name: 'Transcripts and certificates', urgent: false, available24h: false },
     ],
   }
-  // 22 ministries and offices, then 23 programs, so page 3 holds both types.
-  // Names are in order, ministries then programs; page 3 has the last two offices and the first program.
+  // 22 ministries and offices, then programs: page 3 holds both.
   const PAGING = {
     query: 'e',
     ministries: 22,
@@ -248,8 +247,7 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
         'ZZ Test program (public, non-public unit)',
         'ZZ Test program (three-level unit tree)',
       ],
-      // Generated seed people, by full name. The acting ministry shows its acting minister and deputy;
-      // the vacant one shows its current minister and no deputy, not the associate deputy after the vacancy.
+      // Full names, because generated given names and surnames repeat.
       acting: {
         name: 'ZZ Test Ministry (acting)',
         shown: ['Linden Example', 'Linden Testperson'],

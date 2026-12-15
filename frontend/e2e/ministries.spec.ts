@@ -36,9 +36,7 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
     ],
     // Agriculture matches "farming" through a keyword, and has a minister and a deputy.
     ministry: { name: 'Ministry of Agriculture', search: 'farming' },
-    // Generated seed people, by full name: given names and surnames repeat across the seed.
-    // The acting ministry has an acting and a substantive minister, and an acting deputy. The vacant
-    // one has a vacant first deputy position, with an associate deputy after it.
+    // Full names, because generated given names and surnames repeat.
     cards: {
       premier: {
         name: 'Office of the Premier',
@@ -53,7 +51,6 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
       vacant: {
         name: 'ZZ Test Ministry (vacant)',
         minister: 'Minister: Delaney Specimen',
-        // The ended position's holder, the current minister's predecessor and successor, and the associate deputy.
         notShown: ['Linden Demo', 'Avery Notreal', 'Kai Fictional', 'Corin Placeholder'],
       },
     },

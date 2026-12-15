@@ -4,6 +4,10 @@ import { active, contains } from '../common/repository-filters'
 
 export type MinistryRow = { publicId: string; name: string }
 
+export type MinistryListRow = MinistryRow & {
+  organizationType: { code: string; description: string }
+}
+
 export type LeadershipHolder = { givenName: string; surname: string; isActing: boolean }
 
 export type LeaderRole = 'premier' | 'minister'
@@ -41,6 +45,12 @@ const whereActivePublic = (text: string | undefined, now: Date) => ({
   AND: text ? [active(now), textMatch(text)] : [active(now)],
 })
 
+const LISTED_ORGANIZATION = {
+  publicId: true,
+  name: true,
+  organizationType: { select: { code: true, description: true } },
+} as const
+
 const LEADERSHIP_TYPE_CODES = ['premier', 'minister', 'deputy_minister']
 
 @Injectable()
@@ -59,6 +69,27 @@ export class MinistriesRepository {
       skip,
       take,
       select: { publicId: true, name: true },
+    })
+  }
+
+  listActivePublic(
+    db: Prisma.TransactionClient,
+    { now }: { now: Date },
+  ): Promise<MinistryListRow[]> {
+    return db.organization.findMany({
+      where: whereActivePublic(undefined, now),
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: LISTED_ORGANIZATION,
+    })
+  }
+
+  findActivePublicByPublicId(
+    db: Prisma.TransactionClient,
+    { publicId, now }: { publicId: string; now: Date },
+  ): Promise<MinistryListRow | null> {
+    return db.organization.findFirst({
+      where: { ...whereActivePublic(undefined, now), publicId },
+      select: LISTED_ORGANIZATION,
     })
   }
 

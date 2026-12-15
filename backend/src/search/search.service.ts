@@ -7,11 +7,8 @@ import {
   type SearchQuery,
   type SearchResults,
 } from '@directory/shared'
-import type {
-  LeadershipHolder,
-  MinistryLeadership,
-  MinistryWithLeadership,
-} from '../ministries/ministries.repository'
+import { toCardLeadership } from '../ministries/leadership.mapper'
+import type { MinistryWithLeadership } from '../ministries/ministries.repository'
 import type { ProgramRow } from '../programs/programs.repository'
 import { SearchRepository } from './search.repository'
 
@@ -30,21 +27,11 @@ const toProgramResult = (row: ProgramRow): ProgramResult => ({
   })),
 })
 
-// The first holder is the acting one when there is one (the repository orders them that way).
-const toHolder = ([holder]: LeadershipHolder[]) =>
-  holder ? { name: `${holder.givenName} ${holder.surname}`, acting: holder.isActing } : null
-
-const toLeader = (leader: MinistryLeadership['leader']) => {
-  const holder = leader && toHolder(leader.holders)
-  return leader && holder ? { role: leader.role, ...holder } : null
-}
-
 const toMinistryResult = (row: MinistryWithLeadership): MinistryResult => ({
   type: 'ministry',
   publicId: row.publicId,
   name: row.name,
-  leader: toLeader(row.leadership.leader),
-  deputy: toHolder(row.leadership.deputy),
+  ...toCardLeadership(row.leadership),
 })
 
 @Injectable()

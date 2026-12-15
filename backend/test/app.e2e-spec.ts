@@ -1,20 +1,91 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import request from 'supertest'
 import type { App } from 'supertest/types'
 import { Test } from '@nestjs/testing'
-import { VersioningType, type INestApplication } from '@nestjs/common'
+import { NotFoundException, VersioningType, type INestApplication } from '@nestjs/common'
 import { AppModule } from '../src/app.module'
 import { InvalidTokenError, TokenVerifierService } from '../src/auth/token-verifier.service'
 import { AccessAuditRepository } from '../src/access/access-audit.repository'
+import { MinistriesService } from '../src/ministries/ministries.service'
 import { SearchService } from '../src/search/search.service'
+
+type LookupFlags = { signedIn: boolean; public: boolean }
+
+const AUDIT_ACTION_INSERT =
+  /^INSERT INTO directory\.audit_action \(code, description, counts_as_lookup, counts_as_public_lookup\) VALUES/
+const AUDIT_ACTION_ROW = /\(\s*'(\w+)',\s*'(?:[^']|'')*',\s*(true|false),\s*(true|false)\s*\)/g
+
+/**
+ * The flags the migrations give each audit action. A statement that touches directory.audit_action
+ * other than a CREATE TABLE or a plain INSERT of the four columns (an UPDATE, an ON CONFLICT, a
+ * different column list) throws, because the table would change in a way this parser can't follow.
+ */
+const readLookupFlags = (sqlFiles: string[]) => {
+  const flags = new Map<string, LookupFlags>()
+  for (const sql of sqlFiles) {
+    for (const raw of sql.replace(/--.*$/gm, '').split(';')) {
+      const statement = raw.trim()
+      if (!/audit_action\b/.test(statement) || /^CREATE TABLE /i.test(statement)) continue
+      const rows = statement.replace(AUDIT_ACTION_INSERT, '')
+      if (rows === statement) throw new Error(`Unrecognised audit_action statement: ${statement}`)
+      const leftover = rows.replace(AUDIT_ACTION_ROW, '').replace(/[\s,]/g, '')
+      if (leftover) throw new Error(`Unrecognised audit_action rows: ${statement}`)
+      for (const [, code, signedIn, publicLookup] of rows.matchAll(AUDIT_ACTION_ROW)) {
+        flags.set(code!, { signedIn: signedIn === 'true', public: publicLookup === 'true' })
+      }
+    }
+  }
+  return flags
+}
+
+const migrations = resolve(__dirname, '../../migrations/sql')
+const lookupFlags = readLookupFlags(
+  readdirSync(migrations)
+    .filter((name) => name.endsWith('.sql'))
+    .map((name) => readFileSync(resolve(migrations, name), 'utf8')),
+)
+
+describe('readLookupFlags', () => {
+  const insert =
+    'INSERT INTO directory.audit_action (code, description, counts_as_lookup, counts_as_public_lookup) VALUES'
+
+  it('reads rows, including a description with an escaped quote and a comment', () => {
+    const sql = `-- a; comment about audit_action\n${insert}\n ('A', 'It''s', true, false),\n ('B', 'b', false, true);`
+    expect(readLookupFlags([sql])).toEqual(
+      new Map([
+        ['A', { signedIn: true, public: false }],
+        ['B', { signedIn: false, public: true }],
+      ]),
+    )
+  })
+
+  it.each([
+    [
+      'an UPDATE',
+      "UPDATE directory.audit_action SET counts_as_public_lookup = true WHERE code = 'ME'",
+    ],
+    ['an ON CONFLICT', `${insert} ('ME', 'x', true, true) ON CONFLICT (code) DO NOTHING`],
+    [
+      'a different column list',
+      "INSERT INTO directory.audit_action (code, counts_as_lookup) VALUES ('ME', true)",
+    ],
+    ['a DELETE', "DELETE FROM directory.audit_action WHERE code = 'ME'"],
+    ['an ALTER', 'ALTER TABLE directory.audit_action ADD COLUMN x boolean'],
+    ['a row it cannot read', `${insert} ('ME', 'x', maybe, true)`],
+  ])('fails on %s', (_name, sql) => {
+    expect(() => readLookupFlags([sql])).toThrow(/Unrecognised audit_action/)
+  })
+})
 
 describe('App (e2e)', () => {
   let app: INestApplication<App>
   const verify = vi.fn()
   const session = { directoryUserId: 1, userSessionId: 1n }
   const audit = {
-    // As in audit_action: only a public search counts here.
+    // The flags the migrations insert, so a new action that wrongly counts fails its test here.
     countsAsLookup: vi.fn((action: string, audience: string) =>
-      Promise.resolve(action === 'SEARCH' && audience === 'public'),
+      Promise.resolve(lookupFlags.get(action)?.[audience === 'public' ? 'public' : 'signedIn']),
     ),
     identify: vi.fn(() => Promise.resolve(session)),
     countLookup: vi.fn(),
@@ -30,6 +101,12 @@ describe('App (e2e)', () => {
     search: vi.fn(() => Promise.resolve({ items: [], page: 1, pageSize: 10, total: 0 })),
   }
 
+  const ministriesService = {
+    list: vi.fn(() => Promise.resolve({ groups: [] })),
+    findOne: vi.fn((): Promise<unknown> => Promise.resolve({})),
+  }
+  const ministryId = '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21'
+
   beforeAll(async () => {
     const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(TokenVerifierService)
@@ -38,6 +115,8 @@ describe('App (e2e)', () => {
       .useValue(audit)
       .overrideProvider(SearchService)
       .useValue(searchService)
+      .overrideProvider(MinistriesService)
+      .useValue(ministriesService)
       .compile()
 
     app = moduleFixture.createNestApplication()
@@ -208,6 +287,76 @@ describe('App (e2e)', () => {
         requestId: response.headers['x-request-id'],
       })
       expect(searchService.search).not.toHaveBeenCalled()
+    })
+  })
+  describe('ministries, for everyone (ADR 0022)', () => {
+    beforeEach(() => {
+      for (const fn of Object.values(audit)) fn.mockClear()
+      ministriesService.findOne.mockResolvedValue({
+        publicId: ministryId,
+        name: 'Forests',
+        group: { key: 'ministry', name: 'Ministry' },
+      })
+    })
+
+    it('reads the lookup flags from the migrations', () => {
+      expect(Object.fromEntries(lookupFlags)).toEqual({
+        API_REQUEST: { signedIn: false, public: false },
+        ME: { signedIn: false, public: false },
+        SEARCH: { signedIn: false, public: true },
+        PROFILE_VIEW: { signedIn: true, public: true },
+        MINISTRY_LIST: { signedIn: false, public: false },
+        MINISTRY_VIEW: { signedIn: false, public: false },
+      })
+    })
+
+    it.each([
+      ['MINISTRY_LIST', '/api/v1/ministries', '/api/v1/ministries'],
+      ['MINISTRY_VIEW', `/api/v1/ministries/${ministryId}`, '/api/v1/ministries/:publicId'],
+    ])(
+      '%s: public, audited under a public session, and not a lookup',
+      async (action, url, route) => {
+        await request(app.getHttpServer()).get(url).expect(200)
+        expect(audit.insertAudit).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            userTypeCode: 'PUBLIC',
+            action,
+            route,
+            session: { publicSessionId: 9n },
+            outcome: 'ALLOWED',
+            statusCode: 200,
+          }),
+        )
+        expect(audit.countPublicLookup).not.toHaveBeenCalled()
+      },
+    )
+
+    it('a request over the per-address limit is refused, and the list is not read', async () => {
+      audit.countClientRequest.mockResolvedValueOnce(false)
+      ministriesService.list.mockClear()
+      const response = await request(app.getHttpServer()).get('/api/v1/ministries').expect(429)
+      expect(response.body).toEqual({
+        code: 'CLIENT_LIMIT_REACHED',
+        requestId: response.headers['x-request-id'],
+      })
+      expect(ministriesService.list).not.toHaveBeenCalled()
+    })
+
+    it('a not-found ministry is audited as an error', async () => {
+      ministriesService.findOne.mockRejectedValueOnce(new NotFoundException())
+      await request(app.getHttpServer()).get(`/api/v1/ministries/${ministryId}`).expect(404)
+      expect(audit.insertAudit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ action: 'MINISTRY_VIEW', outcome: 'ERROR', statusCode: 404 }),
+      )
+    })
+
+    it('a malformed id is a 400 that is audited, with no ministry read', async () => {
+      ministriesService.findOne.mockClear()
+      await request(app.getHttpServer()).get('/api/v1/ministries/12').expect(400)
+      expect(audit.insertAudit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ action: 'MINISTRY_VIEW', outcome: 'ERROR', statusCode: 400 }),
+      )
+      expect(ministriesService.findOne).not.toHaveBeenCalled()
     })
   })
 })

@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module'
 import { AccessModule } from './access/access.module'
 import { AccessAuditInterceptor } from './access/access-audit.interceptor'
 import { MeModule } from './me/me.module'
+import { MinistriesModule } from './ministries/ministries.module'
 import { SearchModule } from './search/search.module'
 import { NotFoundFilter } from './common/not-found.filter'
 import { ZodResponseInterceptor } from './common/zod/zod-response.interceptor'
@@ -27,6 +28,7 @@ import { ZodResponseInterceptor } from './common/zod/zod-response.interceptor'
     AccessModule,
     MeModule,
     SearchModule,
+    MinistriesModule,
   ],
   controllers: [AppController, MetricsController, HealthController],
   providers: [

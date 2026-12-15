@@ -97,6 +97,71 @@ describe('MinistriesRepository', () => {
   })
 })
 
+const forestsId = '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21'
+
+const publicActiveWhere = {
+  entryIsPublic: true,
+  organizationTypeCode: { in: ['M', 'P'] },
+  AND: [activeFilter],
+}
+
+describe('MinistriesRepository Browse and page reads', () => {
+  const listed = {
+    publicId: forestsId,
+    name: 'Forests',
+    organizationType: { code: 'M', description: 'Ministry' },
+  }
+
+  it('lists public, active ministries and offices by name then id', async () => {
+    const findMany = vi.fn<(args: FindManyArgs) => Promise<unknown>>().mockResolvedValue([listed])
+    const db = { organization: { findMany } } as unknown as Prisma.TransactionClient
+    await expect(new MinistriesRepository().listActivePublic(db, { now })).resolves.toEqual([
+      listed,
+    ])
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: publicActiveWhere,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      }),
+    )
+  })
+
+  it('finds one by public id under the same public, active filter', async () => {
+    const findFirst = vi.fn().mockResolvedValue(listed)
+    const db = { organization: { findFirst } } as unknown as Prisma.TransactionClient
+    await expect(
+      new MinistriesRepository().findActivePublicByPublicId(db, { publicId: forestsId, now }),
+    ).resolves.toEqual(listed)
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ...publicActiveWhere, publicId: forestsId } }),
+    )
+  })
+
+  it('is null when nothing matches', async () => {
+    const findFirst = vi.fn().mockResolvedValue(null)
+    const db = { organization: { findFirst } } as unknown as Prisma.TransactionClient
+    await expect(
+      new MinistriesRepository().findActivePublicByPublicId(db, { publicId: forestsId, now }),
+    ).resolves.toBeNull()
+  })
+
+  it('selects only the public id, name and group, never a database id', async () => {
+    const findMany = vi.fn<(args: FindManyArgs) => Promise<unknown>>().mockResolvedValue([])
+    const findFirst = vi.fn<(args: FindManyArgs) => Promise<unknown>>().mockResolvedValue(null)
+    const db = { organization: { findMany, findFirst } } as unknown as Prisma.TransactionClient
+    const repository = new MinistriesRepository()
+    await repository.listActivePublic(db, { now })
+    await repository.findActivePublicByPublicId(db, { publicId: forestsId, now })
+    const select = {
+      publicId: true,
+      name: true,
+      organizationType: { select: { code: true, description: true } },
+    }
+    expect(findMany.mock.calls[0]![0].select).toEqual(select)
+    expect(findFirst.mock.calls[0]![0].select).toEqual(select)
+  })
+})
+
 describe('MinistriesRepository.findLeadership', () => {
   type Holder = { isActing?: boolean; given: string; surname?: string }
   const row = (

@@ -1,5 +1,6 @@
 import { SESSION_EXPIRED_FLAG } from '@/auth/SessionTimeout'
 import { resultsPage } from '@/test/programs'
+import { renderWithRouter } from '@/test/router'
 import { render, screen, userEvent } from '@/test-utils'
 import FindContactPage from './FindContactPage'
 
@@ -32,8 +33,8 @@ describe('FindContactPage', () => {
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
   })
 
-  it('shows ministries and offices before program contacts, each under its heading', () => {
-    render(
+  it('shows ministries and offices before program contacts, each under its heading', async () => {
+    await renderWithRouter(
       <FindContactPage
         query="fire"
         results={resultsPage({ ministries: 2, count: 3 })}
@@ -49,8 +50,8 @@ describe('FindContactPage', () => {
     expect(screen.getByText('5 results')).toBeInTheDocument()
   })
 
-  it('shows only the heading whose cards are on the page', () => {
-    const { rerender } = render(
+  it('shows only the ministries heading when only ministries are on the page', async () => {
+    await renderWithRouter(
       <FindContactPage
         query="fire"
         results={resultsPage({ ministries: 2, count: 0 })}
@@ -59,8 +60,10 @@ describe('FindContactPage', () => {
     )
     expect(screen.getByRole('heading', { name: 'Ministries and offices' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Program contacts' })).not.toBeInTheDocument()
+  })
 
-    rerender(
+  it('shows only the programs heading when only programs are on the page', () => {
+    render(
       <FindContactPage
         query="fire"
         results={resultsPage({ ministries: 0, count: 2 })}
@@ -73,8 +76,8 @@ describe('FindContactPage', () => {
     expect(screen.getByRole('heading', { name: 'Program contacts' })).toBeInTheDocument()
   })
 
-  it('shows the total and page count the API gives for a mixed page', () => {
-    render(
+  it('shows the total and page count the API gives for a mixed page', async () => {
+    await renderWithRouter(
       <FindContactPage
         query="e"
         results={resultsPage({ ministries: 9, count: 1, total: 42, page: 2 })}

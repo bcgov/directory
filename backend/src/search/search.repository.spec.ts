@@ -1,5 +1,9 @@
 import type { Prisma } from '../../generated/prisma/client.js'
-import type { MinistryLeadership, MinistryRow } from '../ministries/ministries.repository'
+import type {
+  MinistriesRepository,
+  MinistryLeadership,
+  MinistryRow,
+} from '../ministries/ministries.repository'
 import type { PrismaService } from '../prisma.service'
 import type { ProgramRow } from '../programs/programs.repository'
 import { SearchRepository } from './search.repository'
@@ -47,7 +51,7 @@ const setup = (ministryTotal: number, programTotal: number) => {
   }
   const repository = new SearchRepository(
     { $transaction } as unknown as PrismaService,
-    ministries,
+    ministries as unknown as MinistriesRepository,
     programs,
   )
   return { repository, $transaction, ministries, programs }

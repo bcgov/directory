@@ -101,19 +101,21 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
       { name: 'Transcripts and certificates', urgent: false, available24h: false },
     ],
   }
-  // 19 ministries and offices, then 23 programs, so page 2 holds both types.
-  // Names are in order, ministries then programs; page 2 ends with the last office and the first program.
+  // 22 ministries and offices, then 23 programs, so page 3 holds both types.
+  // Names are in order, ministries then programs; page 3 has the last two offices and the first program.
   const PAGING = {
     query: 'e',
-    ministries: 19,
-    total: 42,
+    ministries: 22,
+    total: 45,
     firstCard: {
       1: 'Ministry of Agriculture',
       2: 'Ministry of Health',
-      3: 'Crime Victim Assistance Program',
+      3: 'ZZ Test Ministry (vacant)',
     } as Record<number, string>,
     boundary: ['ZZ Test Office', 'Burn registration line'],
   }
+  const boundaryPage = Math.floor(PAGING.ministries / PAGE_SIZE) + 1
+  const boundaryIndex = PAGING.ministries % PAGE_SIZE
   const totalPages = Math.ceil(PAGING.total / PAGE_SIZE)
   const lastPageCards = PAGING.total - (totalPages - 1) * PAGE_SIZE
   const firstPageCards = Math.min(PAGING.total, PAGE_SIZE)
@@ -208,9 +210,8 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(sectionsOn(n))
       const names = await cardNames()
       expect(names[0]).toBe(PAGING.firstCard[n])
-      if (n === 2) {
-        const last = PAGING.ministries - PAGE_SIZE
-        expect(names.slice(last - 1, last + 1)).toEqual(PAGING.boundary)
+      if (n === boundaryPage) {
+        expect(names.slice(boundaryIndex - 1, boundaryIndex + 1)).toEqual(PAGING.boundary)
       }
       return names
     }
@@ -241,10 +242,24 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
     const SHOWN = {
       query: 'zz test',
       names: [
+        'ZZ Test Ministry (acting)',
+        'ZZ Test Ministry (vacant)',
         'ZZ Test Office',
         'ZZ Test program (public, non-public unit)',
         'ZZ Test program (three-level unit tree)',
       ],
+      // Generated seed people, by full name. The acting ministry shows its acting minister and deputy;
+      // the vacant one shows its current minister and no deputy, not the associate deputy after the vacancy.
+      acting: {
+        name: 'ZZ Test Ministry (acting)',
+        shown: ['Linden Example', 'Linden Testperson'],
+        notShown: ['Jules Placeholder'],
+      },
+      vacant: {
+        name: 'ZZ Test Ministry (vacant)',
+        minister: 'Minister: Delaney Specimen',
+        notShown: ['Linden Demo', 'Avery Notreal', 'Kai Fictional', 'Corin Placeholder'],
+      },
     }
     const HIDDEN = [
       'ZZ Test program (not public)',
@@ -262,6 +277,13 @@ test.describe('Splash page with the seed', { tag: '@seeded' }, () => {
     await expect(page.getByText(`${SHOWN.names.length} results`)).toBeVisible()
     const cards = page.getByRole('article')
     await expect(cards.getByRole('heading')).toHaveText(SHOWN.names)
+    const acting = page.getByRole('article', { name: SHOWN.acting.name })
+    for (const name of SHOWN.acting.shown) await expect(acting).toContainText(name)
+    for (const name of SHOWN.acting.notShown) await expect(acting).not.toContainText(name)
+    const vacant = page.getByRole('article', { name: SHOWN.vacant.name })
+    await expect(vacant).toContainText(SHOWN.vacant.minister)
+    await expect(vacant).not.toContainText(/deputy:/i)
+    for (const name of SHOWN.vacant.notShown) await expect(vacant).not.toContainText(name)
     for (const name of HIDDEN) {
       await expect(cards.getByRole('heading', { name, exact: true })).toHaveCount(0)
     }

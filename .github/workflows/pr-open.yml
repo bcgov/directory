@@ -33,6 +33,31 @@ jobs:
           echo "slot=${slot}" >> "$GITHUB_OUTPUT"
           echo "PR ${PR} -> redirect-URI slot ${slot}"
 
+  # Docs-only PRs skip the preview and tests; any other change deploys, so nothing the preview runs from goes untested
+  changes:
+    name: Changes
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR's merge commit and its parents: HEAD^1 is the base, so the diff is what would merge
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        run: |
+          git rev-parse --verify --quiet HEAD^2 > /dev/null || { echo "::error::HEAD is not the PR's merge commit"; exit 1; }
+          all=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          other=$(git diff --no-renames --name-only HEAD^1 HEAD -- . ':(exclude)*.md' ':(exclude)docs/' ':(exclude)LICENSE')
+          if [ -n "${all}" ] && [ -z "${other}" ]; then docs_only=true; else docs_only=false; fi
+          echo "docs_only=${docs_only}" >> "$GITHUB_OUTPUT"
+          echo "docs_only=${docs_only}; changed files that are not docs:"
+          echo "${other:-(none)}"
+
   # https://github.com/bcgov/action-builder-ghcr
   builds:
     name: Builds
@@ -73,9 +98,10 @@ jobs:
 
   deploys:
     name: Deploys (${{ github.event.number }})
-    # Drafts skip the preview; marking one ready for review deploys it
-    if: ${{ !github.event.pull_request.draft }}
-    needs: [builds, vars]
+    # Drafts and docs-only PRs skip the preview; marking a draft ready for review deploys it.
+    # No triggers: every other change deploys, so PR Results can't pass on an unexpected skip.
+    if: ${{ !github.event.pull_request.draft && needs.changes.outputs.docs_only != 'true' }}
+    needs: [builds, vars, changes]
     uses: ./.github/workflows/reusable-deploy.yml
     secrets:
       db_password: ${{ secrets.db_password }}
@@ -86,11 +112,9 @@ jobs:
       tag: ${{ github.event.pull_request.head.sha }}
       slot: ${{ needs.vars.outputs.slot }}
       seed: true
-      triggers: ('backend/', 'frontend/', 'shared/', 'migrations/', 'common/', '.github/workflows/pr-open.yml')
 
   tests:
     name: Tests
-    if: needs.deploys.outputs.triggered == 'true'
     needs: [deploys, vars]
     uses: ./.github/workflows/reusable-tests.yml
     with:
@@ -100,7 +124,6 @@ jobs:
   comment:
     name: Deployment Links
     needs: [deploys, vars]
-    if: needs.deploys.outputs.triggered == 'true'
     runs-on: ubuntu-26.04
     permissions:
       pull-requests: write
@@ -188,7 +211,7 @@ jobs:
   # ==========================================================================
   results:
     name: PR Results
-    needs: [vars, builds, deploys, tests, comment, indexing]
+    needs: [vars, changes, builds, deploys, tests, comment, indexing]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

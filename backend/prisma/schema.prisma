@@ -302,7 +302,8 @@ model Person {
   createdAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  appointments Appointment[]
+  appointments  Appointment[]
+  viewedInAudit RequestAudit[]
 
   @@index([endDate])
   @@map("person")
@@ -373,5 +374,187 @@ model OfficeContactMethod {
 
   @@unique([officeId, displayOrder])
   @@map("office_contact_method")
+  @@schema("directory")
+}
+
+// Audit of signed-in requests and per-session lookup limits (V1.4.0, ADR 0021).
+// The access module writes these with raw SQL (atomic counters and upserts);
+// the models are here for reads and so Prisma knows the schema.
+
+model UserType {
+  code        String   @id
+  description String
+  createdAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  directoryUsers DirectoryUser[]
+  requestAudits  RequestAudit[]
+
+  @@map("user_type")
+  @@schema("directory")
+}
+
+model AuditAction {
+  code                 String   @id
+  description          String
+  countsAsLookup       Boolean  @default(false) @map("counts_as_lookup")
+  countsAsPublicLookup Boolean  @default(false) @map("counts_as_public_lookup")
+  createdAt            DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requestAudits RequestAudit[]
+
+  @@map("audit_action")
+  @@schema("directory")
+}
+
+model AccessOutcome {
+  code        String   @id
+  description String
+  createdAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requestAudits RequestAudit[]
+
+  @@map("access_outcome")
+  @@schema("directory")
+}
+
+model AccessThreshold {
+  code        String   @id
+  description String
+  createdAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  events AccessThresholdEvent[]
+
+  @@map("access_threshold")
+  @@schema("directory")
+}
+
+model DirectoryUser {
+  id             Int      @id @default(autoincrement())
+  publicId       String   @unique @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  userTypeCode   String   @map("user_type_code")
+  userIdentifier String   @map("user_identifier")
+  firstSeenAt    DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt     DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("last_seen_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  userType        UserType               @relation(fields: [userTypeCode], references: [code])
+  sessions        UserSession[]
+  requestAudits   RequestAudit[]
+  thresholdEvents AccessThresholdEvent[]
+
+  @@unique([userTypeCode, userIdentifier], map: "directory_user_identity_key")
+  @@map("directory_user")
+  @@schema("directory")
+}
+
+model UserSession {
+  id              BigInt    @id @default(autoincrement())
+  directoryUserId Int       @map("directory_user_id")
+  ssoSessionId    String    @map("sso_session_id")
+  startedAt       DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("started_at") @db.Timestamptz(6)
+  lastRequestAt   DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("last_request_at") @db.Timestamptz(6)
+  lookupCount     Int       @default(0) @map("lookup_count")
+  lookupLimit     Int       @map("lookup_limit")
+  limitReachedAt  DateTime? @map("limit_reached_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  directoryUser   DirectoryUser          @relation(fields: [directoryUserId], references: [id])
+  requestAudits   RequestAudit[]
+  thresholdEvents AccessThresholdEvent[]
+
+  @@unique([directoryUserId, ssoSessionId], map: "user_session_key")
+  @@map("user_session")
+  @@schema("directory")
+}
+
+/// A public browser session, identified by an API-issued signed cookie (ADR 0022).
+model PublicSession {
+  id             BigInt    @id @default(autoincrement())
+  sessionKey     String    @unique(map: "public_session_key") @map("session_key")
+  clientHash     String    @map("client_hash")
+  startedAt      DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("started_at") @db.Timestamptz(6)
+  lastRequestAt  DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("last_request_at") @db.Timestamptz(6)
+  lookupCount    Int       @default(0) @map("lookup_count")
+  lookupLimit    Int       @map("lookup_limit")
+  limitReachedAt DateTime? @map("limit_reached_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requestAudits RequestAudit[]
+
+  @@index([clientHash, startedAt], map: "public_session_client_idx")
+  @@map("public_session")
+  @@schema("directory")
+}
+
+/// Per-client counters in fixed hourly windows (ADR 0022).
+model PublicClientQuota {
+  clientHash      String   @map("client_hash")
+  windowStart     DateTime @map("window_start") @db.Timestamptz(6)
+  sessionsStarted Int      @default(0) @map("sessions_started")
+  requests        Int      @default(0)
+
+  @@id([clientHash, windowStart])
+  @@index([windowStart], map: "public_client_quota_window_idx")
+  @@map("public_client_quota")
+  @@schema("directory")
+}
+
+model RequestAudit {
+  id                BigInt   @id @default(autoincrement())
+  requestId         String   @unique @map("request_id") @db.Uuid
+  occurredAt        DateTime @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("occurred_at") @db.Timestamptz(6)
+  userTypeCode      String   @map("user_type_code")
+  directoryUserId   Int?     @map("directory_user_id")
+  userSessionId     BigInt?  @map("user_session_id")
+  publicSessionId   BigInt?  @map("public_session_id")
+  auditActionCode   String   @map("audit_action_code")
+  accessOutcomeCode String   @map("access_outcome_code")
+  httpMethod        String   @map("http_method")
+  route             String
+  statusCode        Int      @map("status_code") @db.SmallInt
+  subjectPersonId   Int?     @map("subject_person_id")
+  resultCount       Int?     @map("result_count")
+
+  userType        UserType               @relation(fields: [userTypeCode], references: [code])
+  directoryUser   DirectoryUser?         @relation(fields: [directoryUserId], references: [id])
+  userSession     UserSession?           @relation(fields: [userSessionId], references: [id])
+  publicSession   PublicSession?         @relation(fields: [publicSessionId], references: [id])
+  auditAction     AuditAction            @relation(fields: [auditActionCode], references: [code])
+  accessOutcome   AccessOutcome          @relation(fields: [accessOutcomeCode], references: [code])
+  subjectPerson   Person?                @relation(fields: [subjectPersonId], references: [id])
+  thresholdEvents AccessThresholdEvent[]
+
+  @@index([directoryUserId, occurredAt], map: "request_audit_user_time_idx")
+  @@index([userSessionId], map: "request_audit_session_idx")
+  @@index([occurredAt], map: "request_audit_occurred_at_idx")
+  @@map("request_audit")
+  @@schema("directory")
+}
+
+model AccessThresholdEvent {
+  id                  BigInt    @id @default(autoincrement())
+  occurredAt          DateTime  @default(dbgenerated("CURRENT_TIMESTAMP(3)")) @map("occurred_at") @db.Timestamptz(6)
+  directoryUserId     Int       @map("directory_user_id")
+  userSessionId       BigInt?   @map("user_session_id")
+  requestAuditId      BigInt    @map("request_audit_id")
+  accessThresholdCode String    @map("access_threshold_code")
+  threshold           Int
+  observedCount       Int       @map("observed_count")
+  alertedAt           DateTime? @map("alerted_at") @db.Timestamptz(6)
+
+  directoryUser   DirectoryUser   @relation(fields: [directoryUserId], references: [id])
+  userSession     UserSession?    @relation(fields: [userSessionId], references: [id])
+  requestAudit    RequestAudit    @relation(fields: [requestAuditId], references: [id])
+  accessThreshold AccessThreshold @relation(fields: [accessThresholdCode], references: [code])
+
+  @@index([directoryUserId, occurredAt], map: "access_threshold_event_user_idx")
+  @@map("access_threshold_event")
   @@schema("directory")
 }

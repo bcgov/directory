@@ -16,7 +16,11 @@ export async function bootstrap() {
   })
   app.use(helmet())
   // The SPA calls the API through Caddy on the same origin, so no CORS.
-  app.set('trust proxy', 1)
+  // Trust X-Forwarded-For hops from private addresses only (Caddy, the OpenShift
+  // router), so request.ip is the browser's address: public limits are per
+  // address (ADR 0022). A client can't spoof it: the router appends the real
+  // peer, and Express reads from the right, stopping at the first public address.
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal')
   app.use(metricsMiddleware)
   app.enableShutdownHooks()
   app.setGlobalPrefix('api')

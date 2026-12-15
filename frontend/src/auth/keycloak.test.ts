@@ -6,6 +6,8 @@ import {
   needsRenewal,
   RENEW_WHEN_SECONDS_LEFT,
   siteminderLogoffUrl,
+  STORED_TOKEN_MIN_SECONDS,
+  storedAccessToken,
 } from './keycloak'
 import { sessionUserFrom } from './sessionUser'
 
@@ -24,6 +26,19 @@ describe('needsRenewal', () => {
   })
 })
 
+describe('storedAccessToken', () => {
+  it('returns the token while it has time left, without renewing', () => {
+    expect(storedAccessToken(user(STORED_TOKEN_MIN_SECONDS + 1, false))).toBe('t')
+  })
+
+  it('returns nothing when nearly expired, expired, unknown or signed out', () => {
+    expect(storedAccessToken(user(STORED_TOKEN_MIN_SECONDS, false))).toBeUndefined()
+    expect(storedAccessToken(user(100, true))).toBeUndefined()
+    expect(storedAccessToken(user(undefined, false))).toBeUndefined()
+    expect(storedAccessToken(null)).toBeUndefined()
+  })
+})
+
 describe('ensureFreshUser', () => {
   it('returns null without renewing when nobody is signed in', async () => {
     const signinSilent = vi.fn()
@@ -33,7 +48,7 @@ describe('ensureFreshUser', () => {
 
   it('renews only a nearly expired token', async () => {
     const fresh = user(300)
-    const signinSilent = vi.fn(async () => fresh)
+    const signinSilent = vi.fn(() => Promise.resolve(fresh))
     await expect(ensureFreshUser({ getUser: async () => fresh, signinSilent })).resolves.toBe(fresh)
     expect(signinSilent).not.toHaveBeenCalled()
     await expect(ensureFreshUser({ getUser: async () => user(10), signinSilent })).resolves.toBe(

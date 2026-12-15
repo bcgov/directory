@@ -6,3 +6,9 @@
 *.jpeg binary
 *.gif binary
 *.png binary
+
+# Marked generated so GitHub collapses them in PR diffs; expand them when they
+# change unexpectedly.
+package-lock.json linguist-generated=true
+frontend/src/routeTree.gen.ts linguist-generated=true
+migrations/seed/*.sql linguist-generated=true

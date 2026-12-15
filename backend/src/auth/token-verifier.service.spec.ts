@@ -44,13 +44,31 @@ describe('TokenVerifierService', () => {
     azp: config.clientId,
     identity_provider: 'bcgovidir',
     display_name: 'Jane Doe',
+    // Keycloak 26.5+ format: 24 base64 characters, not a UUID
+    sid: 'b3JkLXNlc3Npb24taWQtMDE',
   }
 
-  it('returns the session user for a valid token', async () => {
+  it('returns the session user and SSO session for a valid token', async () => {
     await expect(verifier.verify(await sign(idirClaims))).resolves.toMatchObject({
-      userId: 'guid@bcgovidir',
-      identityProvider: 'IDIR',
+      user: { userId: 'guid@bcgovidir', identityProvider: 'IDIR' },
+      ssoSessionId: 'b3JkLXNlc3Npb24taWQtMDE',
     })
+  })
+
+  it('accepts a UUID session id from Keycloak before 26.5', async () => {
+    const sid = '0b6f3c2e-8f1a-4d2b-9c3e-5a6b7c8d9e0f'
+    await expect(verifier.verify(await sign({ ...idirClaims, sid }))).resolves.toMatchObject({
+      ssoSessionId: sid,
+    })
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['empty', '  '],
+    ['not a string', 42],
+  ])('rejects a token whose session id is %s', async (_case, sid) => {
+    const token = await sign({ ...idirClaims, sid })
+    await expect(verifier.verify(token)).rejects.toThrow('no session id')
   })
 
   it('rejects a token from another issuer', async () => {

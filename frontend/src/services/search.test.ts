@@ -1,8 +1,11 @@
 import { ApiContractError } from '@directory/shared'
 import { searchDirectory } from './search'
 
-const getFreshAccessToken = vi.hoisted(() => vi.fn(async () => 'signed-in-token'))
-vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken }))
+const getFreshAccessToken = vi.hoisted(() => vi.fn(() => Promise.resolve('renewed-token')))
+const getStoredAccessToken = vi.hoisted(() =>
+  vi.fn((): Promise<string | undefined> => Promise.resolve('stored-token')),
+)
+vi.mock('@/auth/keycloak', () => ({ getFreshAccessToken, getStoredAccessToken }))
 
 const fetchMock = vi.fn<typeof fetch>()
 const json = (body: unknown, status = 200) =>
@@ -64,9 +67,17 @@ describe('searchDirectory', () => {
     ])
   })
 
-  it('sends no token and starts no renewal, even when signed in', async () => {
+  it('sends the stored token when signed in, and starts no renewal', async () => {
     await searchDirectory({ q: 'fire', page: 1 })
     expect(getFreshAccessToken).not.toHaveBeenCalled()
+    expect(new Headers(fetchMock.mock.calls[0]![1]?.headers).get('Authorization')).toBe(
+      'Bearer stored-token',
+    )
+  })
+
+  it('sends no token when there is no usable stored token', async () => {
+    getStoredAccessToken.mockResolvedValueOnce(undefined)
+    await searchDirectory({ q: 'fire', page: 1 })
     expect(new Headers(fetchMock.mock.calls[0]![1]?.headers).has('Authorization')).toBe(false)
   })
 

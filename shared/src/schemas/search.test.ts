@@ -86,7 +86,8 @@ describe('searchResultSchema', () => {
   })
 
   it('rejects an item with no type', () => {
-    const { type: _type, ...untyped } = program
+    const untyped: Partial<typeof program> = { ...program }
+    delete untyped.type
     expect(searchResultSchema.safeParse(untyped).success).toBe(false)
   })
 
@@ -111,13 +112,7 @@ describe('searchResultSchema', () => {
       deputy: { ...ministry.deputy, publicId: ministry.publicId },
     })
     expect(parsed).toEqual(ministry)
-    expect(Object.keys(parsed as object).sort()).toEqual([
-      'deputy',
-      'leader',
-      'name',
-      'publicId',
-      'type',
-    ])
+    expect(Object.keys(parsed).sort()).toEqual(['deputy', 'leader', 'name', 'publicId', 'type'])
   })
 
   it.each(['premier', 'minister'] as const)('accepts the %s role', (role) => {
@@ -136,12 +131,15 @@ describe('searchResultSchema', () => {
   })
 
   it('reads a ministry from a backend that predates the leader and deputy as null', () => {
-    const { leader: _leader, deputy: _deputy, ...previous } = ministry
+    const previous: Partial<typeof ministry> = { ...ministry }
+    delete previous.leader
+    delete previous.deputy
     expect(searchResultSchema.parse(previous)).toEqual({ ...previous, leader: null, deputy: null })
   })
 
   it('rejects a leader with no name', () => {
-    const { name: _name, ...nameless } = ministry.leader
+    const nameless: Partial<typeof ministry.leader> = { ...ministry.leader }
+    delete nameless.name
     expect(searchResultSchema.safeParse({ ...ministry, leader: nameless }).success).toBe(false)
   })
 
@@ -150,7 +148,8 @@ describe('searchResultSchema', () => {
   })
 
   it('rejects a ministry with no name', () => {
-    const { name: _name, ...nameless } = ministry
+    const nameless: Partial<typeof ministry> = { ...ministry }
+    delete nameless.name
     expect(searchResultSchema.safeParse(nameless).success).toBe(false)
   })
 })

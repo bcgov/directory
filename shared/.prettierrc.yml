@@ -1,0 +1,10 @@
+# Prettier configuration for the shared package: the same as the backend's
+singleQuote: true
+tabWidth: 2
+useTabs: false
+trailingComma: 'all'
+semi: false
+proseWrap: 'always'
+endOfLine: 'lf'
+printWidth: 100
+arrowParens: 'always'

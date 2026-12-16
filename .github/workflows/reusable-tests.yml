@@ -68,7 +68,7 @@ jobs:
         run: |
           cd common/tests/integration
           npm ci
-          node src/main.js
+          npm test
 
   e2e-tests:
     name: E2E

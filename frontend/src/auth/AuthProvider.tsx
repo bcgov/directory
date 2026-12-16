@@ -34,11 +34,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       try {
         const restored = await ensureFreshUser(getUserManager())
         if (!cancelled) applyUser(restored)
-      } catch (error) {
-        console.warn('[AuthProvider] could not restore the session:', error)
-        await Promise.resolve()
-          .then(() => getUserManager().removeUser())
-          .catch(() => undefined)
+      } catch {
+        // Logs are fixed text, never the error: a refused renewal carries the refresh token.
+        console.warn('[AuthProvider] could not restore the session.')
+        try {
+          await getUserManager().removeUser()
+        } catch {
+          // Removal is best effort: this tab shows signed out either way.
+        }
         if (!cancelled) applyUser(null)
       } finally {
         if (!cancelled) setIsLoading(false)
@@ -51,24 +54,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [applyUser])
 
   const login = useCallback((provider: LoginProvider) => {
-    void getUserManager().signinRedirect({ extraQueryParams: { kc_idp_hint: idpHint(provider) } })
+    const redirect = async () => {
+      try {
+        await getUserManager().signinRedirect({
+          extraQueryParams: { kc_idp_hint: idpHint(provider) },
+        })
+      } catch {
+        console.error('[AuthProvider] sign-in redirect failed.')
+      }
+    }
+    void redirect()
   }, [])
 
   /**
-   * Always finishes: if the end-session redirect cannot be built, this tab's
-   * tokens are dropped and the browser goes home anyway. React state is left
-   * alone before the redirect so the home page does not flash in between.
+   * Never rejects. If the end-session redirect cannot be built, this tab is signed out locally
+   * and the browser goes home. Token removal is best effort: if it fails, a reload restores the
+   * session. React state is left alone before the redirect so the home page does not flash.
    */
   const logout = useCallback(async () => {
     try {
       await signOut()
-    } catch (error) {
-      console.error('[AuthProvider] sign-out redirect failed; clearing locally.', error)
-      await getUserManager()
-        .removeUser()
-        .catch(() => undefined)
+    } catch {
+      console.error('[AuthProvider] sign-out redirect failed; clearing locally.')
+      try {
+        await getUserManager().removeUser()
+      } catch {
+        // Best effort, as in restore.
+      }
       applyUser(null)
-      window.location.assign('/')
+      try {
+        window.location.assign('/')
+      } catch {
+        // Nothing left to try; this tab already shows signed out.
+      }
     }
   }, [applyUser])
 
@@ -77,9 +95,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const attempt = (async () => {
       try {
         return applyUser(await ensureFreshUser(getUserManager()))
-      } catch (error) {
+      } catch {
         // The refresh token is gone or was refused: the session is over.
-        console.warn('[AuthProvider] session expired; signing out.', error)
+        console.warn('[AuthProvider] session expired; signing out.')
         void logout()
         return undefined
       } finally {

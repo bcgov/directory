@@ -2,6 +2,7 @@ import type { User } from 'oidc-client-ts'
 import {
   chainedLogoutUrl,
   ensureFreshUser,
+  forceRenew,
   idpHint,
   needsRenewal,
   RENEW_WHEN_SECONDS_LEFT,
@@ -55,6 +56,36 @@ describe('ensureFreshUser', () => {
       fresh,
     )
     expect(signinSilent).toHaveBeenCalledOnce()
+  })
+})
+
+describe('ensureFreshUser failures', () => {
+  it('rejects when the renewal fails', async () => {
+    const signinSilent = vi.fn(() => Promise.reject(new Error('refresh refused')))
+    await expect(ensureFreshUser({ getUser: async () => user(10), signinSilent })).rejects.toThrow(
+      'refresh refused',
+    )
+  })
+
+  it('rejects when the stored user cannot be read', async () => {
+    const signinSilent = vi.fn()
+    const getUser = vi.fn(() => Promise.reject(new Error('storage blocked')))
+    await expect(ensureFreshUser({ getUser, signinSilent })).rejects.toThrow('storage blocked')
+    expect(signinSilent).not.toHaveBeenCalled()
+  })
+})
+
+describe('forceRenew', () => {
+  it('renews whatever time the token has left', async () => {
+    const renewed = user(3000)
+    const signinSilent = vi.fn(() => Promise.resolve(renewed))
+    await expect(forceRenew({ signinSilent })).resolves.toBe(renewed)
+    expect(signinSilent).toHaveBeenCalledOnce()
+  })
+
+  it('rejects when the renewal fails', async () => {
+    const signinSilent = vi.fn(() => Promise.reject(new Error('refresh refused')))
+    await expect(forceRenew({ signinSilent })).rejects.toThrow('refresh refused')
   })
 })
 

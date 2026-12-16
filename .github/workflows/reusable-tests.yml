@@ -68,8 +68,7 @@ jobs:
         run: |
           cd common/tests/integration
           npm ci
-          npm run typecheck
-          node src/main.ts
+          npm test
 
   e2e-tests:
     name: E2E

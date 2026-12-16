@@ -296,6 +296,10 @@ describe('App (e2e)', () => {
         publicId: ministryId,
         name: 'Forests',
         group: { key: 'ministry', name: 'Ministry' },
+        positions: [],
+        generalEnquiries: null,
+        mediaEnquiries: null,
+        programs: [],
       })
     })
 

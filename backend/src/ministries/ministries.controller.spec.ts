@@ -49,7 +49,7 @@ describe('ministries endpoints', () => {
     list.mockReset()
     findOne.mockReset()
     list.mockResolvedValue({ ministries: [row], leadership: entries })
-    findOne.mockResolvedValue(row)
+    findOne.mockResolvedValue({ ministry: row, positions: [], offices: [], programs: [] })
   })
 
   describe('GET /api/v1/ministries', () => {
@@ -75,6 +75,10 @@ describe('ministries endpoints', () => {
         publicId,
         name: 'Forests',
         group: { key: 'ministry', name: 'Ministry' },
+        positions: [],
+        generalEnquiries: null,
+        mediaEnquiries: null,
+        programs: [],
       })
       expect(findOne).toHaveBeenCalledWith({ publicId })
     })
@@ -100,6 +104,55 @@ describe('ministries responses', () => {
   const publicId = '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21'
   const group = { key: 'ministry', name: 'Ministry' }
   const leaky = { id: 7, organizationTypeCode: 'M' }
+  const office = (extra = {}) => ({
+    mail: {
+      address1: '1 ZZ Test Street',
+      address2: null,
+      city: 'Victoria',
+      province: 'BC',
+      postalCode: 'V8W 0A1',
+      id: 8,
+      ...extra,
+    },
+    contactMethods: [
+      { label: 'Phone', value: '250-555-0110', id: 9, contactMethodTypeCode: 'phone' },
+    ],
+    id: 10,
+    endDate: '2099-01-01T00:00:00Z',
+  })
+  const fullPage = {
+    publicId,
+    name: 'Forests',
+    group,
+    ...leaky,
+    positions: [
+      {
+        role: 'minister',
+        title: 'ZZ Test Minister',
+        // A service that let a second holder through would still be stripped here.
+        holder: { name: 'Linden Example', acting: true, personPublicId: publicId, id: 11 },
+        holders: [{ name: 'Jules Placeholder', acting: false }],
+        positionTypeCode: 'minister',
+        effectiveDate: '2026-11-20T00:00:00Z',
+        office: office(),
+        id: 12,
+      },
+    ],
+    generalEnquiries: office(),
+    mediaEnquiries: null,
+    programs: [
+      {
+        publicId,
+        name: 'Report a wildfire',
+        urgent: true,
+        available24h: true,
+        description: 'Call 9-1-1 first.',
+        contactMethods: [{ label: 'Phone', value: '1-800-555-0100', id: 13 }],
+        organizationName: 'Forests',
+        id: 14,
+      },
+    ],
+  }
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -115,7 +168,7 @@ describe('ministries responses', () => {
           Promise.resolve({
             groups: [{ group, ministries: [{ publicId, name: 'Forests', ...leaky }] }],
           }),
-        findOne: () => Promise.resolve({ publicId, name: 'Forests', group, ...leaky }),
+        findOne: () => Promise.resolve(fullPage),
       })
       .overrideProvider(PrismaService)
       .useValue({})
@@ -140,10 +193,47 @@ describe('ministries responses', () => {
     })
   })
 
-  it('strips a field outside the schema from the page', async () => {
+  it('strips a field outside the schema from every level of the page', async () => {
     const response = await request(app.getHttpServer())
       .get(`/api/v1/ministries/${publicId}`)
       .expect(200)
-    expect(response.body).toEqual({ publicId, name: 'Forests', group })
+    const contact = {
+      mail: {
+        address1: '1 ZZ Test Street',
+        address2: null,
+        city: 'Victoria',
+        province: 'BC',
+        postalCode: 'V8W 0A1',
+      },
+      contactMethods: [{ label: 'Phone', value: '250-555-0110' }],
+    }
+    expect(response.body).toEqual({
+      publicId,
+      name: 'Forests',
+      group,
+      positions: [
+        {
+          role: 'minister',
+          title: 'ZZ Test Minister',
+          holder: { name: 'Linden Example', acting: true },
+          office: contact,
+        },
+      ],
+      generalEnquiries: contact,
+      mediaEnquiries: null,
+      programs: [
+        {
+          publicId,
+          name: 'Report a wildfire',
+          urgent: true,
+          available24h: true,
+          description: 'Call 9-1-1 first.',
+          contactMethods: [{ label: 'Phone', value: '1-800-555-0100' }],
+        },
+      ],
+    })
+    expect(JSON.stringify(response.body)).not.toMatch(
+      /Jules|personPublicId|positionTypeCode|effectiveDate|endDate|organizationName|"(id|holders)"/,
+    )
   })
 })

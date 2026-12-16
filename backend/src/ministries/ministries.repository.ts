@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import type { Prisma } from '../../generated/prisma/client.js'
-import { active, contains } from '../common/repository-filters'
+import { active, contains, isCurrent } from '../common/repository-filters'
 
 export type MinistryRow = { publicId: string; name: string }
 
@@ -15,7 +15,7 @@ export type LeaderRole = 'premier' | 'minister'
 export type MinistryLeadership = {
   /** The first premier position if the organization has an active one, otherwise its first minister position; null with neither. */
   leader: { role: LeaderRole; holders: LeadershipHolder[] } | null
-  /** Current holders of its first deputy minister position. */
+  /** The holder shown for its first deputy minister position: none, or one. */
   deputy: LeadershipHolder[]
 }
 
@@ -66,16 +66,38 @@ export type PageTypeCode = (typeof PAGE_TYPE_CODES)[number]
 export const GENERAL_ENQUIRIES_OFFICE = 'General enquiries'
 export const MEDIA_ENQUIRIES_OFFICE = 'Media enquiries'
 
-/** Acting first, so the holder shown is the acting one while there is one. */
-const currentHolders = (now: Date) =>
+/**
+ * The one appointment that decides who holds a position: current, acting first, then id. The
+ * person is not filtered here: a person who has ended must not hand the position to the next
+ * appointment (see `shownHolder`).
+ */
+const decidingAppointment = (now: Date) =>
   ({
-    where: { AND: [active(now), { person: active(now) }] },
+    where: { AND: [active(now)] },
     orderBy: [{ isActing: 'desc' }, { id: 'asc' }],
+    take: 1,
     select: {
       isActing: true,
-      person: { select: { givenName: true, surname: true } },
+      person: {
+        select: { givenName: true, surname: true, effectiveDate: true, endDate: true },
+      },
     },
   }) satisfies Prisma.Position$appointmentsArgs
+
+type DecidingAppointment = {
+  isActing: boolean
+  person: { givenName: string; surname: string; effectiveDate: Date; endDate: Date | null }
+}
+
+/** The holder to show, or null when the position is vacant. Never falls back to another appointment. */
+const shownHolder = ([appointment]: DecidingAppointment[], now: Date): LeadershipHolder | null =>
+  appointment && isCurrent(appointment.person, now)
+    ? {
+        givenName: appointment.person.givenName,
+        surname: appointment.person.surname,
+        isActing: appointment.isActing,
+      }
+    : null
 
 const OFFICE_CONTACT = {
   mailAddress1: true,
@@ -177,7 +199,7 @@ export class MinistriesRepository {
       select: {
         positionTypeCode: true,
         organization: { select: { publicId: true } },
-        appointments: currentHolders(now),
+        appointments: decidingAppointment(now),
       },
     })
 
@@ -186,14 +208,8 @@ export class MinistriesRepository {
     for (const position of positions) {
       const key = `${position.organization.publicId}:${position.positionTypeCode}`
       if (firstPositions.has(key)) continue
-      firstPositions.set(
-        key,
-        position.appointments.map(({ isActing, person }) => ({
-          givenName: person.givenName,
-          surname: person.surname,
-          isActing,
-        })),
-      )
+      const holder = shownHolder(position.appointments, now)
+      firstPositions.set(key, holder ? [holder] : [])
     }
 
     for (const [id, entry] of leadership) {
@@ -206,7 +222,7 @@ export class MinistriesRepository {
     return leadership
   }
 
-  /** Positions in display order. A position with no current holder is not returned. */
+  /** Positions in display order. A position with no shown holder, as for a card, is not returned. */
   async findPagePositions(
     db: Prisma.TransactionClient,
     { organizationPublicId, now }: PagePositionsArgs,
@@ -216,13 +232,13 @@ export class MinistriesRepository {
         positionTypeCode: { in: [...PAGE_TYPE_CODES] },
         organization: { ...whereActivePublic(undefined, now), publicId: organizationPublicId },
         AND: [active(now)],
-        appointments: { some: currentHolders(now).where },
+        appointments: { some: decidingAppointment(now).where },
       },
       orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
       select: {
         positionTypeCode: true,
         title: true,
-        appointments: { ...currentHolders(now), take: 1 },
+        appointments: decidingAppointment(now),
         offices: {
           where: { AND: [active(now)] },
           orderBy: [{ effectiveDate: 'desc' }, { id: 'asc' }],
@@ -233,18 +249,13 @@ export class MinistriesRepository {
     })
 
     return positions.flatMap(({ positionTypeCode, title, appointments, offices }) => {
-      const [appointment] = appointments
-      // The where clause leaves out a vacant position, so this only narrows the type.
-      if (!appointment) return []
+      const holder = shownHolder(appointments, now)
+      if (!holder) return []
       return {
         // The where clause admits only these codes.
         positionTypeCode: positionTypeCode as PageTypeCode,
         title,
-        holder: {
-          givenName: appointment.person.givenName,
-          surname: appointment.person.surname,
-          isActing: appointment.isActing,
-        },
+        holder,
         office: offices[0] ?? null,
       }
     })

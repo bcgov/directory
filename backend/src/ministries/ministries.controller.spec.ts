@@ -237,3 +237,87 @@ describe('ministries responses', () => {
     )
   })
 })
+
+// The real repositories and service over a stub database, so the rule that decides who is shown
+// is tested through the HTTP layer: an acting appointment whose person has ended makes the
+// position vacant, and the substantive holder's name never reaches the response.
+describe('ministries responses when the acting person has ended', () => {
+  let app: INestApplication<App>
+  const publicId = '9a1d4e60-2b7c-4f35-8c1e-0d6b3a5f7e21'
+  const person = (givenName: string, endDate: Date | null) => ({
+    givenName,
+    surname: 'Example',
+    effectiveDate: new Date('2020-01-01T00:00:00Z'),
+    endDate,
+  })
+  // The database returns the deciding (acting) appointment first.
+  const appointments = [
+    { isActing: true, person: person('Linden', new Date('2026-01-01T00:00:00Z')) },
+    { isActing: false, person: person('Jules', null) },
+  ]
+  const ministry = {
+    publicId,
+    name: 'Forests',
+    organizationType: { code: 'M', description: 'Ministry' },
+  }
+  const db = {
+    organization: {
+      findFirst: () => Promise.resolve(ministry),
+      findMany: () => Promise.resolve([ministry]),
+    },
+    position: {
+      findMany: () =>
+        Promise.resolve(
+          ['minister', 'deputy_minister'].map((positionTypeCode) => ({
+            positionTypeCode,
+            title: `Title of ${positionTypeCode}`,
+            organization: { publicId },
+            appointments,
+            offices: [],
+          })),
+        ),
+    },
+    office: { findMany: () => Promise.resolve([]) },
+    program: { findMany: () => Promise.resolve([]) },
+  }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [MinistriesModule],
+      providers: [
+        { provide: APP_INTERCEPTOR, useClass: ZodResponseInterceptor },
+        { provide: APP_FILTER, useClass: NotFoundFilter },
+      ],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({ $transaction: (work: (client: typeof db) => unknown) => work(db) })
+      .compile()
+    app = moduleRef.createNestApplication()
+    app.setGlobalPrefix('api')
+    app.enableVersioning({ type: VersioningType.URI, prefix: 'v' })
+    await app.init()
+  })
+
+  afterAll(() => app.close())
+
+  it('leaves the position out of the ministry page, with no substantive name', async () => {
+    const response = await request(app.getHttpServer())
+      .get(`/api/v1/ministries/${publicId}`)
+      .expect(200)
+    expect(response.body).toMatchObject({ positions: [] })
+    expect(JSON.stringify(response.body)).not.toMatch(/Jules|Linden/)
+  })
+
+  it('gives the Browse card no leader and no deputy, with no substantive name', async () => {
+    const response = await request(app.getHttpServer()).get('/api/v1/ministries').expect(200)
+    expect(response.body).toEqual({
+      groups: [
+        {
+          group: { key: 'ministry', name: 'Ministry' },
+          ministries: [{ publicId, name: 'Forests', leader: null, deputy: null }],
+        },
+      ],
+    })
+    expect(JSON.stringify(response.body)).not.toMatch(/Jules|Linden/)
+  })
+})

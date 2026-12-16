@@ -167,7 +167,7 @@ describe('MinistriesRepository Browse and page reads', () => {
 })
 
 describe('MinistriesRepository.findLeadership', () => {
-  type Holder = { isActing?: boolean; given: string; surname?: string }
+  type Holder = { isActing?: boolean; given: string; surname?: string; ended?: boolean }
   const row = (
     organization: string,
     positionTypeCode: string,
@@ -175,9 +175,14 @@ describe('MinistriesRepository.findLeadership', () => {
   ): Record<string, unknown> => ({
     positionTypeCode,
     organization: { publicId: organization },
-    appointments: holders.map(({ isActing = false, given, surname = 'Sample' }) => ({
+    appointments: holders.map(({ isActing = false, given, surname = 'Sample', ended = false }) => ({
       isActing,
-      person: { givenName: given, surname },
+      person: {
+        givenName: given,
+        surname,
+        effectiveDate: new Date('2020-01-01T00:00:00Z'),
+        endDate: ended ? new Date('2026-01-01T00:00:00Z') : null,
+      },
     })),
   })
   const holder = (givenName: string, isActing = false, surname = 'Sample') => ({
@@ -201,7 +206,7 @@ describe('MinistriesRepository.findLeadership', () => {
     select: {
       positionTypeCode: boolean
       organization: unknown
-      appointments: { where: unknown; orderBy: unknown; select: unknown }
+      appointments: { where: unknown; orderBy: unknown; take: number; select: unknown }
     }
   }
   const query = ({ findMany }: ReturnType<typeof setupPositions>) =>
@@ -225,15 +230,16 @@ describe('MinistriesRepository.findLeadership', () => {
     expect(select.appointments.orderBy).toEqual([{ isActing: 'desc' }, { id: 'asc' }])
   })
 
-  it('takes only current appointments of current people', async () => {
+  it('takes the one current appointment that decides, acting first, without filtering the person', async () => {
     const setup = setupPositions()
     await find(setup)
-    expect(query(setup).select.appointments.where).toEqual({
-      AND: [activeFilter, { person: activeFilter }],
-    })
+    const { appointments } = query(setup).select
+    expect(appointments.where).toEqual({ AND: [activeFilter] })
+    expect(appointments.orderBy).toEqual([{ isActing: 'desc' }, { id: 'asc' }])
+    expect(appointments.take).toBe(1)
   })
 
-  it('selects only names, the acting flag and what groups the rows', async () => {
+  it('selects only names, the person dates that decide, the acting flag and what groups the rows', async () => {
     const setup = setupPositions()
     await find(setup)
     const { appointments, ...position } = query(setup).select
@@ -243,7 +249,7 @@ describe('MinistriesRepository.findLeadership', () => {
     })
     expect(appointments.select).toEqual({
       isActing: true,
-      person: { select: { givenName: true, surname: true } },
+      person: { select: { givenName: true, surname: true, effectiveDate: true, endDate: true } },
     })
   })
 
@@ -290,16 +296,53 @@ describe('MinistriesRepository.findLeadership', () => {
     expect(result.get('a')).toEqual({ leader: null, deputy: [] })
   })
 
-  it('returns an acting holder ahead of the substantive one, as ordered', async () => {
+  it('shows the acting holder the query put first, and only that holder', async () => {
     const result = await find(
       setupPositions([
         row('a', 'minister', [{ given: 'Acting', isActing: true }, { given: 'Substantive' }]),
       ]),
     )
-    expect(result.get('a')!.leader!.holders).toEqual([
-      holder('Acting', true),
-      holder('Substantive'),
-    ])
+    expect(result.get('a')!.leader!.holders).toEqual([holder('Acting', true)])
+  })
+
+  it('treats a position as vacant when the deciding appointment is the acting one and its person has ended', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'minister', [
+          { given: 'ActingEnded', isActing: true, ended: true },
+          { given: 'Substantive' },
+        ]),
+        row('a', 'deputy_minister', [
+          { given: 'ActingEnded', isActing: true, ended: true },
+          { given: 'SubstantiveDeputy' },
+        ]),
+      ]),
+    )
+    expect(result.get('a')).toEqual({
+      leader: { role: 'minister', holders: [] },
+      deputy: [],
+    })
+  })
+
+  it('does not fall through to a second position when the first one is vacant by an ended person', async () => {
+    const result = await find(
+      setupPositions([
+        row('a', 'premier', [{ given: 'Gone', ended: true }]),
+        row('a', 'premier', [{ given: 'Second' }]),
+        row('a', 'minister', [{ given: 'Minister' }]),
+        row('a', 'deputy_minister', [{ given: 'Gone', ended: true }]),
+        row('a', 'deputy_minister', [{ given: 'Associate' }]),
+      ]),
+    )
+    expect(result.get('a')).toEqual({
+      leader: { role: 'premier', holders: [] },
+      deputy: [],
+    })
+  })
+
+  it('shows a substantive holder whose person is current when nobody is acting', async () => {
+    const result = await find(setupPositions([row('a', 'minister', [{ given: 'Substantive' }])]))
+    expect(result.get('a')!.leader!.holders).toEqual([holder('Substantive')])
   })
 
   it('keeps a vacant first deputy position empty rather than using the associate deputy', async () => {
@@ -365,7 +408,7 @@ describe('MinistriesRepository.findLeadership', () => {
       b: {
         leader: {
           role: 'minister',
-          holders: [holder('MinisterB', true), holder('SubstantiveB')],
+          holders: [holder('MinisterB', true)],
         },
         deputy: [],
       },
@@ -394,10 +437,19 @@ describe('MinistriesRepository.findPagePositions', () => {
     mailPostalCode: 'V8W 0A1',
     contactMethods: [{ label: 'Phone', value: '250-555-0110' }],
   }
+  const appointment = (ended = false, isActing = true, givenName = 'Linden') => ({
+    isActing,
+    person: {
+      givenName,
+      surname: 'Example',
+      effectiveDate: new Date('2020-01-01T00:00:00Z'),
+      endDate: ended ? new Date('2026-01-01T00:00:00Z') : null,
+    },
+  })
   const position = (overrides: Record<string, unknown> = {}) => ({
     positionTypeCode: 'minister',
     title: 'ZZ Test Minister',
-    appointments: [{ isActing: true, person: { givenName: 'Linden', surname: 'Example' } }],
+    appointments: [appointment()],
     offices: [officeRow],
     ...overrides,
   })
@@ -432,20 +484,23 @@ describe('MinistriesRepository.findPagePositions', () => {
         publicId: organizationPublicId,
       },
       AND: [activeFilter],
-      appointments: { some: { AND: [activeFilter, { person: activeFilter }] } },
+      appointments: { some: { AND: [activeFilter] } },
     })
     expect(query(setup).orderBy).toEqual([{ displayOrder: 'asc' }, { id: 'asc' }])
   })
 
-  it('reads one current appointment of a current person, acting first, and one current office', async () => {
+  it('reads the one deciding appointment, acting first, and one current office', async () => {
     const setup = setupPositions()
     await find(setup)
     const { appointments, offices } = query(setup).select
     expect(appointments).toEqual({
-      where: { AND: [activeFilter, { person: activeFilter }] },
+      where: { AND: [activeFilter] },
       orderBy: [{ isActing: 'desc' }, { id: 'asc' }],
       take: 1,
-      select: { isActing: true, person: { select: { givenName: true, surname: true } } },
+      select: {
+        isActing: true,
+        person: { select: { givenName: true, surname: true, effectiveDate: true, endDate: true } },
+      },
     })
     expect(offices.where).toEqual({ AND: [activeFilter] })
     expect(offices.orderBy).toEqual([{ effectiveDate: 'desc' }, { id: 'asc' }])
@@ -476,15 +531,15 @@ describe('MinistriesRepository.findPagePositions', () => {
     ])
   })
 
-  it('only asks for positions with a current holder, so a vacant position and its office are not read', async () => {
+  it('only asks for positions with a current appointment', async () => {
     const setup = setupPositions()
     await find(setup)
     expect(query(setup).where).toMatchObject({
-      appointments: { some: { AND: [activeFilter, { person: activeFilter }] } },
+      appointments: { some: { AND: [activeFilter] } },
     })
   })
 
-  it('returns the holder and the office, and no position without a holder', async () => {
+  it('returns the holder and the office, and no position without an appointment', async () => {
     const result = await find(
       setupPositions([position(), position({ appointments: [], offices: [officeRow] })]),
     )
@@ -496,6 +551,25 @@ describe('MinistriesRepository.findPagePositions', () => {
         office: officeRow,
       },
     ])
+  })
+
+  it('drops a position, and its office, when the deciding acting appointment has an ended person, whatever else is read', async () => {
+    const result = await find(
+      setupPositions([
+        position({
+          appointments: [appointment(true), appointment(false, false, 'Jules')],
+          offices: [officeRow],
+        }),
+      ]),
+    )
+    expect(result).toEqual([])
+  })
+
+  it('shows the substantive holder when nobody is acting', async () => {
+    const result = await find(
+      setupPositions([position({ appointments: [appointment(false, false, 'Jules')] })]),
+    )
+    expect(result.map(({ holder }) => holder.givenName)).toEqual(['Jules'])
   })
 
   it('passes a failed read on', async () => {

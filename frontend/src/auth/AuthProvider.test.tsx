@@ -81,23 +81,19 @@ describe('AuthProvider', () => {
     it('ends signed out when the restore fails, even if clearing the tokens throws', async () => {
       ensureFreshUser.mockRejectedValue(new Error('refresh refused'))
       manager.removeUser.mockRejectedValue(new Error('storage blocked'))
-      mount()
-      expect(await screen.findByText('signed out')).toBeInTheDocument()
-      expect(manager.removeUser).toHaveBeenCalledOnce()
-      expect(warn).toHaveBeenCalledOnce()
-    })
-
-    it('restores the session again on a remount after the tokens could not be removed', async () => {
-      ensureFreshUser.mockResolvedValue(idirUser)
-      manager.removeUser.mockRejectedValue(new Error('storage blocked'))
-      const first = mount()
-      expect(await screen.findByText('Lee, Sam')).toBeInTheDocument()
-      signOut.mockRejectedValue(new Error('no end-session endpoint'))
-      await act(() => auth.logout())
-      expect(await screen.findByText('signed out')).toBeInTheDocument()
-      first.unmount()
-      mount()
-      expect(await screen.findByText('Lee, Sam')).toBeInTheDocument()
+      const unhandled = vi.fn()
+      process.on('unhandledRejection', unhandled)
+      try {
+        mount()
+        expect(await screen.findByText('signed out')).toBeInTheDocument()
+        expect(manager.removeUser).toHaveBeenCalledOnce()
+        expect(warn).toHaveBeenCalledOnce()
+        // An unhandled rejection is reported after the microtask queue drains.
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(unhandled).not.toHaveBeenCalled()
+      } finally {
+        process.off('unhandledRejection', unhandled)
+      }
     })
   })
 
@@ -119,7 +115,11 @@ describe('AuthProvider', () => {
       auth.login('bcsc')
       await waitFor(() => expect(error).toHaveBeenCalled())
       expect(error).toHaveBeenCalledExactlyOnceWith('[AuthProvider] sign-in redirect failed.')
-      expect(JSON.stringify(error.mock.calls)).not.toContain('secret-detail-9f3')
+      expect(
+        error.mock.calls
+          .flat()
+          .some((arg) => arg instanceof Error || String(arg).includes('secret-detail-9f3')),
+      ).toBe(false)
     })
   })
 

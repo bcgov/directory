@@ -13,7 +13,7 @@ interface TestCase {
   methods: string[]
   path: string
   headers: Record<string, string>
-  data: {
+  data?: {
     id_field: string
     post_payload?: unknown
     put_payload?: unknown
@@ -53,11 +53,11 @@ async function performEachMethod(
   }
   let payload: unknown
   if (method === 'POST') {
-    payload = testCase.data.post_payload
+    payload = testCase.data?.post_payload
   } else if (method === 'PUT') {
-    payload = testCase.data.put_payload
+    payload = testCase.data?.put_payload
   } else if (method === 'PATCH') {
-    payload = testCase.data.patch_payload
+    payload = testCase.data?.patch_payload
   }
   const response = await fetch(url, {
     method,
@@ -85,12 +85,12 @@ async function performEachMethod(
     if (methodAssertion.body) {
       // assert(boolean), not deepStrictEqual: a failure must not print response bodies to the CI log.
       assert(
-        isDeepStrictEqual(withoutKey(responseData, testCase.data.id_field), methodAssertion.body),
+        isDeepStrictEqual(withoutKey(responseData, testCase.data!.id_field), methodAssertion.body),
       )
     }
   }
   if (method === 'POST' && typeof responseData === 'object' && responseData !== null) {
-    return (responseData as Record<string, unknown>)[testCase.data.id_field]
+    return (responseData as Record<string, unknown>)[testCase.data!.id_field]
   }
 }
 

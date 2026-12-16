@@ -48,6 +48,11 @@ const mount = () =>
     </AuthProvider>,
   )
 
+const SECRET = 'secret-detail-9f3'
+
+const logsTheError = (spy: { mock: { calls: unknown[][] } }) =>
+  spy.mock.calls.flat().some((arg) => arg instanceof Error || String(arg).includes(SECRET))
+
 describe('AuthProvider', () => {
   const assign = vi.fn()
   let warn: MockInstance<typeof console.warn>
@@ -76,6 +81,14 @@ describe('AuthProvider', () => {
       mount()
       expect(await screen.findByText('Lee, Sam')).toBeInTheDocument()
       expect(manager.removeUser).not.toHaveBeenCalled()
+    })
+
+    it('logs a fixed line, never the error, when the restore fails', async () => {
+      ensureFreshUser.mockRejectedValue(new Error(SECRET))
+      mount()
+      expect(await screen.findByText('signed out')).toBeInTheDocument()
+      expect(warn).toHaveBeenCalledExactlyOnceWith('[AuthProvider] could not restore the session.')
+      expect(logsTheError(warn)).toBe(false)
     })
 
     it('ends signed out when the restore fails, even if clearing the tokens throws', async () => {
@@ -109,17 +122,13 @@ describe('AuthProvider', () => {
     })
 
     it('logs a fixed line, never the error, when the redirect fails', async () => {
-      manager.signinRedirect.mockRejectedValue(new Error('secret-detail-9f3'))
+      manager.signinRedirect.mockRejectedValue(new Error(SECRET))
       mount()
       await screen.findByText('signed out')
       auth.login('bcsc')
       await waitFor(() => expect(error).toHaveBeenCalled())
       expect(error).toHaveBeenCalledExactlyOnceWith('[AuthProvider] sign-in redirect failed.')
-      expect(
-        error.mock.calls
-          .flat()
-          .some((arg) => arg instanceof Error || String(arg).includes('secret-detail-9f3')),
-      ).toBe(false)
+      expect(logsTheError(error)).toBe(false)
     })
   })
 
@@ -136,6 +145,16 @@ describe('AuthProvider', () => {
       expect(signOut).toHaveBeenCalledOnce()
       expect(screen.getByText('Lee, Sam')).toBeInTheDocument()
       expect(assign).not.toHaveBeenCalled()
+    })
+
+    it('logs a fixed line, never the error, when the redirect fails', async () => {
+      await signedIn()
+      signOut.mockRejectedValue(new Error(SECRET))
+      await act(() => auth.logout())
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        '[AuthProvider] sign-out redirect failed; clearing locally.',
+      )
+      expect(logsTheError(error)).toBe(false)
     })
 
     it('clears a signed-in user and goes home when the redirect fails', async () => {
@@ -184,6 +203,17 @@ describe('AuthProvider', () => {
       mount()
       await screen.findByText('Lee, Sam')
       await expect(auth.ensureFreshToken()).resolves.toBe('access-token')
+    })
+
+    it('logs a fixed line, never the error, when the renewal fails', async () => {
+      ensureFreshUser.mockResolvedValueOnce(idirUser)
+      mount()
+      await screen.findByText('Lee, Sam')
+      ensureFreshUser.mockRejectedValue(new Error(SECRET))
+      signOut.mockResolvedValue(undefined)
+      await expect(auth.ensureFreshToken()).resolves.toBeUndefined()
+      expect(warn).toHaveBeenCalledExactlyOnceWith('[AuthProvider] session expired; signing out.')
+      expect(logsTheError(warn)).toBe(false)
     })
 
     it('resolves undefined and signs out when the renewal fails', async () => {

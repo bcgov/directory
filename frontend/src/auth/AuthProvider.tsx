@@ -34,8 +34,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       try {
         const restored = await ensureFreshUser(getUserManager())
         if (!cancelled) applyUser(restored)
-      } catch (error) {
-        console.warn('[AuthProvider] could not restore the session:', error)
+      } catch {
+        // Logs are fixed text, never the error: a refused renewal carries the refresh token.
+        console.warn('[AuthProvider] could not restore the session.')
         try {
           await getUserManager().removeUser()
         } catch {
@@ -59,7 +60,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           extraQueryParams: { kc_idp_hint: idpHint(provider) },
         })
       } catch {
-        // A fixed line: the error object is not logged, in case it carries request or token detail.
         console.error('[AuthProvider] sign-in redirect failed.')
       }
     }
@@ -74,8 +74,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = useCallback(async () => {
     try {
       await signOut()
-    } catch (error) {
-      console.error('[AuthProvider] sign-out redirect failed; clearing locally.', error)
+    } catch {
+      console.error('[AuthProvider] sign-out redirect failed; clearing locally.')
       try {
         await getUserManager().removeUser()
       } catch {
@@ -95,9 +95,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const attempt = (async () => {
       try {
         return applyUser(await ensureFreshUser(getUserManager()))
-      } catch (error) {
+      } catch {
         // The refresh token is gone or was refused: the session is over.
-        console.warn('[AuthProvider] session expired; signing out.', error)
+        console.warn('[AuthProvider] session expired; signing out.')
         void logout()
         return undefined
       } finally {

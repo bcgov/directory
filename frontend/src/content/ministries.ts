@@ -9,4 +9,22 @@ export const groupHeadings: Record<MinistryGroup['key'], string> = {
   ministry: 'Ministries',
 }
 
+export const leadershipHeading = 'Leadership and offices'
+export const roleHeadings = {
+  premier: "Premier's office",
+  minister: "Minister's office",
+  'minister-of-state': 'Ministers of state',
+}
+export const mailLabel = 'Mail'
+export const noOfficeContact = 'No direct office contact published. Use general enquiries.'
+export const generalEnquiriesHeading = 'General enquiries'
+export const mediaEnquiriesHeading = 'Media enquiries'
+export const mediaEnquiriesNote = 'Handled by Government Communications and Public Engagement.'
+export const twentyFourHours = '(24 hours)'
+
+// DRAFT wording awaiting UX approval.
+export const actingTitle = (title: string) => `Acting ${title}`
+export const deputyHeading = (positions: number) =>
+  positions > 1 ? "Deputy ministers' offices" : "Deputy minister's office"
+
 export const breadcrumbLabel = 'Breadcrumb'

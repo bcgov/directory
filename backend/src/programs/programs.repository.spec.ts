@@ -156,3 +156,42 @@ describe('ProgramsRepository', () => {
     expect(rows[0]!.organizationName).toBe('Ministry of Wellness')
   })
 })
+
+describe('ProgramsRepository.findActivePublicByOrganization', () => {
+  const organizationPublicId = '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24'
+
+  it('reads the programs one organization owns, public and active, by name', async () => {
+    const { repository, db, findMany } = setup()
+    await repository.findActivePublicByOrganization(db, { organizationPublicId, now })
+    expect(findMany).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        entryIsPublic: true,
+        AND: [activeFilter],
+        organization: { publicId: organizationPublicId },
+      },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        publicId: true,
+        name: true,
+        description: true,
+        isUrgent: true,
+        isAvailable24h: true,
+        contactMethods: {
+          select: { label: true, value: true },
+          orderBy: { displayOrder: 'asc' },
+        },
+      },
+    })
+  })
+
+  it('returns the rows as read, and passes a failed read on', async () => {
+    const { repository, db, findMany } = setup([program()])
+    await expect(
+      repository.findActivePublicByOrganization(db, { organizationPublicId, now }),
+    ).resolves.toEqual([program()])
+    findMany.mockRejectedValue(new Error('down'))
+    await expect(
+      repository.findActivePublicByOrganization(db, { organizationPublicId, now }),
+    ).rejects.toThrow('down')
+  })
+})

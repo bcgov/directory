@@ -83,12 +83,106 @@ describe('ministryListSchema', () => {
 })
 
 describe('ministryPageSchema', () => {
-  it('accepts a page and strips unknown keys', () => {
-    expect(ministryPageSchema.parse({ publicId, name: 'Forests', group, id: 3 })).toEqual({
-      publicId,
-      name: 'Forests',
-      group,
+  const contact = {
+    mail: {
+      address1: '1 ZZ Test Street',
+      address2: null,
+      city: 'Victoria',
+      province: 'BC',
+      postalCode: 'V8W 0A1',
+    },
+    contactMethods: [{ label: 'Phone', value: '250-555-0110' }],
+  }
+  const page = {
+    publicId,
+    name: 'Forests',
+    group,
+    positions: [
+      {
+        role: 'minister' as const,
+        title: 'Minister of Forests',
+        holder: { name: 'Pat Example', acting: false },
+        office: contact,
+      },
+      {
+        role: 'deputy-minister' as const,
+        title: 'Deputy Minister',
+        holder: { name: 'Sam Sample', acting: true },
+        office: null,
+      },
+    ],
+    generalEnquiries: contact,
+    mediaEnquiries: null,
+    programs: [
+      {
+        publicId,
+        name: 'Report a wildfire',
+        urgent: true,
+        available24h: true,
+        description: 'Report a wildfire.',
+        contactMethods: [{ label: 'Phone', value: '1-800-555-0100' }],
+      },
+    ],
+  }
+
+  it('accepts a full page', () => {
+    expect(ministryPageSchema.parse(page)).toEqual(page)
+  })
+
+  it('accepts a page with nothing to show', () => {
+    const empty = {
+      ...page,
+      positions: [],
+      generalEnquiries: null,
+      programs: [],
+    }
+    expect(ministryPageSchema.parse(empty)).toEqual(empty)
+  })
+
+  it.each(['positions', 'generalEnquiries', 'mediaEnquiries', 'programs'])(
+    'rejects a page without %s, so an older backend never reads as a ministry with nothing',
+    (key) => {
+      const { [key as keyof typeof page]: _omitted, ...without } = page
+      expect(ministryPageSchema.safeParse(without).success).toBe(false)
+    },
+  )
+
+  it('rejects a role it does not know, and a position without a holder', () => {
+    const [position] = page.positions
+    expect(
+      ministryPageSchema.safeParse({
+        ...page,
+        positions: [{ ...position, role: 'minister_of_state' }],
+      }).success,
+    ).toBe(false)
+    expect(
+      ministryPageSchema.safeParse({
+        ...page,
+        positions: [{ ...position, holder: null }],
+      }).success,
+    ).toBe(false)
+  })
+
+  it('strips ids, dates and a second holder from every level', () => {
+    const [position] = page.positions
+    const parsed = ministryPageSchema.parse({
+      ...page,
+      id: 3,
+      positions: [
+        {
+          ...position,
+          id: 4,
+          positionTypeCode: 'minister',
+          holders: [{ name: 'Lee Other', acting: false }],
+          holder: { ...position!.holder, personPublicId: publicId },
+          office: { ...contact, id: 5, endDate: '2099-01-01' },
+        },
+      ],
+      programs: [{ ...page.programs[0], id: 6, organizationName: 'Forests' }],
     })
+    expect(parsed.positions[0]).toEqual({ ...position, office: contact })
+    expect(parsed.programs[0]).toEqual(page.programs[0])
+    expect(Object.keys(parsed).sort()).toEqual(Object.keys(page).sort())
   })
 })
 

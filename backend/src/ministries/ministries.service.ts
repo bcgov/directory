@@ -2,7 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import type { MinistryGroup, MinistryList, MinistryPage, MinistrySummary } from '@directory/shared'
 import { toCardLeadership } from './leadership.mapper'
 import type { MinistryLeadership, MinistryListRow } from './ministries.repository'
+import { toMediaContact, toOfficeContact, toPositions, toPrograms } from './ministry-page.mapper'
 import { MinistryPagesRepository } from './ministry-pages.repository'
+import { GENERAL_ENQUIRIES_OFFICE, MEDIA_ENQUIRIES_OFFICE } from './ministries.repository'
 
 const GROUP_KEYS = [
   { code: 'P', key: 'premier-office' },
@@ -48,10 +50,20 @@ export class MinistriesService {
   }
 
   async findOne(publicId: string): Promise<MinistryPage> {
-    const row = await this.repository.findOne({ publicId })
-    const key = GROUP_KEYS.find(({ code }) => code === row?.organizationType.code)?.key
+    const page = await this.repository.findOne({ publicId })
+    const key = GROUP_KEYS.find(({ code }) => code === page?.ministry.organizationType.code)?.key
     // One not-found for every record that is not shown, so a caller cannot tell why.
-    if (!row || !key) throw new NotFoundException()
-    return { publicId: row.publicId, name: row.name, group: toGroup(row, key) }
+    if (!page || !key) throw new NotFoundException()
+    const { ministry, positions, offices, programs } = page
+    const namedOffice = (name: string) => offices.find((o) => o.name === name) ?? null
+    return {
+      publicId: ministry.publicId,
+      name: ministry.name,
+      group: toGroup(ministry, key),
+      positions: toPositions(positions),
+      generalEnquiries: toOfficeContact(namedOffice(GENERAL_ENQUIRIES_OFFICE)),
+      mediaEnquiries: toMediaContact(namedOffice(MEDIA_ENQUIRIES_OFFICE)),
+      programs: toPrograms(programs),
+    }
   }
 }

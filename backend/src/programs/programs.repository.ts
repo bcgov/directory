@@ -12,6 +12,8 @@ export type ProgramRow = {
   contactMethods: { label: string; value: string }[]
 }
 
+export type OwnedProgramRow = Omit<ProgramRow, 'organizationName'>
+
 type CountArgs = { text?: string; now: Date }
 type FindArgs = CountArgs & { skip: number; take: number }
 
@@ -88,5 +90,30 @@ export class ProgramsRepository {
       organizationName:
         organization.entryIsPublic && isActive(organization, now) ? organization.name : null,
     }))
+  }
+
+  /** Applies the same visibility rules as search. */
+  findActivePublicByOrganization(
+    db: Prisma.TransactionClient,
+    { organizationPublicId, now }: { organizationPublicId: string; now: Date },
+  ): Promise<OwnedProgramRow[]> {
+    return db.program.findMany({
+      where: {
+        ...whereActivePublic(undefined, now),
+        organization: { publicId: organizationPublicId },
+      },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        publicId: true,
+        name: true,
+        description: true,
+        isUrgent: true,
+        isAvailable24h: true,
+        contactMethods: {
+          select: { label: true, value: true },
+          orderBy: { displayOrder: 'asc' },
+        },
+      },
+    })
   }
 }

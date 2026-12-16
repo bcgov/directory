@@ -1,7 +1,6 @@
 import { useId } from 'react'
 import type { ProgramContact } from '@directory/shared'
-
-const isEmail = (value: string) => /^[^\s@]+@[^\s@]+$/.test(value)
+import ContactValue from './ContactValue'
 
 /** One program's contact card: name, what it handles, and how to reach it. */
 export default function ProgramCard({ program }: Readonly<{ program: ProgramContact }>) {
@@ -26,11 +25,7 @@ export default function ProgramCard({ program }: Readonly<{ program: ProgramCont
           <div key={`${method.label}:${method.value}`} className="contents">
             <dt className="text-text-secondary">{method.label}</dt>
             <dd className="m-0 break-words">
-              {isEmail(method.value) ? (
-                <a href={`mailto:${method.value}`}>{method.value}</a>
-              ) : (
-                method.value
-              )}
+              <ContactValue value={method.value} />
             </dd>
           </div>
         ))}

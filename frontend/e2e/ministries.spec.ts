@@ -192,7 +192,7 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
       page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
     const noOffice = 'No direct office contact published. Use general enquiries.'
 
-    const premier = await open(SEED.pages.premier.publicId)
+    await open(SEED.pages.premier.publicId)
     await expect(page.getByRole('heading', { level: 3, name: "Premier's office" })).toBeVisible()
     await expect(row('Nova Placeholder')).toContainText('Premier@gov.bc.ca')
     await expect(
@@ -200,7 +200,7 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
     ).toBeVisible()
     await expect(row('Wren Sample')).toContainText(noOffice)
     await expect(row('Indigo Placeholder')).toContainText(noOffice)
-    expect(premier).not.toContain('Coming soon')
+    await expect(page.getByRole('heading', { name: 'Coming soon' })).toHaveCount(0)
 
     const acting = await open(SEED.pages.acting.publicId)
     const minister = row('Linden Example')

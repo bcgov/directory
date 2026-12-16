@@ -90,7 +90,7 @@ Local sign-in goes to the **dev** BC Gov SSO realm. The CSS integration must hav
 | `backend/` | `npm run lint`, `npm run format:check`, `npm test`, `npm run test:cov`, `npm run build` |
 | `frontend/` | `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test:unit`, `npm run build` |
 | `frontend/` e2e | `npx playwright install --with-deps chromium`, then `E2E_BASE_URL=http://localhost:3000/ E2E_SEEDED=true npx playwright test --project=chromium` (`E2E_SEEDED=true` runs the tests that need the seed, which `docker compose up` loads) |
-| `common/tests/integration` | `API_NAME=nest BASE_URL=http://localhost:3001 node src/main.js` |
+| `common/tests/integration` | `API_NAME=nest BASE_URL=http://localhost:3001 node src/main.ts` |
 
 ## Shared schemas
 

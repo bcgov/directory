@@ -8,16 +8,19 @@ export function mailLines({ address1, address2, city, province, postalCode }: Ma
 }
 
 const styles = {
-  row: { list: 'grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5', term: 'text-text-secondary' },
-  stacked: { list: 'grid grid-cols-1', term: 'font-bold' },
+  row: {
+    list: 'grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5',
+    term: 'text-text-secondary',
+    mailFirst: true,
+  },
+  stacked: { list: 'grid grid-cols-1', term: 'font-bold', mailFirst: false },
 }
 
 export default function OfficeDetails({
   office,
   variant,
-  mail = 'first',
-}: Readonly<{ office: OfficeContact; variant: keyof typeof styles; mail?: 'first' | 'last' }>) {
-  const { list, term } = styles[variant]
+}: Readonly<{ office: OfficeContact; variant: keyof typeof styles }>) {
+  const { list, term, mailFirst } = styles[variant]
   const methods = office.contactMethods.map(({ label, value }, index) => (
     <div key={`${index}:${label}`} className="contents">
       <dt className={term}>{label}</dt>
@@ -40,9 +43,9 @@ export default function OfficeDetails({
   )
   return (
     <dl className={`my-2 text-[15px] ${list}`}>
-      {mail === 'first' && address}
+      {mailFirst && address}
       {methods}
-      {mail === 'last' && address}
+      {!mailFirst && address}
     </dl>
   )
 }

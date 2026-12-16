@@ -8,25 +8,14 @@ import {
 } from '@/content/ministries'
 import { programsHeading } from '@/content/programSearch'
 import { serviceBcHint, serviceBcLines } from '@/content/serviceBc'
-import ContactValue from './ContactValue'
 import OfficeDetails from './OfficeDetails'
 
 const Rule = () => <hr className="my-4 border-0 border-t border-border" />
 
-function Methods({ methods }: Readonly<{ methods: MinistryProgram['contactMethods'] }>) {
-  return (
-    <dl className="my-2 grid grid-cols-1 text-[15px]">
-      {methods.map(({ label, value }, index) => (
-        <div key={`${index}:${label}`} className="contents">
-          <dt className="font-bold">{label}</dt>
-          <dd className="m-0 mb-1.5 break-words">
-            <ContactValue value={value} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
+const contactOf = (contactMethods: MinistryProgram['contactMethods']) => ({
+  mail: null,
+  contactMethods,
+})
 
 function ProgramName({ program }: Readonly<{ program: MinistryProgram }>) {
   return (
@@ -60,16 +49,16 @@ export default function MinistrySidePanel({
         <div key={program.publicId}>
           <ProgramName program={program} />
           {program.description && <p className="my-1 text-[15px]">{program.description}</p>}
-          <Methods methods={program.contactMethods} />
+          <OfficeDetails office={contactOf(program.contactMethods)} variant="stacked" />
           <Rule />
         </div>
       ))}
       <Block heading={generalEnquiriesHeading}>
         {generalEnquiries ? (
-          <OfficeDetails office={generalEnquiries} variant="stacked" mail="last" />
+          <OfficeDetails office={generalEnquiries} variant="stacked" />
         ) : (
           <>
-            <Methods methods={serviceBcLines} />
+            <OfficeDetails office={contactOf(serviceBcLines)} variant="stacked" />
             <p className="hint mt-2 mb-0">{serviceBcHint}</p>
           </>
         )}
@@ -81,7 +70,7 @@ export default function MinistrySidePanel({
             {ordinary.map((program) => (
               <div key={program.publicId} className="mb-3">
                 <ProgramName program={program} />
-                <Methods methods={program.contactMethods} />
+                <OfficeDetails office={contactOf(program.contactMethods)} variant="stacked" />
               </div>
             ))}
           </Block>
@@ -90,10 +79,7 @@ export default function MinistrySidePanel({
       <Rule />
       <Block heading={mediaEnquiriesHeading}>
         {mediaEnquiries && (
-          <OfficeDetails
-            office={{ mail: null, contactMethods: mediaEnquiries.contactMethods }}
-            variant="stacked"
-          />
+          <OfficeDetails office={contactOf(mediaEnquiries.contactMethods)} variant="stacked" />
         )}
         <p className="hint mt-1 mb-0">{mediaEnquiriesNote}</p>
       </Block>

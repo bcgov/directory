@@ -50,10 +50,9 @@ describe('MinistrySidePanel', () => {
   })
 
   describe('media enquiries', () => {
-    it('shows the numbers and the GCPE line', () => {
+    it('shows the numbers and the GCPE line, never an address', () => {
       panel({
         mediaEnquiries: officeContact({
-          mail: null,
           contactMethods: [
             { label: 'Telephone', value: '250-555-0121' },
             { label: 'Alternate', value: '250-555-0122' },
@@ -63,6 +62,8 @@ describe('MinistrySidePanel', () => {
       const region = screen.getByRole('region', { name: 'Media enquiries' })
       expect(within(region).getByText('250-555-0121')).toBeVisible()
       expect(within(region).getByText('250-555-0122')).toBeVisible()
+      expect(within(region).queryByText('Mail')).not.toBeInTheDocument()
+      expect(within(region).queryByText('1 Example Street')).not.toBeInTheDocument()
       expect(
         within(region).getByText(/Government Communications and Public Engagement/),
       ).toBeVisible()

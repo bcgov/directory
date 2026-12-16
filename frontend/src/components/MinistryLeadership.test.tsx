@@ -91,7 +91,8 @@ describe('MinistryLeadership', () => {
     expect(screen.queryByRole('term')).not.toBeInTheDocument()
   })
 
-  it('keeps two positions with the same title as two rows', () => {
+  it('keeps two positions with the same title as two rows, without a duplicate-key warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     render(
       <MinistryLeadership
         positions={[
@@ -100,8 +101,9 @@ describe('MinistryLeadership', () => {
         ]}
       />,
     )
-    const rows = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(rows).toHaveLength(2)
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2)
+    expect(error).not.toHaveBeenCalled()
+    error.mockRestore()
   })
 
   it('shows no "as of" line', () => {

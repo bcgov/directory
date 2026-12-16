@@ -20,6 +20,8 @@ export interface PublicSessionRef {
 
 export type UserTypeCode = IdentityProvider | 'PUBLIC'
 
+type LookupActions = Map<string, { signedIn: boolean; public: boolean }>
+
 /** Who the audience is for counting purposes. */
 export type Audience = 'signed-in' | 'public'
 
@@ -65,30 +67,36 @@ export interface ThresholdEvent {
  */
 @Injectable()
 export class AccessAuditRepository {
-  private lookupActions?: Promise<Map<string, { signedIn: boolean; public: boolean }>>
+  private lookupActions?: Promise<LookupActions>
 
   constructor(private readonly prisma: PrismaService) {}
 
   /** Whether an action counts toward the audience's limits. Throws on a code the table doesn't have. */
   async countsAsLookup(action: AuditActionCode, audience: Audience): Promise<boolean> {
-    this.lookupActions ??= this.prisma.auditAction
-      .findMany({ select: { code: true, countsAsLookup: true, countsAsPublicLookup: true } })
-      .then(
-        (rows) =>
-          new Map(
-            rows.map((row) => [
-              row.code,
-              { signedIn: row.countsAsLookup, public: row.countsAsPublicLookup },
-            ]),
-          ),
-      )
-      .catch((error: unknown) => {
-        this.lookupActions = undefined
-        throw error
-      })
-    const counts = (await this.lookupActions).get(action)
+    const pending = (this.lookupActions ??= this.loadLookupActions())
+    let actions: LookupActions
+    try {
+      actions = await pending
+    } catch (error) {
+      // Drop only the load that failed: a retry may already have replaced it.
+      if (this.lookupActions === pending) this.lookupActions = undefined
+      throw error
+    }
+    const counts = actions.get(action)
     if (counts === undefined) throw new Error(`Audit action ${action} is not in audit_action.`)
     return audience === 'public' ? counts.public : counts.signedIn
+  }
+
+  private async loadLookupActions(): Promise<LookupActions> {
+    const rows = await this.prisma.auditAction.findMany({
+      select: { code: true, countsAsLookup: true, countsAsPublicLookup: true },
+    })
+    return new Map(
+      rows.map((row) => [
+        row.code,
+        { signedIn: row.countsAsLookup, public: row.countsAsPublicLookup },
+      ]),
+    )
   }
 
   /** Upserts the user and the SSO session; a new session records the limit in force now. */

@@ -79,7 +79,7 @@ type Renewable = Pick<UserManager, 'getUser' | 'signinSilent'>
 export const ensureFreshUser = async (manager: Renewable): Promise<User | null> => {
   const user = await manager.getUser()
   if (!user) return null
-  return needsRenewal(user) ? await manager.signinSilent() : user
+  return needsRenewal(user) ? manager.signinSilent() : user
 }
 
 /**
@@ -88,7 +88,7 @@ export const ensureFreshUser = async (manager: Renewable): Promise<User | null> 
  * ceiling and buys the time the button promises.
  */
 export const forceRenew = async (manager: Pick<UserManager, 'signinSilent'>) =>
-  await manager.signinSilent()
+  manager.signinSilent()
 
 /**
  * Siteminder's logoff endpoint: production for the production realm, test for

@@ -40,6 +40,7 @@ export default defineConfig([
     rules: {
       // A promise whose result is not needed is marked `void`; any other must be awaited or handled.
       '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/return-await': ['error', 'in-try-catch'],
 
       'prettier/prettier': 'error',
 
@@ -116,6 +117,20 @@ export default defineConfig([
       'no-restricted-properties': [
         'error',
         ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: REQUESTS })),
+      ],
+    },
+  },
+  // The convention is async/await with try/catch, so source does not chain .then(); tests may.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/test/**', 'src/test-setup.ts', 'src/test-utils.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='then']",
+          message: 'Use async/await with try/catch instead of .then().',
+        },
       ],
     },
   },

@@ -42,6 +42,11 @@ const baseRules = {
   '@typescript-eslint/explicit-function-return-type': 'off',
 };
 
+const THEN_SYNTAX = {
+  selector: "CallExpression[callee.property.name='then']",
+  message: 'Use async/await with try/catch instead of .then().',
+};
+
 const LOG_METHODS = '/^(log|error|warn|debug|verbose|fatal)$/';
 const LOGGER_NAME = '/[lL]ogger$/';
 const LOGGER_CALL = `CallExpression[callee.property.name=${LOG_METHODS}]:matches([callee.object.name=${LOGGER_NAME}], [callee.object.property.name=${LOGGER_NAME}])`;
@@ -105,6 +110,7 @@ export default tseslint.config(
       ...baseRules,
       // A promise whose result is not needed is marked `void`; any other must be awaited or handled.
       '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/return-await': ['error', 'in-try-catch'],
     },
   },
   // ADR 0009: log through Nest's Logger, and only strings, never an object.
@@ -113,7 +119,7 @@ export default tseslint.config(
     ignores: ['src/**/*.spec.ts'],
     rules: {
       'no-console': 'error',
-      'no-restricted-syntax': ['error', ...LOGGER_SYNTAX],
+      'no-restricted-syntax': ['error', ...LOGGER_SYNTAX, THEN_SYNTAX],
       // The default allows `${error}`, which prints the message, and `any`.
       '@typescript-eslint/restrict-template-expressions': ['error', { allow: [], allowAny: false }],
     },

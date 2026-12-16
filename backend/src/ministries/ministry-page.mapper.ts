@@ -31,12 +31,12 @@ export const toOfficeContact = (office: PageOffice | null): OfficeContact | null
   return mail || contactMethods.length > 0 ? { mail, contactMethods } : null
 }
 
-/** Media enquiries are numbers only: the address is never sent, and no numbers means no office. */
+/** Media enquiries are numbers and emails only: no address, whether in the columns or as a mail-type method. */
 export const toMediaContact = (office: PageOffice | null): OfficeContact | null => {
-  const contact = toOfficeContact(office)
-  return contact && contact.contactMethods.length > 0
-    ? { mail: null, contactMethods: contact.contactMethods }
-    : null
+  const contactMethods = (office?.contactMethods ?? [])
+    .filter(({ contactMethodTypeCode }) => contactMethodTypeCode !== 'mail')
+    .map(({ label, value }) => ({ label, value }))
+  return contactMethods.length > 0 ? { mail: null, contactMethods } : null
 }
 
 export const toPositions = (positions: PagePosition[]): MinistryPage['positions'] =>

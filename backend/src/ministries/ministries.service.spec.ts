@@ -136,13 +136,18 @@ describe('MinistriesService.list', () => {
 })
 
 describe('MinistriesService.findOne', () => {
+  const method = (label: string, value: string, contactMethodTypeCode = 'phone') => ({
+    label,
+    value,
+    contactMethodTypeCode,
+  })
   const office = (overrides: Partial<PageOffice> = {}): PageOffice => ({
     mailAddress1: '1 ZZ Test Street',
     mailAddress2: null,
     mailCity: 'Victoria',
     mailProvince: 'BC',
     mailPostalCode: 'V8W 0A1',
-    contactMethods: [{ label: 'Phone', value: '250-555-0110' }],
+    contactMethods: [method('Phone', '250-555-0110')],
     ...overrides,
   })
   const position = (overrides: Partial<PagePosition> = {}): PagePosition => ({
@@ -259,15 +264,15 @@ describe('MinistriesService.findOne', () => {
       offices: [
         {
           name: 'Other',
-          ...office({ contactMethods: [{ label: 'Phone', value: '250-555-0199' }] }),
+          ...office({ contactMethods: [method('Phone', '250-555-0199')] }),
         },
         {
           name: 'Media enquiries',
-          ...office({ contactMethods: [{ label: 'Telephone', value: '250-555-0121' }] }),
+          ...office({ contactMethods: [method('Telephone', '250-555-0121')] }),
         },
         {
           name: 'General enquiries',
-          ...office({ contactMethods: [{ label: 'Fax', value: '250-555-0120' }] }),
+          ...office({ contactMethods: [method('Fax', '250-555-0120')] }),
         },
       ],
     })
@@ -283,8 +288,8 @@ describe('MinistriesService.findOne', () => {
   it('takes the first of two offices with the same name, as read', async () => {
     const result = await given({
       offices: [
-        { name: 'General enquiries', ...office({ contactMethods: [{ label: 'A', value: '1' }] }) },
-        { name: 'General enquiries', ...office({ contactMethods: [{ label: 'B', value: '2' }] }) },
+        { name: 'General enquiries', ...office({ contactMethods: [method('A', '1')] }) },
+        { name: 'General enquiries', ...office({ contactMethods: [method('B', '2')] }) },
       ],
     })
     expect(result.generalEnquiries?.contactMethods).toEqual([{ label: 'A', value: '1' }])
@@ -299,6 +304,57 @@ describe('MinistriesService.findOne', () => {
       contactMethods: [{ label: 'Phone', value: '250-555-0110' }],
     })
     expect(JSON.stringify(result)).not.toContain('ZZ Test Street')
+  })
+
+  it('drops a mail-type method from the media office, and keeps the other methods', async () => {
+    const result = await given({
+      offices: [
+        {
+          name: 'Media enquiries',
+          ...office({
+            contactMethods: [
+              method('Telephone', '250-555-0121'),
+              method('Mail', 'PO Box 999 Test City', 'mail'),
+              method('Email', 'media@example.invalid', 'email'),
+            ],
+          }),
+        },
+      ],
+    })
+    expect(result.mediaEnquiries).toEqual({
+      mail: null,
+      contactMethods: [
+        { label: 'Telephone', value: '250-555-0121' },
+        { label: 'Email', value: 'media@example.invalid' },
+      ],
+    })
+    expect(JSON.stringify(result)).not.toContain('PO Box 999')
+  })
+
+  it('gives no media enquiries when its only method is a mail-type method', async () => {
+    const result = await given({
+      offices: [
+        {
+          name: 'Media enquiries',
+          ...office({ contactMethods: [method('Mail', 'PO Box 999 Test City', 'mail')] }),
+        },
+      ],
+    })
+    expect(result.mediaEnquiries).toBeNull()
+  })
+
+  it('leaves a mail-type method on the general office as it is', async () => {
+    const result = await given({
+      offices: [
+        {
+          name: 'General enquiries',
+          ...office({ contactMethods: [method('Mail', 'PO Box 1 Test City', 'mail')] }),
+        },
+      ],
+    })
+    expect(result.generalEnquiries?.contactMethods).toEqual([
+      { label: 'Mail', value: 'PO Box 1 Test City' },
+    ])
   })
 
   it('gives no media enquiries for an office with an address but no numbers', async () => {

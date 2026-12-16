@@ -84,7 +84,7 @@ const OFFICE_CONTACT = {
   mailProvince: true,
   mailPostalCode: true,
   contactMethods: {
-    select: { label: true, value: true },
+    select: { label: true, value: true, contactMethodTypeCode: true },
     orderBy: { displayOrder: 'asc' },
   },
 } as const
@@ -95,7 +95,7 @@ export type PageOffice = {
   mailCity: string | null
   mailProvince: string | null
   mailPostalCode: string | null
-  contactMethods: { label: string; value: string }[]
+  contactMethods: { label: string; value: string; contactMethodTypeCode: string }[]
 }
 
 export type PagePosition = {

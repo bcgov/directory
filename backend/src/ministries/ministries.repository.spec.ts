@@ -451,7 +451,7 @@ describe('MinistriesRepository.findPagePositions', () => {
     expect(offices.orderBy).toEqual([{ effectiveDate: 'desc' }, { id: 'asc' }])
     expect(offices.take).toBe(1)
     expect(offices.select['contactMethods']).toEqual({
-      select: { label: true, value: true },
+      select: { label: true, value: true, contactMethodTypeCode: true },
       orderBy: { displayOrder: 'asc' },
     })
   })

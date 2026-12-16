@@ -107,7 +107,7 @@ Loading, reloading and refreshing TEST are in the [README](../README.md#seed-dat
 
 - **Dated tables** (the first seven rows) have `effective_date`, `end_date` and a `public_id`, the only identifier the API uses ([ADR 0018](adr/0018-public-identifiers.md)). They are ended, never deleted ([ADR 0019](adr/0019-effective-dating-no-deletes.md)).
 - **Child tables** (topic links, contact methods, search terms) have no dates or `public_id`. They are replaced as a set when their program, topic, organization or office is edited.
-- **Access audit tables** store no names, emails or client addresses, only a keyed hash of the address. `request_audit` and `access_threshold_event` are append-only: triggers refuse changes, except setting an event's `alerted_at` once. User and session rows are never deleted. See [Audit and security posture](audit-and-security.md), [ADR 0021](adr/0021-audit-and-session-lookup-limits.md) and [ADR 0022](adr/0022-public-sessions-and-client-limits.md).
+- **Access audit tables** store no names, emails or client addresses, only a keyed hash of the address. `request_audit` and `access_threshold_event` are append-only: triggers refuse changes, except setting an event's `alerted_at` once. Nothing deletes user or session rows; idle public sessions will be pruned. See [Audit and security posture](audit-and-security.md), [ADR 0021](adr/0021-audit-and-session-lookup-limits.md) and [ADR 0022](adr/0022-public-sessions-and-client-limits.md).
 
 For columns and keys, read `migrations/sql/`, the full definition, or the SchemaSpy report that `docker compose --profile schemaspy up` writes to `./output`.
 

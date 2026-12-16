@@ -67,11 +67,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [])
 
   /**
-   * Never rejects. If the end-session redirect cannot be built, this tab is
-   * shown as signed out and the browser goes home; removing the stored tokens
-   * is best effort, and if it fails they stay in sessionStorage, so a reload
-   * restores the session. React state is left alone before the redirect so the
-   * home page does not flash in between.
+   * Never rejects. If the end-session redirect cannot be built, this tab is signed out locally
+   * and the browser goes home. Token removal is best effort: if it fails, a reload restores the
+   * session. React state is left alone before the redirect so the home page does not flash.
    */
   const logout = useCallback(async () => {
     try {

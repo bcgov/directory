@@ -46,7 +46,7 @@ export const mailAddressSchema = z.object({
 
 export type MailAddress = z.infer<typeof mailAddressSchema>
 
-/** An office's published contact, in display order. Null instead when it has no address and no methods. */
+/** Contact methods are in display order. */
 export const officeContactSchema = z.object({
   mail: mailAddressSchema.nullable(),
   contactMethods: z.array(contactMethodSchema),
@@ -54,10 +54,7 @@ export const officeContactSchema = z.object({
 
 export type OfficeContact = z.infer<typeof officeContactSchema>
 
-/**
- * A position with a current holder: the acting holder while there is one, otherwise the
- * substantive holder. A vacant position is not listed. People and positions carry no id.
- */
+/** The holder is the acting one while there is one. People and positions carry no id. */
 export const ministryPositionSchema = z.object({
   role: z.enum(['premier', 'minister', 'minister-of-state', 'deputy-minister']),
   title: z.string(),
@@ -67,7 +64,6 @@ export const ministryPositionSchema = z.object({
 
 export type MinistryPosition = z.infer<typeof ministryPositionSchema>
 
-/** A program on the ministry page. The description is carried for urgent programs only, else null. */
 export const ministryProgramSchema = programContactSchema
   .pick({
     publicId: true,

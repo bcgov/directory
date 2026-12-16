@@ -22,7 +22,7 @@ export const mediaEnquiriesHeading = 'Media enquiries'
 export const mediaEnquiriesNote = 'Handled by Government Communications and Public Engagement.'
 export const twentyFourHours = '(24 hours)'
 
-// DRAFT wording for UX review. Don't change approved wording without UX.
+// DRAFT wording awaiting UX approval.
 export const actingTitle = (title: string) => `Acting ${title}`
 export const deputyHeading = (positions: number) =>
   positions > 1 ? "Deputy ministers' offices" : "Deputy minister's office"

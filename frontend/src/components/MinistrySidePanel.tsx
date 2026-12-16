@@ -49,7 +49,6 @@ function Block({ heading, children }: Readonly<{ heading: string; children: Reac
   )
 }
 
-/** General enquiries, media enquiries, and the programs a ministry owns. */
 export default function MinistrySidePanel({
   page: { generalEnquiries, mediaEnquiries, programs },
 }: Readonly<{ page: Pick<MinistryPage, 'generalEnquiries' | 'mediaEnquiries' | 'programs'> }>) {

@@ -59,7 +59,7 @@ const PAGE_TYPE_CODES = ['premier', 'minister', 'minister_of_state', 'deputy_min
 export const GENERAL_ENQUIRIES_OFFICE = 'General enquiries'
 export const MEDIA_ENQUIRIES_OFFICE = 'Media enquiries'
 
-/** Current appointments of a position, acting first, with the person's name only. */
+/** Acting first, so the holder shown is the acting one while there is one. */
 const currentHolders = (now: Date) =>
   ({
     where: { AND: [active(now), { person: active(now) }] },
@@ -91,7 +91,6 @@ export type PageOffice = {
   contactMethods: { label: string; value: string }[]
 }
 
-/** The holder who is shown: the acting one while there is one, else the substantive one. */
 export type PagePosition = {
   positionTypeCode: string
   title: string
@@ -200,11 +199,7 @@ export class MinistriesRepository {
     return leadership
   }
 
-  /**
-   * The premier, minister, minister of state and deputy minister positions of one public, active
-   * organization, in display order, each with its one shown holder and its current office. A
-   * position with no current holder comes back with `holder: null`.
-   */
+  /** Positions in display order. A position with no current holder has `holder: null`. */
   async findPagePositions(
     db: Prisma.TransactionClient,
     { organizationPublicId, now }: PagePositionsArgs,
@@ -246,7 +241,6 @@ export class MinistriesRepository {
     })
   }
 
-  /** The current offices of one public, active organization that are found by name. */
   findNamedOffices(
     db: Prisma.TransactionClient,
     { organizationPublicId, names, now }: NamedOfficesArgs,

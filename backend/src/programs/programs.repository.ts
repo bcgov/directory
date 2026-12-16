@@ -92,7 +92,7 @@ export class ProgramsRepository {
     }))
   }
 
-  /** The public, active programs one organization owns, by name, with the same visibility as search. */
+  /** Applies the same visibility rules as search. */
   findActivePublicByOrganization(
     db: Prisma.TransactionClient,
     { organizationPublicId, now }: { organizationPublicId: string; now: Date },

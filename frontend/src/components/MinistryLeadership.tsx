@@ -53,7 +53,6 @@ function RoleSection({
   )
 }
 
-/** The people who lead a ministry, by role, each with the office to contact. */
 export default function MinistryLeadership({
   positions,
 }: Readonly<{ positions: MinistryPosition[] }>) {

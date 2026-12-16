@@ -2,7 +2,6 @@ import type { MailAddress, OfficeContact } from '@directory/shared'
 import { mailLabel } from '@/content/ministries'
 import ContactValue from './ContactValue'
 
-/** The address lines to show: nothing invented, and no empty line. */
 export function mailLines({ address1, address2, city, province, postalCode }: MailAddress) {
   const place = [[city, province].filter(Boolean).join(', '), postalCode].filter(Boolean).join(' ')
   return [address1, address2, place].filter((line): line is string => Boolean(line))
@@ -13,7 +12,6 @@ const styles = {
   stacked: { list: 'grid grid-cols-1', term: 'font-bold' },
 }
 
-/** An office's mail address and contact methods, labelled as stored. */
 export default function OfficeDetails({
   office,
   variant,

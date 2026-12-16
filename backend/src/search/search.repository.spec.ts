@@ -48,6 +48,7 @@ const setup = (ministryTotal: number, programTotal: number) => {
     findActivePublic: vi.fn((_db: unknown, { skip, take }: { skip: number; take: number }) =>
       Promise.resolve(allPrograms.slice(skip, skip + take)),
     ),
+    findActivePublicByOrganization: vi.fn(),
   }
   const repository = new SearchRepository(
     { $transaction } as unknown as PrismaService,

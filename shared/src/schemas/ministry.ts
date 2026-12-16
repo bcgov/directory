@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { contactMethodSchema, programContactSchema } from './program-contact.js'
 import { ministryDeputySchema, ministryLeaderSchema } from './search.js'
 
 /** An API-owned key, not `organization_type.code` (ADR 0018). */
@@ -35,10 +36,55 @@ export const ministryParamsSchema = z.object({ publicId: z.uuid() })
 
 export type MinistryParams = z.infer<typeof ministryParamsSchema>
 
+export const mailAddressSchema = z.object({
+  address1: z.string(),
+  address2: z.string().nullable(),
+  city: z.string().nullable(),
+  province: z.string().nullable(),
+  postalCode: z.string().nullable(),
+})
+
+export type MailAddress = z.infer<typeof mailAddressSchema>
+
+/** Contact methods are in display order. */
+export const officeContactSchema = z.object({
+  mail: mailAddressSchema.nullable(),
+  contactMethods: z.array(contactMethodSchema),
+})
+
+export type OfficeContact = z.infer<typeof officeContactSchema>
+
+/** The holder is the acting one while there is one. People and positions carry no id. */
+export const ministryPositionSchema = z.object({
+  role: z.enum(['premier', 'minister', 'minister-of-state', 'deputy-minister']),
+  title: z.string(),
+  holder: z.object({ name: z.string(), acting: z.boolean() }),
+  office: officeContactSchema.nullable(),
+})
+
+export type MinistryPosition = z.infer<typeof ministryPositionSchema>
+
+export const ministryProgramSchema = programContactSchema
+  .pick({
+    publicId: true,
+    name: true,
+    urgent: true,
+    available24h: true,
+    contactMethods: true,
+  })
+  .extend({ description: z.string().nullable() })
+
+export type MinistryProgram = z.infer<typeof ministryProgramSchema>
+
+/** `GET /api/v1/ministries/:publicId`. Positions in display order; programs by name. */
 export const ministryPageSchema = z.object({
   publicId: z.uuid(),
   name: z.string(),
   group: ministryGroupSchema,
+  positions: z.array(ministryPositionSchema),
+  generalEnquiries: officeContactSchema.nullable(),
+  mediaEnquiries: officeContactSchema.nullable(),
+  programs: z.array(ministryProgramSchema),
 })
 
 export type MinistryPage = z.infer<typeof ministryPageSchema>

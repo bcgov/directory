@@ -2,7 +2,7 @@ import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/rea
 import { ApiContractError } from '@directory/shared'
 import { AccessRefusedError, ApiError } from '@/services/apiFetch'
 import { fakeAuth, withAuth } from '@/test/authContext'
-import { ministryPage } from '@/test/ministries'
+import { ministryPage, ministryProgram, officeContact, position } from '@/test/ministries'
 import { render, screen, userEvent, waitFor, within } from '@/test-utils'
 import { routeTree } from '@/routeTree.gen'
 import { getMinistry, listMinistries } from '@/services/ministries'
@@ -51,9 +51,32 @@ describe('the ministry route', () => {
     expect(crumbs.textContent).toBe('Browse ministries › Office of the Premier')
   })
 
-  it('shows the Coming soon callout until leadership and offices arrive', async () => {
+  it('shows the leadership and the side panel in place of a Coming soon callout', async () => {
+    vi.mocked(getMinistry).mockResolvedValue(
+      ministryPage({
+        positions: [position()],
+        generalEnquiries: officeContact(),
+        programs: [ministryProgram({ name: 'Fire information line' })],
+      }),
+    )
     await renderAt(`/browse-ministries/${id}`)
-    expect(await screen.findByRole('heading', { name: 'Coming soon' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Leadership and offices' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Yarrow Imaginary' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'General enquiries' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Program contacts' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Coming soon' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/as of/i)).not.toBeInTheDocument()
+  })
+
+  it('shows only the side panel when no position has a holder', async () => {
+    await renderAt(`/browse-ministries/${id}`)
+    expect(await screen.findByRole('heading', { name: 'Media enquiries' })).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'Leadership and offices' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Service BC answers these lines and can connect you to the right program.'),
+    ).toBeVisible()
   })
 
   it('has a breadcrumb that goes back to Browse ministries', async () => {

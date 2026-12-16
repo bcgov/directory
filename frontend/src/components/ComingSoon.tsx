@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { SERVICE_BC_PHONE } from './FindContactPage'
 
-export function ComingSoonCallout() {
+function ComingSoonCallout() {
   return (
     <div className="callout">
       <h2 className="m-0 text-lg font-bold">Coming soon</h2>

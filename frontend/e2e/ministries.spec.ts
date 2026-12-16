@@ -54,6 +54,32 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
         notShown: ['Linden Demo', 'Avery Notreal', 'Kai Fictional', 'Corin Placeholder'],
       },
     },
+    // Agriculture publishes its own general enquiries and has a minister's office with an address.
+    agriculture: {
+      minister: 'Tatum Testperson',
+      mail: 'PO Box 9043 Stn Prov Govt',
+      phone: '250-387-1023',
+      generalPhone: '1-888-221-7141',
+    },
+    // Forests owns an urgent program and two ordinary ones.
+    forests: {
+      name: 'Ministry of Forests',
+      urgent: 'Report a wildfire',
+      cell: '*5555',
+      ordinary: ['Burn registration line', 'Wildfire information line'],
+    },
+    children: {
+      name: 'Ministry of Children and Family Development',
+      urgent: 'Report child abuse or neglect (24 hours)',
+      advice: 'Call 9-1-1 if a child is in immediate danger.',
+    },
+    serviceBcHint: 'Service BC answers these lines and can connect you to the right program.',
+    // Opened by public id. Full names, because surnames and given names repeat.
+    pages: {
+      premier: { publicId: '7abf2a2e-6b85-5951-9b12-f4e81622fe21' },
+      acting: { publicId: '604b96c4-f696-54f1-b9d4-1a20316a431d' },
+      vacant: { publicId: '44db9528-cf1b-52b1-9183-91894a910268' },
+    },
     // Never shown: not public, ended, future-dated, and a public organization of another type.
     hidden: [
       { name: 'ZZ Test Ministry (not public)', publicId: '37af1f57-a913-54f1-890b-ff8f33bff1d2' },
@@ -110,6 +136,28 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
 
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: SEED.ministry.name })).toBeVisible()
+
+    const { agriculture, forests, children, serviceBcHint } = SEED
+    const minister = page.getByRole('region', { name: "Minister's office", exact: true })
+    await expect(minister).toContainText(agriculture.minister)
+    await expect(minister).toContainText(agriculture.mail)
+    await expect(minister).toContainText(agriculture.phone)
+    const general = page.getByRole('region', { name: 'General enquiries' })
+    await expect(general).toContainText(agriculture.generalPhone)
+    await expect(page.getByText(serviceBcHint)).toHaveCount(0)
+
+    await sections.getByRole('link', { name: 'Browse ministries' }).click()
+    await page.getByRole('article', { name: forests.name }).getByRole('link').click()
+    await expect(page.getByText(forests.urgent, { exact: true })).toBeVisible()
+    await expect(page.getByText(forests.cell, { exact: true })).toBeVisible()
+    const programs = page.getByRole('region', { name: 'Program contacts' })
+    for (const name of forests.ordinary) await expect(programs).toContainText(name)
+    await expect(programs).not.toContainText(forests.urgent)
+
+    await sections.getByRole('link', { name: 'Browse ministries' }).click()
+    await page.getByRole('article', { name: children.name }).getByRole('link').click()
+    await expect(page.getByText(children.urgent, { exact: true })).toBeVisible()
+    await expect(page.getByText(children.advice)).toBeVisible()
   })
 
   test('opens the same page from a search card', async ({ page }) => {
@@ -122,12 +170,105 @@ test.describe('Ministries with the seed', { tag: '@seeded' }, () => {
     await expect(page.getByRole('heading', { level: 1, name: SEED.ministry.name })).toBeVisible()
   })
 
-  test('never shows a ministry that is not public, has ended or is not yet in effect', async ({
+  test('never shows a ministry, person or office that is hidden, and shows the rest', async ({
     page,
   }) => {
     for (const { publicId } of SEED.hidden) {
       await page.goto(`${baseURL}browse-ministries/${publicId}`)
       await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+    }
+
+    // The API body is checked as well as the page, so a hidden name never reaches the browser.
+    const open = async (publicId: string) => {
+      const [response] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith(`/api/v1/ministries/${publicId}`)),
+        page.goto(`${baseURL}browse-ministries/${publicId}`),
+      ])
+      expect(response.status()).toBe(200)
+      await expect(page.getByRole('heading', { level: 2, name: 'General enquiries' })).toBeVisible()
+      return response.text()
+    }
+    const row = (name: string) =>
+      page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
+    const noOffice = 'No direct office contact published. Use general enquiries.'
+
+    await open(SEED.pages.premier.publicId)
+    await expect(page.getByRole('heading', { level: 3, name: "Premier's office" })).toBeVisible()
+    await expect(row('Nova Placeholder')).toContainText('Premier@gov.bc.ca')
+    await expect(
+      page.getByRole('heading', { level: 3, name: "Deputy ministers' offices" }),
+    ).toBeVisible()
+    await expect(row('Wren Sample')).toContainText(noOffice)
+    await expect(row('Indigo Placeholder')).toContainText(noOffice)
+    await expect(page.getByRole('heading', { name: 'Coming soon' })).toHaveCount(0)
+
+    const acting = await open(SEED.pages.acting.publicId)
+    const minister = row('Linden Example')
+    await expect(minister).toContainText('Acting ZZ Test Minister')
+    for (const text of [
+      '1 ZZ Test Street',
+      '250-555-0110',
+      'Fax',
+      '250-555-0111',
+      'minister@zz-test.example',
+    ])
+      await expect(minister).toContainText(text)
+    await expect(row('Corin Madeup')).toContainText(noOffice)
+    await expect(
+      page.getByRole('heading', { level: 3, name: "Deputy ministers' offices" }),
+    ).toBeVisible()
+    await expect(row('Linden Testperson')).toContainText('250-555-0113')
+    await expect(row('Linden Testperson')).toContainText('deputy@zz-test.example')
+    await expect(row('Reese Fictional')).toContainText(noOffice)
+    const general = page.getByRole('region', { name: 'General enquiries' })
+    for (const text of ['250-555-0118', '1-800-555-0119', '250-555-0120', '2 ZZ Test Street'])
+      await expect(general).toContainText(text)
+    await expect(page.getByText(SEED.serviceBcHint)).toHaveCount(0)
+    const media = page.getByRole('region', { name: 'Media enquiries' })
+    await expect(media).toContainText('250-555-0121')
+    await expect(media).toContainText('250-555-0122')
+    // The substantive minister, a parliamentary secretary, and ended or future office rows.
+    for (const hidden of [
+      'Jules Placeholder',
+      'Hollis Imaginary',
+      '250-555-0112',
+      '250-555-0114',
+      '250-555-0117',
+    ]) {
+      await expect(page.getByText(hidden)).toHaveCount(0)
+      expect(acting).not.toContain(hidden)
+    }
+
+    const vacant = await open(SEED.pages.vacant.publicId)
+    await expect(row('Delaney Specimen')).toBeVisible()
+    await expect(row('Corin Placeholder')).toContainText(noOffice)
+    await expect(
+      page.getByRole('heading', { level: 3, name: "Deputy minister's office" }),
+    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'General enquiries' })).toContainText(
+      '1-800-663-7867',
+    )
+    await expect(page.getByText(SEED.serviceBcHint)).toBeVisible()
+    const vacantMedia = page.getByRole('region', { name: 'Media enquiries' })
+    await expect(vacantMedia).toContainText('Government Communications and Public Engagement')
+    for (const hidden of [
+      'Linden Demo',
+      'Avery Notreal',
+      'Kai Fictional',
+      'Sage Placeholder',
+      'Dakota Placeholder',
+      'Nova Sample',
+      'Blair Sample',
+      'Blair Specimen',
+      '(future position)',
+      '(ended position)',
+      '250-555-0115',
+      '250-555-0116',
+      '250-555-0123',
+      '250-555-0124',
+    ]) {
+      await expect(page.getByText(hidden)).toHaveCount(0)
+      expect(vacant).not.toContain(hidden)
     }
   })
 })

@@ -1,8 +1,10 @@
 import type { LeadershipHolder, MinistryLeadership } from './ministries.repository'
 
-// The first holder is the acting one when there is one (the repository orders them that way).
+export const toName = ({ givenName, surname }: LeadershipHolder) => `${givenName} ${surname}`
+
+// The repository gives no holder or one, so the first is the one shown.
 const toHolder = ([holder]: LeadershipHolder[]) =>
-  holder ? { name: `${holder.givenName} ${holder.surname}`, acting: holder.isActing } : null
+  holder ? { name: toName(holder), acting: holder.isActing } : null
 
 const toLeader = (leader: MinistryLeadership['leader']) => {
   const holder = leader && toHolder(leader.holders)

@@ -22,6 +22,7 @@ export default function OfficeDetails({
 }: Readonly<{ office: OfficeContact; variant: keyof typeof styles }>) {
   const { list, term, mailFirst } = styles[variant]
   const methods = office.contactMethods.map(({ label, value }, index) => (
+    // eslint-disable-next-line @eslint-react/no-array-index-key -- static list in API order, never reordered; rows have no unique key
     <div key={`${index}:${label}`} className="contents">
       <dt className={term}>{label}</dt>
       <dd className="m-0 mb-1.5 break-words">
@@ -34,6 +35,7 @@ export default function OfficeDetails({
       <dt className={term}>{mailLabel}</dt>
       <dd className="m-0 mb-1.5 break-words">
         {mailLines(office.mail).map((line, index) => (
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- static list in API order, never reordered; rows have no unique key
           <span key={`${index}:${line}`} className="block">
             {line}
           </span>

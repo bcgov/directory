@@ -46,6 +46,7 @@ function RoleSection({
       </h3>
       <ul className="m-0 list-none border-t border-border p-0">
         {positions.map((position, index) => (
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- static list in API order, never reordered; rows have no unique key
           <PositionRow key={`${index}:${position.title}`} position={position} />
         ))}
       </ul>

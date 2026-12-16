@@ -53,12 +53,7 @@ const LISTED_ORGANIZATION = {
 
 const LEADERSHIP_TYPE_CODES = ['premier', 'minister', 'deputy_minister']
 
-export const PAGE_TYPE_CODES = [
-  'premier',
-  'minister',
-  'minister_of_state',
-  'deputy_minister',
-] as const
+const PAGE_TYPE_CODES = ['premier', 'minister', 'minister_of_state', 'deputy_minister'] as const
 
 export type PageTypeCode = (typeof PAGE_TYPE_CODES)[number]
 

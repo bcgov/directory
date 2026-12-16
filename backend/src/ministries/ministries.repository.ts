@@ -53,6 +53,55 @@ const LISTED_ORGANIZATION = {
 
 const LEADERSHIP_TYPE_CODES = ['premier', 'minister', 'deputy_minister']
 
+const PAGE_TYPE_CODES = ['premier', 'minister', 'minister_of_state', 'deputy_minister']
+
+/** The organization's offices that the ministry page finds by name, not by position. */
+export const GENERAL_ENQUIRIES_OFFICE = 'General enquiries'
+export const MEDIA_ENQUIRIES_OFFICE = 'Media enquiries'
+
+/** Current appointments of a position, acting first, with the person's name only. */
+const currentHolders = (now: Date) =>
+  ({
+    where: { AND: [active(now), { person: active(now) }] },
+    orderBy: [{ isActing: 'desc' }, { id: 'asc' }],
+    select: {
+      isActing: true,
+      person: { select: { givenName: true, surname: true } },
+    },
+  }) satisfies Prisma.Position$appointmentsArgs
+
+const OFFICE_CONTACT = {
+  mailAddress1: true,
+  mailAddress2: true,
+  mailCity: true,
+  mailProvince: true,
+  mailPostalCode: true,
+  contactMethods: {
+    select: { label: true, value: true },
+    orderBy: { displayOrder: 'asc' },
+  },
+} as const
+
+export type PageOffice = {
+  mailAddress1: string | null
+  mailAddress2: string | null
+  mailCity: string | null
+  mailProvince: string | null
+  mailPostalCode: string | null
+  contactMethods: { label: string; value: string }[]
+}
+
+/** The holder who is shown: the acting one while there is one, else the substantive one. */
+export type PagePosition = {
+  positionTypeCode: string
+  title: string
+  holder: LeadershipHolder | null
+  office: PageOffice | null
+}
+
+type PagePositionsArgs = { organizationPublicId: string; now: Date }
+type NamedOfficesArgs = PagePositionsArgs & { names: readonly string[] }
+
 @Injectable()
 export class MinistriesRepository {
   countActivePublic(db: Prisma.TransactionClient, { text, now }: CountArgs) {
@@ -122,14 +171,7 @@ export class MinistriesRepository {
       select: {
         positionTypeCode: true,
         organization: { select: { publicId: true } },
-        appointments: {
-          where: { AND: [active(now), { person: active(now) }] },
-          orderBy: [{ isActing: 'desc' }, { id: 'asc' }],
-          select: {
-            isActing: true,
-            person: { select: { givenName: true, surname: true } },
-          },
-        },
+        appointments: currentHolders(now),
       },
     })
 
@@ -156,5 +198,67 @@ export class MinistriesRepository {
       else if (minister) entry.leader = { role: 'minister', holders: minister }
     }
     return leadership
+  }
+
+  /**
+   * The premier, minister, minister of state and deputy minister positions of one public, active
+   * organization, in display order, each with its one shown holder and its current office. A
+   * position with no current holder comes back with `holder: null`.
+   */
+  async findPagePositions(
+    db: Prisma.TransactionClient,
+    { organizationPublicId, now }: PagePositionsArgs,
+  ): Promise<PagePosition[]> {
+    const positions = await db.position.findMany({
+      where: {
+        positionTypeCode: { in: PAGE_TYPE_CODES },
+        organization: { ...whereActivePublic(undefined, now), publicId: organizationPublicId },
+        AND: [active(now)],
+      },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+      select: {
+        positionTypeCode: true,
+        title: true,
+        appointments: { ...currentHolders(now), take: 1 },
+        offices: {
+          where: { AND: [active(now)] },
+          orderBy: [{ effectiveDate: 'desc' }, { id: 'asc' }],
+          take: 1,
+          select: OFFICE_CONTACT,
+        },
+      },
+    })
+
+    return positions.map(({ positionTypeCode, title, appointments, offices }) => {
+      const [appointment] = appointments
+      return {
+        positionTypeCode,
+        title,
+        holder: appointment
+          ? {
+              givenName: appointment.person.givenName,
+              surname: appointment.person.surname,
+              isActing: appointment.isActing,
+            }
+          : null,
+        office: offices[0] ?? null,
+      }
+    })
+  }
+
+  /** The current offices of one public, active organization that are found by name. */
+  findNamedOffices(
+    db: Prisma.TransactionClient,
+    { organizationPublicId, names, now }: NamedOfficesArgs,
+  ): Promise<(PageOffice & { name: string | null })[]> {
+    return db.office.findMany({
+      where: {
+        name: { in: [...names] },
+        organization: { ...whereActivePublic(undefined, now), publicId: organizationPublicId },
+        AND: [active(now)],
+      },
+      orderBy: [{ name: 'asc' }, { effectiveDate: 'desc' }, { id: 'asc' }],
+      select: { name: true, ...OFFICE_CONTACT },
+    })
   }
 }

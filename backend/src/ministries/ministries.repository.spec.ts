@@ -1,5 +1,9 @@
 import type { Prisma } from '../../generated/prisma/client.js'
-import { MinistriesRepository } from './ministries.repository'
+import {
+  GENERAL_ENQUIRIES_OFFICE,
+  MEDIA_ENQUIRIES_OFFICE,
+  MinistriesRepository,
+} from './ministries.repository'
 
 const now = new Date('2026-06-01T12:00:00Z')
 
@@ -377,5 +381,151 @@ describe('MinistriesRepository.findLeadership', () => {
     const setup = setupPositions()
     setup.findMany.mockRejectedValue(new Error('down'))
     await expect(find(setup)).rejects.toThrow('down')
+  })
+})
+
+describe('MinistriesRepository.findPagePositions', () => {
+  const organizationPublicId = '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24'
+  const officeRow = {
+    mailAddress1: '1 ZZ Test Street',
+    mailAddress2: null,
+    mailCity: 'Victoria',
+    mailProvince: 'BC',
+    mailPostalCode: 'V8W 0A1',
+    contactMethods: [{ label: 'Phone', value: '250-555-0110' }],
+  }
+  const position = (overrides: Record<string, unknown> = {}) => ({
+    positionTypeCode: 'minister',
+    title: 'ZZ Test Minister',
+    appointments: [{ isActing: true, person: { givenName: 'Linden', surname: 'Example' } }],
+    offices: [officeRow],
+    ...overrides,
+  })
+
+  const setupPositions = (rows: Record<string, unknown>[] = []) => {
+    const findMany = vi.fn<(args: FindManyArgs) => Promise<unknown>>().mockResolvedValue(rows)
+    const db = { position: { findMany } } as unknown as Prisma.TransactionClient
+    return { findMany, db, repository: new MinistriesRepository() }
+  }
+  const find = ({ repository, db }: ReturnType<typeof setupPositions>) =>
+    repository.findPagePositions(db, { organizationPublicId, now })
+  type Query = {
+    where: unknown
+    orderBy: unknown
+    select: {
+      appointments: unknown
+      offices: { where: unknown; take: number; select: Record<string, unknown> }
+    } & Record<string, unknown>
+  }
+  const query = ({ findMany }: ReturnType<typeof setupPositions>) =>
+    findMany.mock.calls[0]![0] as unknown as Query
+
+  it('asks for the four page types only, so parliamentary secretaries are never read', async () => {
+    const setup = setupPositions()
+    await find(setup)
+    expect(query(setup).where).toEqual({
+      positionTypeCode: { in: ['premier', 'minister', 'minister_of_state', 'deputy_minister'] },
+      organization: {
+        entryIsPublic: true,
+        organizationTypeCode: { in: ['M', 'P'] },
+        AND: [activeFilter],
+        publicId: organizationPublicId,
+      },
+      AND: [activeFilter],
+    })
+    expect(query(setup).orderBy).toEqual([{ displayOrder: 'asc' }, { id: 'asc' }])
+  })
+
+  it('reads one current appointment of a current person, acting first, and one current office', async () => {
+    const setup = setupPositions()
+    await find(setup)
+    const { appointments, offices } = query(setup).select
+    expect(appointments).toEqual({
+      where: { AND: [activeFilter, { person: activeFilter }] },
+      orderBy: [{ isActing: 'desc' }, { id: 'asc' }],
+      take: 1,
+      select: { isActing: true, person: { select: { givenName: true, surname: true } } },
+    })
+    expect(offices.where).toEqual({ AND: [activeFilter] })
+    expect(offices.take).toBe(1)
+    expect(offices.select['contactMethods']).toEqual({
+      select: { label: true, value: true },
+      orderBy: { displayOrder: 'asc' },
+    })
+  })
+
+  it('selects no id and no date', async () => {
+    const setup = setupPositions()
+    await find(setup)
+    const { select } = query(setup)
+    expect(Object.keys(select).sort()).toEqual([
+      'appointments',
+      'offices',
+      'positionTypeCode',
+      'title',
+    ])
+    expect(Object.keys(query(setup).select.offices.select).sort()).toEqual([
+      'contactMethods',
+      'mailAddress1',
+      'mailAddress2',
+      'mailCity',
+      'mailPostalCode',
+      'mailProvince',
+    ])
+  })
+
+  it('returns the holder and the office, and a vacant position with no holder', async () => {
+    const result = await find(
+      setupPositions([position(), position({ appointments: [], offices: [] })]),
+    )
+    expect(result).toEqual([
+      {
+        positionTypeCode: 'minister',
+        title: 'ZZ Test Minister',
+        holder: { givenName: 'Linden', surname: 'Example', isActing: true },
+        office: officeRow,
+      },
+      { positionTypeCode: 'minister', title: 'ZZ Test Minister', holder: null, office: null },
+    ])
+  })
+
+  it('passes a failed read on', async () => {
+    const setup = setupPositions()
+    setup.findMany.mockRejectedValue(new Error('down'))
+    await expect(find(setup)).rejects.toThrow('down')
+  })
+})
+
+describe('MinistriesRepository.findNamedOffices', () => {
+  const organizationPublicId = '7e2c9a14-6d3b-4f85-b1a0-3c5e7d9f1a24'
+
+  it('finds the named offices of one public, active organization that are current', async () => {
+    const findMany = vi.fn<(args: FindManyArgs) => Promise<unknown>>().mockResolvedValue([])
+    const db = { office: { findMany } } as unknown as Prisma.TransactionClient
+    await new MinistriesRepository().findNamedOffices(db, {
+      organizationPublicId,
+      names: [GENERAL_ENQUIRIES_OFFICE, MEDIA_ENQUIRIES_OFFICE],
+      now,
+    })
+    const args = findMany.mock.calls[0]![0]
+    expect(args.where).toEqual({
+      name: { in: ['General enquiries', 'Media enquiries'] },
+      organization: {
+        entryIsPublic: true,
+        organizationTypeCode: { in: ['M', 'P'] },
+        AND: [activeFilter],
+        publicId: organizationPublicId,
+      },
+      AND: [activeFilter],
+    })
+    expect(Object.keys(args.select).sort()).toEqual([
+      'contactMethods',
+      'mailAddress1',
+      'mailAddress2',
+      'mailCity',
+      'mailPostalCode',
+      'mailProvince',
+      'name',
+    ])
   })
 })

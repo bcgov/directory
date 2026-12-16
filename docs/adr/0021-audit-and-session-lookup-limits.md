@@ -19,7 +19,7 @@ The backend audits every request that `AuthGuard` or `OptionalAuthGuard` signs i
 - **Tables (V1.4.0).** Lookup tables `user_type`, `audit_action`, `access_outcome` and `access_threshold`, plus:
   - `directory_user`: user type and the token's `preferred_username` (`sub` if it has none); no names or emails.
   - `user_session`: one row per user and `sid`, with an atomic lookup counter and the limit in force when the session started.
-  - `request_audit`: append-only; route template, outcome, status, the profile viewed, and how many results a search returned.
+  - `request_audit`: append-only; route template, outcome, status, the profile viewed, and a search's total match count, across all pages.
   - `access_threshold_event`: append-only, except `alerted_at` may be set once.
 - **One global interceptor** (`AccessAuditInterceptor`, outermost) identifies the user and session, counts lookups, refuses with 429 `LIMIT_REACHED` once the session limit is used, writes the audit row before the response goes out, and records when a user crosses an alert or revoke threshold.
   - Which actions count is the `audit_action.counts_as_lookup` column: today only `PROFILE_VIEW`. Handlers name their action with `@AuditAction`, and a new action is a new row, added by a migration (V1.6.0 added `MINISTRY_LIST` and `MINISTRY_VIEW`, which don't count).

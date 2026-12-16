@@ -37,7 +37,7 @@ Search, the ministry list and the ministry page (and later the public employee v
   - Express trusts `X-Forwarded-For` hops from loopback, link-local and private addresses only (Caddy, the OpenShift router), and Caddy trusts private ranges only, so the address should be the browser's and not one a client can set through the header. That is still to be confirmed on Gold (see Follow-up work).
 - **Signing secret.**
   - In OpenShift, `PUBLIC_SESSION_SECRET` is generated once per deployment zone (TEST, PROD and each PR preview) by `common/openshift.init.yml` (Secret `<name>-<zone>-public-session`), so there's no GitHub secret to manage.
-  - It is required when `NODE_ENV` is `production`, which the backend image sets, so in every deployed environment, and must be at least 32 characters. Locally, a random secret per process is used.
+  - It is required when `NODE_ENV` is `production`, which the backend image sets, so in every deployed environment, and must be at least 32 characters. Elsewhere, if it is unset, a random secret per process is used.
 - **What counts.**
   - Public requests are audited only on handlers marked with `@AuditAction`.
   - `audit_action.counts_as_public_lookup` decides what counts toward the public session limit: today `SEARCH` and `PROFILE_VIEW`.

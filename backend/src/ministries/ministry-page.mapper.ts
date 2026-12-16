@@ -5,10 +5,10 @@ import type {
   OfficeContact,
 } from '@directory/shared'
 import { toName } from './leadership.mapper'
-import type { PageOffice, PagePosition } from './ministries.repository'
+import type { PageOffice, PagePosition, PageTypeCode } from './ministries.repository'
 import type { OwnedProgramRow } from '../programs/programs.repository'
 
-const ROLES: Record<string, MinistryPosition['role']> = {
+const ROLES: Record<PageTypeCode, MinistryPosition['role']> = {
   premier: 'premier',
   minister: 'minister',
   minister_of_state: 'minister-of-state',
@@ -31,21 +31,21 @@ export const toOfficeContact = (office: PageOffice | null): OfficeContact | null
   return mail || contactMethods.length > 0 ? { mail, contactMethods } : null
 }
 
-/** A position with no current holder is left out, with its office, so a vacancy shows nothing. */
+/** Media enquiries are numbers only: the address is never sent, and no numbers means no office. */
+export const toMediaContact = (office: PageOffice | null): OfficeContact | null => {
+  const contact = toOfficeContact(office)
+  return contact && contact.contactMethods.length > 0
+    ? { mail: null, contactMethods: contact.contactMethods }
+    : null
+}
+
 export const toPositions = (positions: PagePosition[]): MinistryPage['positions'] =>
-  positions.flatMap(({ positionTypeCode, title, holder, office }) => {
-    if (!holder) return []
-    const role = ROLES[positionTypeCode]
-    if (!role) throw new Error('A position of a type the ministry page does not show was read')
-    return [
-      {
-        role,
-        title,
-        holder: { name: toName(holder), acting: holder.isActing },
-        office: toOfficeContact(office),
-      },
-    ]
-  })
+  positions.map(({ positionTypeCode, title, holder, office }) => ({
+    role: ROLES[positionTypeCode],
+    title,
+    holder: { name: toName(holder), acting: holder.isActing },
+    office: toOfficeContact(office),
+  }))
 
 /** The description is for urgent programs only: it can carry safety advice. */
 export const toPrograms = (programs: OwnedProgramRow[]): MinistryProgram[] =>

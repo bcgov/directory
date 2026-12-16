@@ -5,6 +5,7 @@ import type {
   MinistryListRow,
   PageOffice,
   PagePosition,
+  PageTypeCode,
 } from './ministries.repository'
 import { MinistriesService } from './ministries.service'
 import type { OwnedProgramRow } from '../programs/programs.repository'
@@ -197,7 +198,7 @@ describe('MinistriesService.findOne', () => {
     await expect(service.findOne('a')).rejects.toBeInstanceOf(NotFoundException)
   })
 
-  it.each([
+  it.each<[PageTypeCode, string]>([
     ['premier', 'premier'],
     ['minister', 'minister'],
     ['minister_of_state', 'minister-of-state'],
@@ -205,12 +206,6 @@ describe('MinistriesService.findOne', () => {
   ])('gives the position type %s the role %s', async (positionTypeCode, role) => {
     const result = await given({ positions: [position({ positionTypeCode })] })
     expect(result.positions[0]!.role).toBe(role)
-  })
-
-  it('fails on a position type the page does not show', async () => {
-    await expect(
-      given({ positions: [position({ positionTypeCode: 'parliamentary_secretary' })] }),
-    ).rejects.toThrow('does not show')
   })
 
   it('shows the holder by name and the acting flag, in the order read', async () => {
@@ -224,13 +219,6 @@ describe('MinistriesService.findOne', () => {
       ['First', { name: 'Linden Example', acting: true }],
       ['Second', { name: 'Jules Placeholder', acting: false }],
     ])
-  })
-
-  it('leaves out a position with no holder, and its office with it', async () => {
-    const result = await given({
-      positions: [position({ holder: null, office: office() }), position({ title: 'Held' })],
-    })
-    expect(result.positions.map(({ title }) => title)).toEqual(['Held'])
   })
 
   it('maps an office to its address and methods, and a missing address to null mail', async () => {
@@ -273,7 +261,10 @@ describe('MinistriesService.findOne', () => {
           name: 'Other',
           ...office({ contactMethods: [{ label: 'Phone', value: '250-555-0199' }] }),
         },
-        { name: 'Media enquiries', ...office({ mailAddress1: null }) },
+        {
+          name: 'Media enquiries',
+          ...office({ contactMethods: [{ label: 'Telephone', value: '250-555-0121' }] }),
+        },
         {
           name: 'General enquiries',
           ...office({ contactMethods: [{ label: 'Fax', value: '250-555-0120' }] }),
@@ -283,8 +274,39 @@ describe('MinistriesService.findOne', () => {
     expect(result.generalEnquiries?.contactMethods).toEqual([
       { label: 'Fax', value: '250-555-0120' },
     ])
-    expect(result.mediaEnquiries?.mail).toBeNull()
+    expect(result.mediaEnquiries?.contactMethods).toEqual([
+      { label: 'Telephone', value: '250-555-0121' },
+    ])
     expect(JSON.stringify(result)).not.toContain('0199')
+  })
+
+  it('takes the first of two offices with the same name, as read', async () => {
+    const result = await given({
+      offices: [
+        { name: 'General enquiries', ...office({ contactMethods: [{ label: 'A', value: '1' }] }) },
+        { name: 'General enquiries', ...office({ contactMethods: [{ label: 'B', value: '2' }] }) },
+      ],
+    })
+    expect(result.generalEnquiries?.contactMethods).toEqual([{ label: 'A', value: '1' }])
+  })
+
+  it('never sends the media office address, only its numbers', async () => {
+    const result = await given({
+      offices: [{ name: 'Media enquiries', ...office({ mailAddress2: 'Suite 2' }) }],
+    })
+    expect(result.mediaEnquiries).toEqual({
+      mail: null,
+      contactMethods: [{ label: 'Phone', value: '250-555-0110' }],
+    })
+    expect(JSON.stringify(result)).not.toContain('ZZ Test Street')
+  })
+
+  it('gives no media enquiries for an office with an address but no numbers', async () => {
+    const result = await given({
+      offices: [{ name: 'Media enquiries', ...office({ contactMethods: [] }) }],
+    })
+    expect(result.mediaEnquiries).toBeNull()
+    expect(JSON.stringify(result)).not.toContain('ZZ Test Street')
   })
 
   it('gives null enquiries when there is no such office', async () => {

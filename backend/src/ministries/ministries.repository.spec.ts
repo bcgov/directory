@@ -414,7 +414,7 @@ describe('MinistriesRepository.findPagePositions', () => {
     orderBy: unknown
     select: {
       appointments: unknown
-      offices: { where: unknown; take: number; select: Record<string, unknown> }
+      offices: { where: unknown; orderBy: unknown; take: number; select: Record<string, unknown> }
     } & Record<string, unknown>
   }
   const query = ({ findMany }: ReturnType<typeof setupPositions>) =>
@@ -432,6 +432,7 @@ describe('MinistriesRepository.findPagePositions', () => {
         publicId: organizationPublicId,
       },
       AND: [activeFilter],
+      appointments: { some: { AND: [activeFilter, { person: activeFilter }] } },
     })
     expect(query(setup).orderBy).toEqual([{ displayOrder: 'asc' }, { id: 'asc' }])
   })
@@ -447,6 +448,7 @@ describe('MinistriesRepository.findPagePositions', () => {
       select: { isActing: true, person: { select: { givenName: true, surname: true } } },
     })
     expect(offices.where).toEqual({ AND: [activeFilter] })
+    expect(offices.orderBy).toEqual([{ effectiveDate: 'desc' }, { id: 'asc' }])
     expect(offices.take).toBe(1)
     expect(offices.select['contactMethods']).toEqual({
       select: { label: true, value: true },
@@ -474,9 +476,17 @@ describe('MinistriesRepository.findPagePositions', () => {
     ])
   })
 
-  it('returns the holder and the office, and a vacant position with no holder', async () => {
+  it('only asks for positions with a current holder, so a vacant position and its office are not read', async () => {
+    const setup = setupPositions()
+    await find(setup)
+    expect(query(setup).where).toMatchObject({
+      appointments: { some: { AND: [activeFilter, { person: activeFilter }] } },
+    })
+  })
+
+  it('returns the holder and the office, and no position without a holder', async () => {
     const result = await find(
-      setupPositions([position(), position({ appointments: [], offices: [] })]),
+      setupPositions([position(), position({ appointments: [], offices: [officeRow] })]),
     )
     expect(result).toEqual([
       {
@@ -485,7 +495,6 @@ describe('MinistriesRepository.findPagePositions', () => {
         holder: { givenName: 'Linden', surname: 'Example', isActing: true },
         office: officeRow,
       },
-      { positionTypeCode: 'minister', title: 'ZZ Test Minister', holder: null, office: null },
     ])
   })
 

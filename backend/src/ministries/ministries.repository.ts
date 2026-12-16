@@ -53,7 +53,14 @@ const LISTED_ORGANIZATION = {
 
 const LEADERSHIP_TYPE_CODES = ['premier', 'minister', 'deputy_minister']
 
-const PAGE_TYPE_CODES = ['premier', 'minister', 'minister_of_state', 'deputy_minister']
+export const PAGE_TYPE_CODES = [
+  'premier',
+  'minister',
+  'minister_of_state',
+  'deputy_minister',
+] as const
+
+export type PageTypeCode = (typeof PAGE_TYPE_CODES)[number]
 
 /** The organization's offices that the ministry page finds by name, not by position. */
 export const GENERAL_ENQUIRIES_OFFICE = 'General enquiries'
@@ -92,9 +99,9 @@ export type PageOffice = {
 }
 
 export type PagePosition = {
-  positionTypeCode: string
+  positionTypeCode: PageTypeCode
   title: string
-  holder: LeadershipHolder | null
+  holder: LeadershipHolder
   office: PageOffice | null
 }
 
@@ -199,16 +206,17 @@ export class MinistriesRepository {
     return leadership
   }
 
-  /** Positions in display order. A position with no current holder has `holder: null`. */
+  /** Positions in display order. A position with no current holder is not returned. */
   async findPagePositions(
     db: Prisma.TransactionClient,
     { organizationPublicId, now }: PagePositionsArgs,
   ): Promise<PagePosition[]> {
     const positions = await db.position.findMany({
       where: {
-        positionTypeCode: { in: PAGE_TYPE_CODES },
+        positionTypeCode: { in: [...PAGE_TYPE_CODES] },
         organization: { ...whereActivePublic(undefined, now), publicId: organizationPublicId },
         AND: [active(now)],
+        appointments: { some: currentHolders(now).where },
       },
       orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
       select: {
@@ -224,18 +232,19 @@ export class MinistriesRepository {
       },
     })
 
-    return positions.map(({ positionTypeCode, title, appointments, offices }) => {
+    return positions.flatMap(({ positionTypeCode, title, appointments, offices }) => {
       const [appointment] = appointments
+      // The where clause leaves out a vacant position, so this only narrows the type.
+      if (!appointment) return []
       return {
-        positionTypeCode,
+        // The where clause admits only these codes.
+        positionTypeCode: positionTypeCode as PageTypeCode,
         title,
-        holder: appointment
-          ? {
-              givenName: appointment.person.givenName,
-              surname: appointment.person.surname,
-              isActing: appointment.isActing,
-            }
-          : null,
+        holder: {
+          givenName: appointment.person.givenName,
+          surname: appointment.person.surname,
+          isActing: appointment.isActing,
+        },
         office: offices[0] ?? null,
       }
     })
